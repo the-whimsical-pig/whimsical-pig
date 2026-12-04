@@ -241,6 +241,7 @@ async function route(request, env, url, path, ctx) {
     const rsv = path.match(/^\/api\/admin\/requests\/(\d+)\/shopvox$/);
     if (rsv && m === "POST") return sendRequestToShopvox(env, +rsv[1], url.origin);
     if (path === "/api/admin/shopvox-test" && m === "POST") return shopvoxTest(env);
+    if (path === "/api/admin/shopvox-peek" && m === "GET") return shopvoxPeek(env);
     if (path === "/api/admin/visits" && m === "GET") return visitStats(env);
     if (path === "/api/admin/test-orders" && m === "DELETE") return deleteTestOrders(env);
     if (path === "/api/admin/backup" && m === "GET") return backup(env);
@@ -1589,6 +1590,40 @@ async function shopvoxCall(env, method, path, body) {
   let data = null;
   try { data = JSON.parse(text); } catch (e) { data = { raw: text.slice(0, 300) }; }
   return { ok: r.ok, status: r.status, data };
+}
+// Read-only check (Admin → Setup): can the website read sales orders and quotes?
+// shopVOX's reference says list calls without a filter return 401, so this tries a few filtered ways.
+async function shopvoxPeek(env) {
+  if (!shopvoxReady(env)) return json({ error: "shopVOX isn't set up on this site." }, 400);
+  const since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+  const tries = [
+    ["Sales orders, no filter", "/sales_orders"],
+    ["Sales orders, active", "/sales_orders?active=true"],
+    ["Sales orders, active, 5 per page", "/sales_orders?active=true&page=1&per_page=5"],
+    ["Sales orders, open", "/sales_orders?workflow_state=open"],
+    ["Sales orders, search", "/sales_orders?search=a&active=true"],
+    [`Sales orders, changed since ${since}`, `/sales_orders?updated_since=${since}&active=true`],
+    ["Quotes, active", "/quotes?active=true"],
+    ["Sales leads, active (for comparison)", "/sales_leads?active=true"],
+  ];
+  const get = (o, ...keys) => { for (const k of keys) { const v = k.split(".").reduce((x, p) => x && x[p], o); if (v !== undefined && v !== null && v !== "" && typeof v !== "object") return v; } return ""; };
+  const out = [];
+  for (const [label, path] of tries) {
+    const r = await shopvoxCall(env, "GET", path);
+    const d = r.data || {}, list = Array.isArray(d) ? d : Object.values(d).find(v => Array.isArray(v)) || [];
+    out.push({ label, path, status: r.status, ok: r.ok, error: r.ok ? "" : shopvoxError(r),
+      count: list.length, keys: list[0] && typeof list[0] === "object" ? Object.keys(list[0]).slice(0, 60) : [],
+      meta: Array.isArray(d) ? {} : Object.fromEntries(Object.entries(d).filter(([, v]) => !Array.isArray(v) && typeof v !== "object").slice(0, 10)),
+      rows: list.slice(0, 15).map(o => ({
+        number: get(o, "txnNumber", "number", "salesOrderNumber", "quoteNumber", "id"),
+        title: get(o, "title", "name", "description"),
+        customer: get(o, "customerName", "companyName", "company.name", "customer.name", "primaryContactName"),
+        state: get(o, "workflowState", "status", "state", "stage.name"),
+        due: get(o, "dueDate", "inHandsDate", "inHandDate", "dueAt", "expectedCloseDate"),
+        total: get(o, "total", "totalPrice", "grandTotal", "totalAmount", "subtotal"),
+      })) });
+  }
+  return json({ ok: true, tries: out }, 200, { "Cache-Control": "no-store" });
 }
 const shopvoxError = r => {
   const d = r.data || {};
