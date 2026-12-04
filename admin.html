@@ -182,6 +182,8 @@
   .nopick-row label { display: grid; gap: 4px; font-size: 0.82rem; font-weight: 700; }
   .nopick-row label.grow { flex: 1 1 200px; }
   .nopick-row input { padding: 8px 10px; border: 1px solid var(--rule); border-radius: 10px; background: var(--bg); color: var(--cream); font: inherit; font-weight: 400; }
+  .sv-peek { padding: 10px 14px; margin-bottom: 8px; } .sv-peek.ok { border-color: #2f5c3a; } .sv-peek p { margin: 2px 0; }
+  .sv-rows { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 6px; } .sv-rows th, .sv-rows td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--hair); }
   .code-form { padding: 18px; margin-bottom: 14px; }
   .code-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 14px; margin: 10px 0; }
   .code-grid label { display: grid; gap: 4px; font-size: 0.82rem; font-weight: 700; }
@@ -814,6 +816,10 @@
       <div class="sec-head"><h3 class="sub-h">Website visits</h3><span class="hint">Last 30 days. Counted by the website itself: no cookies, nothing about who visited.</span></div>
       <div id="visits"><p class="hint">Loading…</p></div>
 
+      <div class="sec-head"><h3 class="sub-h">shopVOX sales orders</h3><button class="btn ghost sm" id="sv-peek" type="button">Check What the Website Can Read</button></div>
+      <p class="hint">Read-only: asks shopVOX for your sales orders and quotes a few different ways and shows what comes back. Nothing in shopVOX changes.</p>
+      <div id="sv-peek-out"></div>
+
       <div class="sec-head"><h3 class="sub-h">What's connected</h3><span class="hint">Anything red needs a step from the README.</span></div>
       <div class="checks" id="checks"></div>
 
@@ -1418,6 +1424,19 @@
     catch (err) { alert(err.message); }
     b.disabled = false;
     loadSetup();
+  };
+  $("sv-peek").onclick = async e => {
+    const b = e.target; b.disabled = true; $("sv-peek-out").innerHTML = '<p class="hint">Asking shopVOX…</p>';
+    try {
+      const d = await api("/api/admin/shopvox-peek");
+      $("sv-peek-out").innerHTML = d.tries.map(t => `<div class="card sv-peek ${t.ok ? "ok" : "no"}">
+        <p><b>${t.ok ? "✓" : "✗"} ${esc(t.label)}</b> <span class="hint">${esc(t.path)} · ${t.status}${t.ok ? ` · ${t.count} found` : ""}</span></p>
+        ${t.error ? `<p class="hint">${esc(t.error)}</p>` : ""}
+        ${t.rows.length ? `<table class="sv-rows"><tr><th>#</th><th>Title</th><th>Customer</th><th>Status</th><th>Due</th><th>Total</th></tr>${t.rows.map(r => `<tr><td>${esc(r.number)}</td><td>${esc(r.title)}</td><td>${esc(r.customer)}</td><td>${esc(r.state)}</td><td>${esc(r.due)}</td><td>${esc(r.total)}</td></tr>`).join("")}</table>` : ""}
+        ${t.keys.length ? `<details><summary>Fields shopVOX sends</summary><p class="hint">${esc(t.keys.join(", "))}</p>${Object.keys(t.meta).length ? `<p class="hint">${esc(JSON.stringify(t.meta))}</p>` : ""}</details>` : ""}
+      </div>`).join("");
+    } catch (err) { $("sv-peek-out").innerHTML = `<p class="hint">${esc(err.message)}</p>`; }
+    b.disabled = false;
   };
   // ---------- telling customers about their order ----------
   const first = n => String(n || "").trim().split(/\s+/)[0] || "there";
