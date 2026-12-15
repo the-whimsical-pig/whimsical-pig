@@ -2393,7 +2393,7 @@ async function ordersRoute(request, env, url, path, m) {
   {
     // With webhooks on, shopVOX tells us about changes, so opening the app doesn't need to ask
     const now = (await readJson(request)).now, hooks = await svHooksOn(env);
-    const r = await syncShopvox(env, { minGapSeconds: now ? 15 : hooks ? 12 * 3600 : 120 });
+    const r = await syncShopvox(env, { minGapSeconds: now ? 15 : hooks ? 12 * 3600 : 50 });
     return json(r.connected === false ? r : { ...r, ...(await svStatus(env)) }, 200, { "Cache-Control": "no-store" });
   }
   const bm = path.match(/^\/api\/orders\/board\/(\d+)(\/activity)?$/);
@@ -2508,7 +2508,7 @@ async function saveBoardJob(request, env, id, user) {
 //   - each check asks only for orders changed since the last one; a full list is the fallback
 // shopVOX owns the SO #, customer, title, due date and its status; the board owns its own
 // steps (proof, engraving, materials, notes). An order closed in shopVOX leaves the board.
-const SV_PAGE = 100, SV_MAX_PAGES = 6;
+const SV_PAGE = 200, SV_MAX_PAGES = 6;
 const SV_CLOSED = /complete|closed|void|cancel|archiv/i;
 function svPick(o, ...keys) {
   for (const k of keys) {
@@ -2647,14 +2647,21 @@ async function syncShopvox(env, { minGapSeconds = 120 } = {}) {
       if (!r.ok) return { error: shopvoxError(r), status: r.status };
       const list = svList(r.data);
       all.push(...list);
-      if (list.length < SV_PAGE) break;
+      // Stop when shopVOX says that's all; if it doesn't say, a short page is the last one.
+      // (If shopVOX caps pages below 200, a full 100 isn't taken as the end.)
+      const st = (r.data && (r.data.stats || r.data.meta)) || {};
+      const total = Number(st.totalCount ?? st.total_count ?? st.total);
+      if (!list.length || (Number.isFinite(total) && total > 0 ? all.length >= total : list.length < SV_PAGE && list.length !== 100)) break;
     }
     return { list: all };
   };
-  // shopVOX can't list "changed since", so each check reads the orders dated in the last
-  // 120 days, 100 to a page: about 2 calls for this shop. Older open orders were already
-  // brought in by an earlier check.
-  const from = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
+  // shopVOX can't list "changed since", so each check reads orders by date and compares
+  // each order's last-changed time with ours.
+  // Quick check: orders dated in the last 60 days (one call of up to 200). Once an hour,
+  // a deeper sweep of the last year also catches changes to older orders still open.
+  const deep = !prev.deepAt || Date.now() - prev.deepAt > 3600e3;
+  state.deepAt = deep ? Date.now() : prev.deepAt;
+  const from = new Date(Date.now() - (deep ? 365 : 60) * 864e5).toISOString().slice(0, 10);
   { const r = await fetchAll(`/sales_orders?txn_date_from=${from}`); if (r.error) error = r.error; else orders = r.list; }
 
   let added = 0, changed = 0;

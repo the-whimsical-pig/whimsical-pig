@@ -610,12 +610,16 @@
   addEventListener("hashchange", () => { if (me) showView(); });
 
   // ---------- shopVOX ----------
-  async function syncNow(now = false) {
-    if (syncing) return; syncing = true; showSync(true);
+  async function syncNow(now = false, quiet = false) {
+    if (syncing) return; syncing = true; if (!quiet) showSync(true);
     try {
       const r = await api("/api/orders/board/sync", "POST", now ? { now: true } : undefined);
       shopvox = r.connected === false ? null : r;
-      if (r.added || r.changed) await load(false);
+      if (r.added || r.changed) {
+        await load(false);
+        // An order that's open on screen: show its new shopVOX details (free if it didn't change)
+        if (dlgEl.open && current && current.sv_id) { current = jobs.find(j => j.id === current.id) || current; fillDialog(); loadSv(); }
+      }
     } catch (e) { /* the status line shows the last result */ }
     syncing = false; showSync();
   }
@@ -640,11 +644,18 @@
       : `<span class="dot"></span>shopVOX is connected. <button class="linkbtn" type="button" id="sv-retry">Bring in orders now</button>`;
     const btn = $("sv-retry");
     if (btn) btn.onclick = () => syncNow(true);
-    $("sv-help").textContent = `Sales orders from shopVOX come in by themselves. ${shopvox.hooks ? "shopVOX tells this app the moment something changes, so it only does one extra check a day." : "It checks when the app is opened, then every 30 minutes on weekdays while someone is using it."} The SO #, customer, what it is and the due date come from shopVOX, so change those in shopVOX. Everything else (proof, engraving, materials, notes) is kept here. An order that's completed or voided in shopVOX leaves the board. shopVOX calls this month: ${shopvox.calls || 0}.`;
+    $("sv-help").textContent = `Sales orders from shopVOX come in by themselves. ${shopvox.hooks ? "shopVOX tells this app the moment something changes, so it only does one extra check a day." : "While the app is open on any screen it checks about once a minute (shared by everyone), so changes made in shopVOX show up here within a minute. When nobody has it open, it doesn't check."} The SO #, customer, what it is and the due date come from shopVOX, so change those in shopVOX. Everything else (proof, engraving, materials, notes) is kept here. An order that's completed or voided in shopVOX leaves the board. shopVOX calls this month: ${shopvox.calls || 0}.`;
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && shopvox && me) syncNow(); });
   // Keep open screens fresh from the website's own copy (this never asks shopVOX)
-  setInterval(() => { if (document.visibilityState === "visible" && me && !(dlgEl && dlgEl.open)) load(false).catch(() => {}); }, 120000);
+  // While the app is on screen, ask for shopVOX changes about once a minute. The website
+  // asks shopVOX at most once a minute however many people have it open, and not at all
+  // when nobody does. Then show what's new from the website's own copy.
+  setInterval(async () => {
+    if (document.visibilityState !== "visible" || !me) return;
+    if (shopvox) await syncNow(false, true);
+    if (!(dlgEl && dlgEl.open)) load(false).catch(() => {});
+  }, 60000);
 
   // ---------- settings & account ----------
   function fillSettings() {
