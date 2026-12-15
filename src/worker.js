@@ -2365,6 +2365,9 @@ async function ordersRoute(request, env, url, path, m) {
     return json({ ok: true, user: publicUser(await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(id).first()) });
   }
 
+  // shopVOX: sales orders, notes, files, invoices, quotes
+  if (path.startsWith("/api/orders/sv/")) return svRoute(request, env, url, path, m, user);
+
   // The board
   if (path === "/api/orders/board" && m === "GET") return listBoard(env, user);
   if (path === "/api/orders/board" && m === "POST") return saveBoardJob(request, env, 0, user);
@@ -2570,6 +2573,260 @@ async function syncShopvox(env, { minGapSeconds = 120 } = {}) {
   };
   await kvPut(env, "sv_sync", done, 0);
   return { connected: true, ...syncSummary(done) };
+}
+
+// ---------------------------------------------------------------- shopVOX inside the app
+// Sales orders (with items), notes, files, invoices and quotes, worked on from the Order app.
+// Reads are kept for a few minutes in kv ("svc:" keys) so opening the same order again,
+// or two people looking, doesn't ask shopVOX again. Every call is added to the month's count.
+async function svCount(env, n) {
+  const s = ((await kvGet(env, "sv_sync")) || {}).value || {};
+  const month = todayNY().slice(0, 7);
+  await kvPut(env, "sv_sync", { ...s, month, calls: (s.month === month ? s.calls || 0 : 0) + n }, 0);
+}
+async function svCall(env, method, path, body) {
+  const r = await shopvoxCall(env, method, path, body);
+  await svCount(env, 1);
+  return r;
+}
+async function svCached(env, key, seconds, fresh, load) {
+  if (!fresh) { const c = await kvGet(env, "svc:" + key); if (c && c.expires_at > Date.now()) return { ...c.value, cached: true }; }
+  const v = await load();
+  if (!v.error) await kvPut(env, "svc:" + key, v, seconds);
+  return v;
+}
+const svForget = (env, ...keys) => env.DB.batch(keys.map(k => env.DB.prepare(`DELETE FROM kv WHERE key = ?`).bind("svc:" + k)));
+const svLong = (v, n) => String(v ?? "").replace(/\r/g, "").replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").trim().slice(0, n);
+const svMoney = v => { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0; };
+const svId = v => /^[0-9a-f-]{36}$/i.test(String(v || "")) ? String(v) : "";
+const svDateIn = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
+
+const svName = v => !v ? "" : typeof v === "string" ? v : v.name || [v.firstName, v.lastName].filter(Boolean).join(" ") || v.initials || "";
+const svAddr = a => !a ? "" : [a.name, a.street, a.street1, [a.city, a.state].filter(Boolean).join(", ") + (a.zip ? " " + a.zip : "")].map(x => String(x || "").trim()).filter(Boolean).join("\n");
+// Everything shopVOX gives about a sales order, in plain words for the order window
+function svOrderView(o) {
+  const charges = [["Setup", o.setupChargesInDollars], [o.miscChargesLabel || "Misc", o.miscChargesInDollars],
+                   ["Shipping", o.shippingChargesInDollars], ["Finance", o.financeChargesInDollars]]
+    .filter(([, v]) => Number(v)).map(([name, amount]) => ({ name, amount }));
+  const contact = o.primaryContact || {};
+  return {
+    id: o.id, so: o.txnNumber, title: o.title || "", description: o.description || "", state: o.workflowState || "",
+    date: svDate(o.txnDate), due: svDate(o.dueDate), inHand: svDate(o.inHandDate), ship: svDate(o.shippingDate),
+    po: o.customerPoNumber || "", poDate: svDate(o.customerPoDate),
+    customer: svName(o.company), contact: svName(contact),
+    contactEmail: contact.email || contact.primaryEmail || "", contactPhone: contact.phone || contact.primaryPhone || "",
+    salesRep: svName(o.primarySalesRep), projectManager: svName(o.projectManager), productionManager: svName(o.productionManager),
+    designer: svName(o.designer), project: svName(o.project), createdBy: svName(o.createdBy), updatedBy: svName(o.updatedBy),
+    created: o.createdAt || "", updated: o.updatedAt || "",
+    terms: svName(o.termCode), shippingMethod: svName(o.shippingMethod), paymentMethod: svName(o.paymentMethod), tax: svName(o.tax),
+    billing: svAddr(o.billingAddress), shipping: svAddr(o.shippingAddress),
+    tags: (o.tags || []).map(svName).filter(Boolean),
+    subtotal: o.totalPriceInDollars ?? null, taxTotal: o.totalTaxInDollars ?? null, total: o.totalPriceWithTaxInDollars ?? null,
+    paid: o.totalPaymentsInDollars ?? null, balance: o.balanceInDollars ?? null, deposit: o.downpaymentPercent ?? null,
+    charges, invoiced: !!o.invoiced, fullyInvoiced: !!o.fullyInvoiced,
+    items: (o.lineItems || []).filter(l => !l.parentLineItemId).map(l => ({
+      name: l.name || l.productName || "Item", product: l.productName || "", description: l.fullDescription || l.description || "",
+      qty: l.quantity, uom: l.uom || "", price: l.priceInDollars ?? null, total: l.totalPriceInDollars ?? null,
+      taxable: l.taxable !== false, state: l.workflowState || "",
+      fields: (l.customFields || []).filter(f => f && f.name && f.value != null && f.value !== "").map(f => ({ name: f.name, value: String(f.value) })) })),
+    related: (o.relatedTransactions || []).map(t => ({ kind: String(t.className || t.type || t.txnType || "").replace(/WorkOrder/, "Sales order"),
+      number: t.txnNumber || t.number || "", state: t.workflowState || "", total: t.totalPriceWithTaxInDollars ?? null })),
+    payments: (o.orderPayments || []).map(p => { const x = p.payment || p; return { amount: x.amountInDollars ?? p.amountInDollars ?? null,
+      on: svDate(x.paidOn || x.createdAt || p.createdAt), how: svName(x.paymentMethod) || x.ccType || "", number: x.txnNumber || x.checkNumber || "" }; }),
+    signed: (o.signatures || []).length,
+  };
+}
+const svJobView = j => ({
+  id: j.id, name: j.name || "", line: j.lineNumber || "", state: j.workflowState || "", stage: j.currentStageName || "", step: j.currentStepName || "",
+  due: svDate(j.dueDate), priority: j.priority || "", assigned: svName(j.assignedTo), designer: svName(j.designer), active: j.active !== false,
+  proofing: !!j.requireProofing, proof: j.currentProofUrl || "", proofThumb: j.currentProofThumbnailUrl || "",
+  design: j.designDetails || "", production: j.productionDetails || "", bom: j.bomDetails || "", shipping: j.shippingDetails || "", install: j.installDetails || "",
+  last: j.lastEvent ? (typeof j.lastEvent === "string" ? j.lastEvent : svName(j.lastEvent) || j.lastEvent.description || "") : "", lastAt: j.lastEventAt || "",
+});
+const svListView = (o, kind) => ({
+  id: o.id, number: o.txnNumber, title: o.title || o.name || "", customer: (o.company && o.company.name) || "",
+  date: svDate(o.txnDate), due: svDate(o.dueDate || o.expiryDate), state: o.workflowState || "",
+  total: o.totalPriceWithTaxInDollars ?? null, balance: o.balanceInDollars ?? null, kind,
+  emailed: svDate(o.lastEmailedDate || (o.lastEmail && o.lastEmail.createdAt)),
+});
+
+// Put a shopVOX sales order on the board (or update the card that has it)
+async function svToBoard(env, o, user, what) {
+  const v = svOrder(o);
+  const have = await env.DB.prepare(`SELECT id FROM board_jobs WHERE sv_id = ? OR (sv_id = '' AND so != '' AND so = ?) LIMIT 1`).bind(v.sv_id, v.so || "-").first();
+  let id;
+  if (have) {
+    id = have.id;
+    await env.DB.prepare(`UPDATE board_jobs SET sv_id = ?, sv_state = ?, so = ?, customer = ?, what = ?, due = CASE WHEN ? != '' THEN ? ELSE due END, updated_at = datetime('now') WHERE id = ?`)
+      .bind(v.sv_id, v.state, v.so, v.customer, v.what.slice(0, 300), v.due, v.due, id).run();
+  } else {
+    id = (await env.DB.prepare(`INSERT INTO board_jobs (sv_id, sv_state, so, customer, what, due) VALUES (?, ?, ?, ?, ?, ?) RETURNING id`)
+      .bind(v.sv_id, v.state, v.so, v.customer, v.what.slice(0, 300), v.due).first()).id;
+  }
+  if (what) await logActivity(env, id, user, what);
+  return boardRow(await env.DB.prepare(`SELECT * FROM board_jobs WHERE id = ?`).bind(id).first());
+}
+
+async function svRoute(request, env, url, path, m, user) {
+  if (!shopvoxReady(env)) return json({ error: "shopVOX isn't connected yet." }, 400);
+  const fresh = url.searchParams.get("fresh") === "1";
+  const fail = r => json({ error: shopvoxError(r) }, r.status === 422 || r.status === 404 ? 400 : 502);
+
+  // Customers, for the "who is it for" box (kept a day per search)
+  if (path === "/api/orders/sv/customers" && m === "GET") {
+    const q = cleanText(url.searchParams.get("q"), 60);
+    if (q.length < 2) return json({ customers: [] });
+    return json(await svCached(env, "co:" + q.toLowerCase(), 86400, false, async () => {
+      const r = await svCall(env, "GET", `/companies?name=${encodeURIComponent(q)}&active=true&per_page=15`);
+      return r.ok ? { customers: svList(r.data).map(c => ({ id: c.id, name: c.name })) } : { error: shopvoxError(r) };
+    }));
+  }
+
+  // New sales order, with its items (shopVOX only takes items when the order is made)
+  if (path === "/api/orders/sv/sales_orders" && m === "POST") {
+    const b = await readJson(request);
+    const items = (Array.isArray(b.items) ? b.items : []).slice(0, 60).map((it, i) => ({
+      name: cleanText(it.name, 200), description: svLong(it.description, 4000), position: i + 1,
+      quantity: Number(it.qty) > 0 ? Number(it.qty) : 1, price_in_dollars: svMoney(it.price), taxable: it.taxable !== false,
+    })).filter(it => it.name);
+    const companyId = svId(b.company_id), name = cleanText(b.customer, 120);
+    if (!companyId && !name) return json({ error: "Pick or type the customer." }, 400);
+    const so = {
+      title: cleanText(b.what, 200), description: svLong(b.description, 4000),
+      ...(companyId ? { company_id: companyId } : { company_name: name }),
+      ...(svDateIn(b.due) ? { due_date: b.due } : {}), ...(cleanText(b.po, 60) ? { customer_po_number: cleanText(b.po, 60) } : {}),
+      txn_date: todayNY(), line_items: items,
+    };
+    const r = await svCall(env, "POST", "/sales_orders", { sales_order: so });
+    if (!r.ok) return fail(r);
+    const o = r.data.salesOrder || r.data;
+    const job = await svToBoard(env, o, user, `Made sales order ${o.txnNumber || ""} in shopVOX`.trim());
+    // The board's own details from the form
+    const extra = {};
+    for (const k of ["phone", "email", "notes"]) if (b[k]) extra[k] = cleanText(b[k], k === "notes" ? 4000 : 160);
+    if (Array.isArray(b.materials)) extra.materials = JSON.stringify(b.materials.slice(0, 40).map(x => ({ name: cleanText(x.name, 120), status: MATERIAL_STATES.includes(x.status) ? x.status : "need" })).filter(x => x.name));
+    for (const k of ["stage", "proof", "engraving"]) if (b[k]) extra[k] = String(b[k]);
+    if (b.request_id) extra.request_id = Number(b.request_id) || null;
+    if (Object.keys(extra).length) await env.DB.prepare(`UPDATE board_jobs SET ${Object.keys(extra).map(k => k + " = ?").join(", ")} WHERE id = ?`).bind(...Object.values(extra), job.id).run();
+    return json({ ok: true, job: boardRow(await env.DB.prepare(`SELECT * FROM board_jobs WHERE id = ?`).bind(job.id).first()) });
+  }
+
+  const sm = path.match(/^\/api\/orders\/sv\/sales_orders\/([0-9a-f-]{36})(?:\/(notes|files|invoice))?$/i);
+  if (sm) {
+    const id = sm[1], part = sm[2] || "";
+    // One order in full: details and items, notes, files, jobs (4 calls, kept 10 minutes)
+    if (!part && m === "GET") {
+      const v = await svCached(env, "so:" + id, 600, fresh, async () => {
+        const [o, n, a, jb] = await Promise.all([
+          shopvoxCall(env, "GET", `/sales_orders/${id}`),
+          shopvoxCall(env, "GET", `/notes?work_order_id=${id}&per_page=50`),
+          shopvoxCall(env, "GET", `/sales_orders/${id}/assets?all_categories=true&per_page=50`),
+          shopvoxCall(env, "GET", `/sales_orders/${id}/jobs`),
+        ]);
+        await svCount(env, 4);
+        if (!o.ok) return { error: shopvoxError(o) };
+        return {
+          order: svOrderView(o.data.salesOrder || o.data),
+          notes: n.ok ? svList(n.data).map(x => ({ id: x.id, text: x.content, by: (x.createdBy && x.createdBy.name) || "", at: x.createdAt })).reverse() : [],
+          jobs: jb.ok ? svList(jb.data).map(svJobView) : [],
+          files: a.ok ? svList(a.data).map(x => ({ id: x.id, name: x.name || x.fileName, url: x.fileUrl, type: x.fileMimetype || "", at: x.createdAt })) : [],
+          at: Date.now(),
+        };
+      });
+      return v.error ? json(v, 502) : json(v);
+    }
+    // Change the order's header (items can only be changed in shopVOX itself)
+    if (!part && m === "PUT") {
+      const b = await readJson(request), so = {};
+      if (b.what !== undefined) so.title = cleanText(b.what, 200);
+      if (b.description !== undefined) so.description = svLong(b.description, 4000);
+      if (b.due !== undefined) so.due_date = svDateIn(b.due) || null;
+      if (b.po !== undefined) so.customer_po_number = cleanText(b.po, 60);
+      if (!Object.keys(so).length) return json({ error: "Nothing to change." }, 400);
+      const r = await svCall(env, "PUT", `/sales_orders/${id}`, { sales_order: so });
+      if (!r.ok) return fail(r);
+      await svForget(env, "so:" + id);
+      const job = await svToBoard(env, r.data.salesOrder || r.data, user, "Changed the order in shopVOX");
+      return json({ ok: true, job });
+    }
+    if (part === "notes" && m === "POST") {
+      const text = svLong((await readJson(request)).text, 8000);
+      if (!text) return json({ error: "Type the note first." }, 400);
+      const r = await svCall(env, "POST", `/notes?work_order_id=${id}`, { note: { content: text } });
+      if (!r.ok) return fail(r);
+      await svForget(env, "so:" + id);
+      const job = await env.DB.prepare(`SELECT id FROM board_jobs WHERE sv_id = ?`).bind(id).first();
+      if (job) await logActivity(env, job.id, user, "Added a note in shopVOX");
+      return json({ ok: true });
+    }
+    if (part === "files" && m === "POST") {
+      const form = await request.formData().catch(() => null);
+      const file = form && form.get("file");
+      if (!file || typeof file === "string") return json({ error: "Pick a file first." }, 400);
+      if (/\.(svg|html?)$/i.test(file.name)) return json({ error: "shopVOX doesn't take SVG or HTML files." }, 400);
+      const out = new FormData();
+      out.append("file", file, file.name);
+      if (form.get("internal") === "1") out.append("internal_use", "true");
+      const r = await svCall(env, "POST", `/sales_orders/${id}/assets`, out);
+      if (!r.ok) return fail(r);
+      await svForget(env, "so:" + id);
+      const job = await env.DB.prepare(`SELECT id FROM board_jobs WHERE sv_id = ?`).bind(id).first();
+      if (job) await logActivity(env, job.id, user, `Added the file ${cleanText(file.name, 120)} in shopVOX`);
+      return json({ ok: true });
+    }
+    // Make the invoice (it gets every item not invoiced yet). Emailing it is done in shopVOX.
+    if (part === "invoice" && m === "POST") {
+      const r = await svCall(env, "POST", `/sales_orders/${id}/to_invoice`);
+      if (!r.ok) return fail(r);
+      const inv = r.data.invoice || r.data;
+      await svForget(env, "so:" + id, "invoices");
+      const job = await env.DB.prepare(`SELECT id FROM board_jobs WHERE sv_id = ?`).bind(id).first();
+      if (job) await logActivity(env, job.id, user, `Made invoice ${inv.txnNumber || ""} in shopVOX`.trim());
+      return json({ ok: true, invoice: { id: inv.id, number: inv.txnNumber || "", total: inv.totalPriceWithTaxInDollars ?? null } });
+    }
+  }
+
+  // A proof for a job (shopVOX keeps it; sending it to the customer is done in shopVOX)
+  const pm = path.match(/^\/api\/orders\/sv\/jobs\/([0-9a-f-]{36})\/proofs$/i);
+  if (pm && m === "POST") {
+    const form = await request.formData().catch(() => null);
+    const file = form && form.get("file");
+    if (!file || typeof file === "string") return json({ error: "Pick a file first." }, 400);
+    const out = new FormData();
+    out.append("file", file, file.name);
+    const r = await svCall(env, "POST", `/jobs/${pm[1]}/proofs`, out);
+    if (!r.ok) return fail(r);
+    const so = svId(form.get("so"));
+    if (so) {
+      await svForget(env, "so:" + so);
+      const job = await env.DB.prepare(`SELECT id FROM board_jobs WHERE sv_id = ?`).bind(so).first();
+      if (job) await logActivity(env, job.id, user, `Uploaded a proof (${cleanText(file.name, 100)}) in shopVOX`);
+    }
+    return json({ ok: true });
+  }
+
+  // Quotes and invoices lists: the newest 50, kept 5 minutes
+  const lm = path.match(/^\/api\/orders\/sv\/(quotes|invoices)$/);
+  if (lm && m === "GET") {
+    const kind = lm[1];
+    const v = await svCached(env, kind, 300, fresh, async () => {
+      const r = await svCall(env, "GET", `/${kind}?per_page=50`);
+      return r.ok ? { list: svList(r.data).map(o => svListView(o, kind)), at: Date.now() } : { error: shopvoxError(r) };
+    });
+    return v.error ? json(v, 502) : json(v);
+  }
+  // A quote the customer said yes to: make it a sales order (and put it on the board) or an invoice
+  const qm = path.match(/^\/api\/orders\/sv\/quotes\/([0-9a-f-]{36})\/(sales_order|invoice)$/i);
+  if (qm && m === "POST") {
+    const r = await svCall(env, "POST", `/quotes/${qm[1]}/to_${qm[2]}`);
+    if (!r.ok) return fail(r);
+    await svForget(env, "quotes", "invoices");
+    if (qm[2] === "invoice") { const inv = r.data.invoice || r.data; return json({ ok: true, invoice: { id: inv.id, number: inv.txnNumber || "" } }); }
+    const o = r.data.salesOrder || r.data;
+    const job = await svToBoard(env, o, user, `Made sales order ${o.txnNumber || ""} from a quote`.trim());
+    return json({ ok: true, job });
+  }
+  return json({ error: "Not found" }, 404);
 }
 
 // ---------------------------------------------------------------- cleanup & backup

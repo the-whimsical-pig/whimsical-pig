@@ -179,6 +179,27 @@
   .dlg-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--soft); padding-top: 18px; }
   .link-del { border: 0; background: none; color: var(--late); font-weight: 700; cursor: pointer; text-decoration: underline; padding: 10px 0; }
 
+  /* shopVOX parts of an order */
+  .sv-box { border: 2px solid var(--line); border-radius: 16px; padding: 16px 18px; display: grid; gap: 14px; }
+  .sv-box h3 { font-size: 1.45rem; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .money { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.98rem; }
+  .money b { font-size: 1.1rem; }
+  .items td input { width: 100%; padding: 9px 10px; border: 2px solid var(--field); border-radius: 10px; background: var(--card); color: var(--text); font-size: 0.98rem; }
+  .items td.num, .items th.num { text-align: right; white-space: nowrap; }
+  .items input.qty { width: 70px; } .items input.price { width: 100px; }
+  .notes-list { list-style: none; display: grid; gap: 10px; max-height: 260px; overflow-y: auto; }
+  .notes-list li { background: var(--chip); border-radius: 12px; padding: 10px 12px; white-space: pre-wrap; font-size: 0.95rem; }
+  .notes-list small { display: block; color: var(--muted-c); margin-top: 4px; }
+  .files-list { list-style: none; display: grid; gap: 6px; }
+  .files-list a { color: var(--text); font-weight: 700; text-decoration: underline; word-break: break-all; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row textarea { flex: 1 1 260px; min-height: 60px; padding: 10px 12px; border: 2px solid var(--field); border-radius: 12px; background: var(--card); color: var(--text); font-size: 0.98rem; }
+  .tag { font: 700 0.72rem var(--sans); letter-spacing: 0.08em; text-transform: uppercase; border-radius: 999px; padding: 3px 10px; background: var(--chip); white-space: nowrap; }
+  .tag.open { background: var(--warn-bg); color: var(--warn); } .tag.paid { background: var(--ok-bg); color: var(--ok); }
+  .sv-toggle { display: flex; gap: 10px; align-items: center; font-weight: 700; }
+  .sv-toggle input { width: 22px; height: 22px; accent-color: var(--pink-deep); }
+  input:disabled { opacity: 0.65; }
+
   /* Log in */
   .gate { max-width: 440px; margin: 50px auto; padding: 0 16px; }
   .gate .panel { display: grid; gap: 14px; }
@@ -235,6 +256,8 @@
     <a href="#today"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Today<span class="count" id="n-today"></span></a>
     <a href="#orders"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>Orders<span class="count" id="n-orders"></span></a>
     <a href="#shopping"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.8a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg>Shopping List<span class="count" id="n-shop"></span></a>
+    <a href="#quotes" class="sv-only" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Quotes</a>
+    <a href="#invoices" class="sv-only" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Invoices</a>
     <a href="#team" id="nav-team" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16.5 14.6c2.4.2 4.3 1.9 5 4.4"/></svg>Team</a>
     <a href="#settings"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings &amp; Help</a>
     <a href="#account"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/></svg>My Account</a>
@@ -286,6 +309,24 @@
     <section id="view-shopping" hidden>
       <div class="page-head"><h1>Shopping List</h1></div>
       <div id="shopping"></div>
+    </section>
+
+    <!-- QUOTES -->
+    <section id="view-quotes" hidden>
+      <div class="page-head"><h1>Quotes</h1><button class="btn white small" type="button" data-reload="quotes">Refresh</button></div>
+      <div class="panel">
+        <p class="muted">The newest 50 quotes from shopVOX. When a customer says yes, press <b>Make Sales Order</b>: it copies every item into a new sales order and puts it on the board. New quotes are still started in shopVOX (shopVOX doesn't let other apps make quotes).</p>
+        <div class="table-scroll" id="quotes-list"><p class="muted">Loading…</p></div>
+      </div>
+    </section>
+
+    <!-- INVOICES -->
+    <section id="view-invoices" hidden>
+      <div class="page-head"><h1>Invoices</h1><button class="btn white small" type="button" data-reload="invoices">Refresh</button></div>
+      <div class="panel">
+        <p class="muted">The newest 50 invoices from shopVOX. Make an invoice from an order with <b>Make Invoice</b> (open the order). <b>To email it to the customer, open the invoice in shopVOX and press Email</b> (shopVOX doesn't let other apps send its emails). "Emailed" shows when it was last sent.</p>
+        <div class="table-scroll" id="invoices-list"><p class="muted">Loading…</p></div>
+      </div>
     </section>
 
     <!-- TEAM (owners) -->
@@ -378,7 +419,7 @@
   </div>
   <div class="dlg-body">
     <div class="form-grid">
-      <label class="field"><span>Customer</span><input id="f-customer" autocomplete="off"></label>
+      <label class="field"><span>Customer</span><input id="f-customer" autocomplete="off" list="customers"><datalist id="customers"></datalist></label>
       <label class="field"><span>Due date</span><input id="f-due" type="date"></label>
     </div>
     <label class="field"><span>What are we making?</span><input id="f-what" autocomplete="off" placeholder="e.g. Shadow box with flag and 8 medals"></label>
@@ -387,6 +428,19 @@
       <label class="field"><span>Phone</span><input id="f-phone" type="tel" autocomplete="off"></label>
     </div>
     <label class="field"><span>Email</span><input id="f-email" type="email" autocomplete="off"></label>
+    <div class="group" id="new-sv" hidden>
+      <label class="sv-toggle"><input type="checkbox" id="make-sv" checked> Make this sales order in shopVOX too</label>
+      <div id="new-sv-parts" class="group">
+        <span class="label">Items and prices</span>
+        <div class="table-scroll"><table class="list items"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price each</th><th class="num">Total</th><th></th></tr></thead><tbody id="new-items"></tbody></table></div>
+        <div class="row"><button class="btn white small" type="button" id="add-item">+ Add an item</button><span class="muted" id="items-total"></span></div>
+        <p class="muted" style="font-size:0.9rem">Tax is added by shopVOX. Items can only be added while making the order; to change them later, use shopVOX.</p>
+      </div>
+    </div>
+    <div class="sv-box" id="sv-box" hidden>
+      <h3><span>From shopVOX</span><button class="linkbtn" type="button" id="sv-refresh">Refresh</button></h3>
+      <div id="sv-body"><p class="muted">Loading…</p></div>
+    </div>
     <div class="group"><span class="label">Where is it?</span><div class="choices" id="c-stage"></div></div>
     <div class="group"><span class="label">Proof</span><div class="choices" id="c-proof"></div></div>
     <div class="group"><span class="label">Engraving (sent out)</span><div class="choices" id="c-engraving"></div></div>
@@ -419,7 +473,7 @@
   const PROOF = [["", "Not sent yet"], ["sent", "Sent"], ["approved", "Approved"], ["not needed", "No proof needed"]];
   const ENGRAVING = [["", "No engraving"], ["to send", "Needs to go out"], ["at engraver", "At the engraver"], ["back", "Back in shop"]];
   const MAT = [["need", "Need to order"], ["ordered", "Ordered"], ["in", "In the shop"]];
-  const VIEWS = ["today", "orders", "shopping", "team", "settings", "account"];
+  const VIEWS = ["today", "orders", "shopping", "quotes", "invoices", "team", "settings", "account"];
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -478,6 +532,7 @@
     $("gate").hidden = true; $("app").hidden = false; $("me").hidden = false;
     $("me-name").textContent = me.name;
     $("nav-team").hidden = me.role !== "owner";
+    document.querySelectorAll(".sv-only").forEach(a => a.hidden = !shopvox);
     render(); fillSettings(); fillAccount(); showView();
     if (sync && shopvox) syncNow();
   }
@@ -485,10 +540,11 @@
   // ---------- menu ----------
   function showView() {
     let v = location.hash.slice(1);
-    if (!VIEWS.includes(v) || (v === "team" && me.role !== "owner")) v = "today";
+    if (!VIEWS.includes(v) || (v === "team" && me.role !== "owner") || (["quotes", "invoices"].includes(v) && !shopvox)) v = "today";
     for (const x of VIEWS) $("view-" + x).hidden = x !== v;
     document.querySelectorAll(".side a").forEach(a => { if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     if (v === "team") loadTeam();
+    if (v === "quotes" || v === "invoices") loadList(v);
     window.scrollTo(0, 0);
   }
   addEventListener("hashchange", () => { if (me) showView(); });
@@ -578,6 +634,162 @@
     try { await api("/api/orders/users", "POST", Object.fromEntries(new FormData(f))); f.reset(); loadTeam(); }
     catch (err) { $("add-err").textContent = err.message; }
   };
+
+  // ---------- shopVOX: quotes and invoices ----------
+  const usd = n => n == null ? "" : "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const shortDate = s => s ? toDate(s).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+  const stateTag = st => `<span class="tag ${/paid|closed|complete/i.test(st) ? "paid" : /open|process|sent/i.test(st) ? "open" : ""}">${esc(st || "")}</span>`;
+  document.querySelectorAll("[data-reload]").forEach(b => b.onclick = () => loadList(b.dataset.reload, true));
+  async function loadList(kind, fresh) {
+    const box = $(kind + "-list");
+    if (fresh) box.innerHTML = `<p class="muted">Loading…</p>`;
+    try {
+      const d = await api(`/api/orders/sv/${kind}${fresh ? "?fresh=1" : ""}`);
+      if (!d.list.length) { box.innerHTML = `<p class="muted">None yet.</p>`; return; }
+      box.innerHTML = kind === "quotes"
+        ? `<table class="list"><thead><tr><th>#</th><th>Customer</th><th>For</th><th>Date</th><th class="num">Total</th><th>Status</th><th></th></tr></thead><tbody>${d.list.map((q, i) => `<tr>
+            <td><b>${esc(q.number)}</b></td><td>${esc(q.customer)}</td><td>${esc(q.title)}</td><td>${shortDate(q.date)}</td><td class="num">${usd(q.total)}</td><td>${stateTag(q.state)}</td>
+            <td style="text-align:right;white-space:nowrap"><button class="btn small" type="button" data-q="${i}:sales_order">Make Sales Order</button> <button class="btn white small" type="button" data-q="${i}:invoice">Make Invoice</button></td></tr>`).join("")}</tbody></table>`
+        : `<table class="list"><thead><tr><th>#</th><th>Customer</th><th>Date</th><th class="num">Total</th><th class="num">Still owed</th><th>Status</th><th>Emailed</th></tr></thead><tbody>${d.list.map(x => `<tr>
+            <td><b>${esc(x.number)}</b></td><td>${esc(x.customer)}${x.title ? ` <span class="muted">· ${esc(x.title)}</span>` : ""}</td><td>${shortDate(x.date)}</td>
+            <td class="num">${usd(x.total)}</td><td class="num${x.balance > 0 && x.due && x.due < today ? " late-txt" : ""}">${usd(x.balance)}</td><td>${stateTag(x.state)}</td><td>${x.emailed ? shortDate(x.emailed) : `<span class="late-txt">Not yet</span>`}</td></tr>`).join("")}</tbody></table>`;
+      box.querySelectorAll("[data-q]").forEach(b => b.onclick = async () => {
+        const [i, to] = b.dataset.q.split(":"), q = d.list[+i];
+        if (!confirm(to === "invoice" ? `Make an invoice from quote ${q.number} for ${q.customer}?` : `Make a sales order from quote ${q.number} for ${q.customer}? It goes on the board.`)) return;
+        b.disabled = true;
+        try {
+          const r = await api(`/api/orders/sv/quotes/${q.id}/${to}`, "POST");
+          if (r.job) { jobs = jobs.filter(j => j.id !== r.job.id).concat(r.job); render(); alert(`Sales order ${r.job.so} is made and on the board.`); }
+          else alert(`Invoice ${r.invoice.number} is made. To email it, open it in shopVOX and press Email.`);
+          loadList("quotes", true);
+        } catch (err) { alert(err.message); b.disabled = false; }
+      });
+    } catch (err) { box.innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+  }
+
+  // ---------- shopVOX: one order's items, notes and files ----------
+  async function loadSv(fresh) {
+    const j = current; if (!j || !j.sv_id) return;
+    const body = $("sv-body");
+    if (fresh) body.innerHTML = `<p class="muted">Loading…</p>`;
+    let d;
+    try { d = await api(`/api/orders/sv/sales_orders/${j.sv_id}${fresh ? "?fresh=1" : ""}`); }
+    catch (err) { body.innerHTML = `<p class="err">${esc(err.message)}</p>`; return; }
+    if (!current || current.id !== j.id) return;
+    const o = d.order;
+    const when = t => t ? esc(new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) : "";
+    const facts = [["Order date", shortDate(o.date)], ["Due", shortDate(o.due)], ["In hand", shortDate(o.inHand)], ["Ship by", shortDate(o.ship)],
+      ["Customer PO", o.po + (o.poDate ? " · " + shortDate(o.poDate) : "")], ["Contact", o.contact], ["Contact email", o.contactEmail], ["Contact phone", o.contactPhone],
+      ["Sales rep", o.salesRep], ["Project manager", o.projectManager], ["Production", o.productionManager], ["Designer", o.designer], ["Project", o.project],
+      ["Terms", o.terms], ["Payment method", o.paymentMethod], ["Shipping method", o.shippingMethod], ["Sales tax", o.tax],
+      ["Deposit", o.deposit ? o.deposit + "%" : ""], ["Signed", o.signed ? "Yes" : ""], ["Tags", o.tags.join(", ")],
+      ["Made by", o.createdBy + (o.created ? " · " + when(o.created) : "")], ["Last changed", o.updatedBy + (o.updated ? " · " + when(o.updated) : "")]]
+      .filter(([, v]) => v && String(v).trim() && v !== " · ");
+    body.innerHTML = `
+      <div class="money"><span>SO <b>${esc(o.so)}</b></span><span>${stateTag(o.state)}</span><span>Total <b>${usd(o.total)}</b></span><span>Paid <b>${usd(o.paid)}</b></span><span>Still owed <b>${usd(o.balance)}</b></span></div>
+      ${o.title || o.description ? `<div><b>${esc(o.title)}</b>${o.description ? `<p class="muted" style="white-space:pre-wrap">${esc(o.description)}</p>` : ""}</div>` : ""}
+      <div class="dates">${facts.map(([l, v]) => `<div class="date"><small>${esc(l)}</small><b>${v}</b></div>`).join("")}</div>
+      ${o.billing || o.shipping ? `<div class="dates">${o.billing ? `<div class="date"><small>Bill to</small><span style="white-space:pre-wrap">${esc(o.billing)}</span></div>` : ""}${o.shipping ? `<div class="date"><small>Ship to</small><span style="white-space:pre-wrap">${esc(o.shipping)}</span></div>` : ""}</div>` : ""}
+      <div class="group"><span class="label">Items</span>
+        ${o.items.length ? `<div class="table-scroll"><table class="list items"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Each</th><th class="num">Total</th></tr></thead><tbody>
+          ${o.items.map(it => `<tr><td><b>${esc(it.name)}</b>${it.product && it.product !== it.name ? ` <span class="muted">(${esc(it.product)})</span>` : ""}${it.taxable ? "" : ` <span class="tag">No tax</span>`}
+            ${it.description ? `<br><span class="muted" style="white-space:pre-wrap">${esc(it.description)}</span>` : ""}
+            ${it.fields.length ? `<br><span class="muted">${it.fields.map(f => `${esc(f.name)}: <b>${esc(f.value)}</b>`).join(" · ")}</span>` : ""}</td>
+            <td class="num">${esc(it.qty)}${it.uom ? " " + esc(it.uom) : ""}</td><td class="num">${usd(it.price)}</td><td class="num">${usd(it.total)}</td></tr>`).join("")}
+          ${o.charges.map(c => `<tr><td>${esc(c.name)} charge</td><td></td><td></td><td class="num">${usd(c.amount)}</td></tr>`).join("")}
+          <tr><td colspan="3" class="num">Subtotal</td><td class="num">${usd(o.subtotal)}</td></tr>
+          <tr><td colspan="3" class="num">Tax</td><td class="num">${usd(o.taxTotal)}</td></tr>
+          <tr><td colspan="3" class="num"><b>Total</b></td><td class="num"><b>${usd(o.total)}</b></td></tr>
+          </tbody></table></div>` : `<p class="muted">No items yet.</p>`}
+        <p class="muted" style="font-size:0.9rem">To add or change items on this order, use shopVOX.</p>
+      </div>
+      ${o.payments.length ? `<div class="group"><span class="label">Payments</span><ul class="files-list">${o.payments.map(p => `<li>${usd(p.amount)}${p.on ? " on " + shortDate(p.on) : ""}${p.how ? " · " + esc(p.how) : ""}${p.number ? " · #" + esc(p.number) : ""}</li>`).join("")}</ul></div>` : ""}
+      ${o.related.length ? `<div class="group"><span class="label">Linked quotes and invoices</span><ul class="files-list">${o.related.map(t => `<li>${esc(t.kind)} <b>${esc(t.number)}</b>${t.state ? " · " + esc(t.state) : ""}${t.total != null ? " · " + usd(t.total) : ""}</li>`).join("")}</ul></div>` : ""}
+      <div class="row"><button class="btn small" type="button" id="sv-invoice"${o.fullyInvoiced ? " disabled" : ""}>${o.fullyInvoiced ? "Already invoiced" : "Make Invoice"}</button>
+        <span class="muted">${o.invoiced && !o.fullyInvoiced ? "Part of this order is already invoiced. A new invoice gets the rest." : ""}</span></div>
+      ${d.jobs.length ? `<div class="group"><span class="label">Jobs and proofs</span>${d.jobs.map((jb, i) => `<div class="date" style="display:grid;gap:6px">
+          <div class="row" style="justify-content:space-between"><b>${esc(jb.name || "Job " + (i + 1))}</b><span>${stateTag(jb.state)}${jb.active ? "" : ` <span class="tag">Voided</span>`}</span></div>
+          <span class="muted">${[jb.stage && "Stage: " + esc(jb.stage), jb.step && "Step: " + esc(jb.step), jb.assigned && "Assigned: " + esc(jb.assigned), jb.designer && "Designer: " + esc(jb.designer), jb.due && "Due " + shortDate(jb.due), jb.priority && "Priority: " + esc(jb.priority)].filter(Boolean).join(" · ")}</span>
+          ${["design", "production", "bom", "shipping", "install"].filter(k => jb[k]).map(k => `<span style="white-space:pre-wrap"><small>${{ design: "Design", production: "Production", bom: "Materials", shipping: "Shipping", install: "Install" }[k]} details</small>${esc(jb[k])}</span>`).join("")}
+          ${jb.proof ? `<a href="${esc(jb.proof)}" target="_blank" rel="noopener" class="plain">${jb.proofThumb ? `<img src="${esc(jb.proofThumb)}" alt="Current proof" style="max-width:160px;border-radius:8px;display:block">` : "Current proof"}</a>` : jb.proofing ? `<span class="muted">Needs a proof. None uploaded yet.</span>` : ""}
+          <form class="row" data-proof="${esc(jb.id)}"><label class="sr-only" for="pf${i}">Proof file</label><input type="file" id="pf${i}"><button class="btn white small" type="submit">Upload Proof</button><span class="muted"></span></form>
+        </div>`).join("")}<p class="muted" style="font-size:0.9rem">Uploading a proof keeps it in shopVOX. To send it to the customer for approval, use shopVOX.</p></div>` : ""}
+      <div class="group"><span class="label">shopVOX notes</span>
+        ${d.notes.length ? `<ul class="notes-list">${d.notes.map(n => `<li>${esc(n.text)}<small>${esc(n.by)}${n.at ? " · " + when(n.at) : ""}</small></li>`).join("")}</ul>` : `<p class="muted">No notes yet.</p>`}
+        <form class="row" id="sv-note"><label class="sr-only" for="sv-note-text">New note</label><textarea id="sv-note-text" placeholder="Add a note to shopVOX"></textarea><button class="btn white small" type="submit">Add Note</button></form>
+      </div>
+      <div class="group"><span class="label">Files</span>
+        ${d.files.length ? `<ul class="files-list">${d.files.map(f => `<li>${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>` : esc(f.name)}</li>`).join("")}</ul>` : `<p class="muted">No files yet.</p>`}
+        <form class="row" id="sv-file"><label class="sr-only" for="sv-file-input">File to add</label><input type="file" id="sv-file-input"><button class="btn white small" type="submit">Upload</button><span class="muted" id="sv-file-msg"></span></form>
+      </div>
+      <p class="muted" style="font-size:0.85rem">${d.cached ? "Saved copy from " + ago(d.at) + ". Press Refresh to check shopVOX again." : "Just checked shopVOX."}</p>`;
+    body.querySelectorAll("[data-proof]").forEach(f => f.onsubmit = async e => {
+      e.preventDefault(); const file = f.querySelector("input").files[0]; if (!file) return;
+      const msg = f.querySelector("span"); msg.textContent = "Uploading…";
+      const fd = new FormData(); fd.append("file", file); fd.append("so", j.sv_id);
+      const res = await fetch(`/api/orders/sv/jobs/${f.dataset.proof}/proofs`, { method: "POST", body: fd, credentials: "same-origin" });
+      const r = await res.json().catch(() => ({}));
+      if (!res.ok) { msg.textContent = r.error || "Upload didn't work."; return; }
+      loadSv(true); loadHistory();
+    });
+    $("sv-invoice").onclick = async e => {
+      if (!confirm(`Make an invoice for SO ${o.so}? It gets every item that isn't on an invoice yet.`)) return;
+      e.target.disabled = true;
+      try { const r = await api(`/api/orders/sv/sales_orders/${j.sv_id}/invoice`, "POST"); alert(`Invoice ${r.invoice.number} is made. To email it to ${o.customer || "the customer"}, open it in shopVOX and press Email.`); loadSv(true); loadHistory(); }
+      catch (err) { alert(err.message); e.target.disabled = false; }
+    };
+    $("sv-note").onsubmit = async e => {
+      e.preventDefault(); const text = $("sv-note-text").value.trim(); if (!text) return;
+      e.submitter && (e.submitter.disabled = true);
+      try { await api(`/api/orders/sv/sales_orders/${j.sv_id}/notes`, "POST", { text }); loadSv(true); loadHistory(); }
+      catch (err) { alert(err.message); e.submitter && (e.submitter.disabled = false); }
+    };
+    $("sv-file").onsubmit = async e => {
+      e.preventDefault(); const f = $("sv-file-input").files[0]; if (!f) return;
+      $("sv-file-msg").textContent = "Uploading…";
+      const fd = new FormData(); fd.append("file", f);
+      const res = await fetch(`/api/orders/sv/sales_orders/${j.sv_id}/files`, { method: "POST", body: fd, credentials: "same-origin" });
+      const r = await res.json().catch(() => ({}));
+      if (!res.ok) { $("sv-file-msg").textContent = r.error || "Upload didn't work."; return; }
+      loadSv(true); loadHistory();
+    };
+  }
+  $("sv-refresh").onclick = () => loadSv(true);
+
+  // ---------- new order: items and customer lookup ----------
+  let found = {};   // customer name -> shopVOX id, from the last lookups
+  function drawItems() {
+    const items = draft.items;
+    $("new-items").innerHTML = items.map((it, i) => `<tr>
+      <td><label class="sr-only" for="it-n${i}">Item</label><input id="it-n${i}" data-it="${i}:name" value="${esc(it.name)}" placeholder="e.g. Custom shadow box 16x20"></td>
+      <td class="num"><label class="sr-only" for="it-q${i}">Quantity</label><input id="it-q${i}" class="qty" data-it="${i}:qty" type="number" min="1" step="any" value="${esc(it.qty)}"></td>
+      <td class="num"><label class="sr-only" for="it-p${i}">Price each</label><input id="it-p${i}" class="price" data-it="${i}:price" type="number" min="0" step="0.01" value="${esc(it.price)}" placeholder="0.00"></td>
+      <td class="num" id="it-t${i}">${usd((+it.qty || 0) * (+it.price || 0))}</td>
+      <td><button class="rm" type="button" data-rmi="${i}" aria-label="Remove item">Remove</button></td></tr>`).join("");
+    $("new-items").querySelectorAll("[data-it]").forEach(inp => inp.oninput = () => {
+      const [i, k] = inp.dataset.it.split(":"); items[+i][k] = inp.value;
+      $("it-t" + i).textContent = usd((+items[+i].qty || 0) * (+items[+i].price || 0)); itemsTotal();
+    });
+    $("new-items").querySelectorAll("[data-rmi]").forEach(b => b.onclick = () => { items.splice(+b.dataset.rmi, 1); if (!items.length) items.push({ name: "", qty: 1, price: "" }); drawItems(); });
+    itemsTotal();
+  }
+  function itemsTotal() { const t = draft.items.reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0); $("items-total").textContent = t ? `Total before tax: ${usd(t)}` : ""; }
+  $("add-item").onclick = () => { draft.items.push({ name: "", qty: 1, price: "" }); drawItems(); $("it-n" + (draft.items.length - 1)).focus(); };
+  $("make-sv").onchange = e => { $("new-sv-parts").hidden = !e.target.checked; fillDialog(); };
+  let lookTimer;
+  $("f-customer").addEventListener("input", e => {
+    if (!draft || !shopvox || !$("make-sv").checked) return;
+    clearTimeout(lookTimer);
+    const q = e.target.value.trim();
+    if (q.length < 3 || found[q]) return;
+    lookTimer = setTimeout(async () => {
+      try {
+        const d = await api(`/api/orders/sv/customers?q=${encodeURIComponent(q)}`);
+        d.customers.forEach(c => found[c.name] = c.id);
+        $("customers").innerHTML = d.customers.map(c => `<option value="${esc(c.name)}"></option>`).join("");
+      } catch (err) {}
+    }, 600);
+  });
 
   // ---------- dates ----------
   const toDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -735,6 +947,9 @@
     current = null;
     draft = { customer: "", due: "", what: "", so: "", phone: "", email: "", notes: "", stage: "new", proof: "", engraving: "", materials: [], ...pre };
     $("dlg-title").textContent = "New Order";
+    draft.items = [{ name: "", qty: 1, price: "" }];
+    $("new-sv").hidden = !shopvox; $("sv-box").hidden = true; $("make-sv").checked = true; $("new-sv-parts").hidden = false;
+    if (shopvox) drawItems();
     fillDialog(); $("saved").textContent = ""; $("hist-box").hidden = true;
     dlgEl.showModal(); $("f-customer").focus();
   }
@@ -742,8 +957,11 @@
     if (!j) return;
     current = j; draft = null;
     $("dlg-title").textContent = j.customer || "Order";
+    $("new-sv").hidden = true;
+    $("sv-box").hidden = !(j.sv_id && shopvox);
     fillDialog(); $("saved").textContent = "Changes save by themselves.";
     dlgEl.showModal(); loadHistory();
+    if (j.sv_id && shopvox) { $("sv-body").innerHTML = `<p class="muted">Loading…</p>`; loadSv(); }
   }
   async function loadHistory() {
     if (!current) return;
@@ -759,6 +977,9 @@
   function fillDialog() {
     const j = data();
     for (const k of TEXT) { const el = $("f-" + k); if (document.activeElement !== el) el.value = j[k] || ""; }
+    // shopVOX owns the customer and SO # of its orders
+    $("f-customer").disabled = $("f-so").disabled = !!(current && current.sv_id);
+    $("f-so").closest("label").hidden = !!(draft && shopvox && $("make-sv").checked);
     choiceButtons($("c-stage"), [...STAGES, ["done", "Picked Up"]], j.stage, v => change({ stage: v }));
     choiceButtons($("c-proof"), PROOF, j.proof, v => change({ proof: v, ...(v === "sent" && j.stage === "new" ? { stage: "proof" } : {}), ...(v === "approved" && ["new", "proof"].includes(j.stage) ? { stage: "approved" } : {}) }));
     choiceButtons($("c-engraving"), ENGRAVING, j.engraving, v => change({ engraving: v }));
@@ -787,6 +1008,14 @@
   function flashSaved() { $("saved").textContent = "Saved ✓"; clearTimeout(savedTimer); savedTimer = setTimeout(() => $("saved").textContent = "", 2500); }
   async function change(c) {
     if (draft) { Object.assign(draft, c); fillDialog(); return; }
+    if (current.sv_id && shopvox && ("what" in c || "due" in c)) {
+      try {
+        const d = await api(`/api/orders/sv/sales_orders/${current.sv_id}`, "PUT", c);
+        jobs = jobs.map(j => j.id === d.job.id ? d.job : j); current = d.job; fillDialog(); flashSaved(); loadHistory(); render();
+        $("saved").textContent = "Saved here and in shopVOX ✓";
+      } catch (err) { $("saved").textContent = err.message; }
+      return;
+    }
     try { await saveJob(current.id, c); } catch (err) { $("saved").textContent = err.message; }
   }
   for (const k of TEXT) $("f-" + k).addEventListener("change", e => {
@@ -802,10 +1031,18 @@
   $("create").onclick = async () => {
     for (const k of TEXT) draft[k] = $("f-" + k).value;
     try {
-      const d = await api("/api/orders/board", "POST", draft);
+      const toSv = shopvox && $("make-sv").checked;
+      if (toSv && !draft.customer.trim()) { $("saved").textContent = "Type the customer first."; return; }
+      $("create").disabled = true;
+      const d = toSv
+        ? await api("/api/orders/sv/sales_orders", "POST", { ...draft, company_id: found[draft.customer.trim()] || "",
+            items: draft.items.filter(it => it.name.trim()) })
+        : await api("/api/orders/board", "POST", draft);
+      $("create").disabled = false;
+      if (toSv) alert(`Sales order ${d.job.so} is made in shopVOX and on the board.`);
       jobs.push(d.job); web = web.filter(w => w.id !== draft.request_id);
       dlgEl.close(); render();
-    } catch (err) { $("saved").textContent = err.message; }
+    } catch (err) { $("saved").textContent = err.message; $("create").disabled = false; }
   };
   $("del").onclick = async () => {
     if (!confirm(`Take ${current.customer || "this order"} off the board? This can't be undone. (Use "Picked Up" for finished orders.)`)) return;
