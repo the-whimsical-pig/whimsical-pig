@@ -155,6 +155,30 @@ const SCHEMA = [
      created_at TEXT NOT NULL DEFAULT (datetime('now')),
      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
    )`,
+  // Orders app accounts: each person logs in with their own email and password
+  `CREATE TABLE IF NOT EXISTS users (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     email TEXT NOT NULL UNIQUE,
+     name TEXT NOT NULL DEFAULT '',
+     role TEXT NOT NULL DEFAULT 'staff',
+     pass TEXT NOT NULL,
+     active INTEGER NOT NULL DEFAULT 1,
+     last_login TEXT NOT NULL DEFAULT '',
+     created_at TEXT NOT NULL DEFAULT (datetime('now'))
+   )`,
+  `CREATE TABLE IF NOT EXISTS user_sessions (
+     token TEXT PRIMARY KEY,
+     user_id INTEGER NOT NULL,
+     expires INTEGER NOT NULL
+   )`,
+  // Who changed what on the Order Board
+  `CREATE TABLE IF NOT EXISTS board_activity (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     job_id INTEGER NOT NULL,
+     who TEXT NOT NULL DEFAULT '',
+     what TEXT NOT NULL,
+     at TEXT NOT NULL DEFAULT (datetime('now'))
+   )`,
 ];
 
 // Changes to tables that may already exist from an earlier version
@@ -236,6 +260,8 @@ async function route(request, env, url, path, ctx) {
   const ov = path.match(/^\/api\/order-view\/(\d+)\/([a-f0-9]{32})(\/photos\.zip)?$/);
   if (ov && m === "GET") return ov[3] ? orderPhotosZip(env, +ov[1], ov[2]) : orderViewPage(env, +ov[1], ov[2], url.origin);
 
+  if (path.startsWith("/api/orders/")) return ordersRoute(request, env, url, path, m);
+
   if (path === "/api/admin/login" && m === "POST") return login(request, env);
   if (path === "/api/admin/logout" && m === "POST") return logout();
 
@@ -275,14 +301,6 @@ async function route(request, env, url, path, ctx) {
     if (rsv && m === "POST") return sendRequestToShopvox(env, +rsv[1], url.origin);
     if (path === "/api/admin/shopvox-test" && m === "POST") return shopvoxTest(env);
     if (path === "/api/admin/shopvox-peek" && m === "GET") return shopvoxPeek(env);
-    if (path === "/api/admin/board" && m === "GET") return listBoard(env);
-    if (path === "/api/admin/board" && m === "POST") return saveBoardJob(request, env, 0);
-    if (path === "/api/admin/board/settings" && m === "PUT") return saveBoardSettings(request, env);
-    // Opening the board checks unless someone did in the last 2 minutes; "Check now" waits only 15 seconds
-    if (path === "/api/admin/board/sync" && m === "POST") return json(await syncShopvox(env, { minGapSeconds: (await readJson(request)).now ? 15 : 120 }), 200, { "Cache-Control": "no-store" });
-    const bm = path.match(/^\/api\/admin\/board\/(\d+)$/);
-    if (bm && m === "PUT") return saveBoardJob(request, env, +bm[1]);
-    if (bm && m === "DELETE") { await env.DB.prepare(`DELETE FROM board_jobs WHERE id = ?`).bind(+bm[1]).run(); return json({ ok: true }); }
     if (path === "/api/admin/visits" && m === "GET") return visitStats(env);
     if (path === "/api/admin/test-orders" && m === "DELETE") return deleteTestOrders(env);
     if (path === "/api/admin/backup" && m === "GET") return backup(env);
@@ -2169,7 +2187,7 @@ async function resetPreviewData(env) {
   if (!env.PREVIEW) return json({ error: "Only the preview site can be reset." }, 403);
   await env.DB.batch([
     "DELETE FROM request_file_parts", "DELETE FROM request_files", "DELETE FROM requests", "DELETE FROM shop_orders",
-    "DELETE FROM site_photos", "DELETE FROM page_views", "DELETE FROM board_jobs", "DELETE FROM kv WHERE key NOT IN ('catalog')",
+    "DELETE FROM site_photos", "DELETE FROM page_views", "DELETE FROM board_jobs", "DELETE FROM board_activity", "DELETE FROM kv WHERE key NOT IN ('catalog')",
   ].map(sql => env.DB.prepare(sql)));
   return json({ ok: true });
 }
@@ -2192,6 +2210,181 @@ async function ordersApp(request, env, url, path) {
   return res;
 }
 
+// ---------------------------------------------------------------- orders app: accounts
+// Everyone on the team has their own login (email + password). The first account is made
+// by someone who knows the shop's admin password, and is the Owner. Owners add and
+// remove people and change settings; Staff use the board.
+const ORDER_SESSION_DAYS = 30;
+const ROLES = ["owner", "staff"];
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function hashPassword(password, saltB64) {
+  const salt = saltB64 ? Uint8Array.from(atob(saltB64.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 100000 }, key, 256);
+  return `pbkdf2$100000$${b64u(salt)}$${b64u(bits)}`;
+}
+async function checkPassword(password, stored) {
+  const [, , salt, hash] = String(stored).split("$");
+  if (!salt || !hash) return false;
+  const again = (await hashPassword(password, salt)).split("$")[3];
+  return timingSafeEqual(again, hash);
+}
+const sha256 = async s => b64u(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+const publicUser = u => ({ id: u.id, email: u.email, name: u.name, role: u.role, active: !!u.active, last_login: u.last_login });
+const cleanEmail = v => String(v || "").trim().toLowerCase().slice(0, 160);
+const passwordProblem = p => String(p || "").length < 8 ? "Passwords need at least 8 characters." : "";
+
+async function currentUser(request, env) {
+  const m = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)wp_orders=([A-Za-z0-9_-]{20,})/);
+  if (!m) return null;
+  const row = await env.DB.prepare(`SELECT u.* FROM user_sessions s JOIN users u ON u.id = s.user_id
+                                    WHERE s.token = ? AND s.expires > ? AND u.active = 1`).bind(await sha256(m[1]), Date.now()).first();
+  return row || null;
+}
+async function startSession(env, user) {
+  const raw = b64u(crypto.getRandomValues(new Uint8Array(32)));
+  await env.DB.batch([
+    env.DB.prepare(`INSERT INTO user_sessions (token, user_id, expires) VALUES (?, ?, ?)`).bind(await sha256(raw), user.id, Date.now() + ORDER_SESSION_DAYS * 86400_000),
+    env.DB.prepare(`DELETE FROM user_sessions WHERE expires < ?`).bind(Date.now()),
+    env.DB.prepare(`UPDATE users SET last_login = datetime('now') WHERE id = ?`).bind(user.id),
+  ]);
+  return json({ ok: true, user: publicUser(user) }, 200, {
+    "Set-Cookie": `wp_orders=${raw}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${ORDER_SESSION_DAYS * 86400}`,
+  });
+}
+async function tooManyTries(request, env) {
+  const ip = request.headers.get("CF-Connecting-IP") || "local";
+  const fails = await env.DB.prepare(`SELECT COUNT(*) AS n FROM login_fails WHERE ip = ? AND at > ?`).bind(ip, Date.now() - 15 * 60_000).first();
+  return fails.n >= LOGIN_TRIES;
+}
+async function noteFail(request, env) {
+  const ip = request.headers.get("CF-Connecting-IP") || "local";
+  await env.DB.prepare(`INSERT INTO login_fails (ip, at) VALUES (?, ?)`).bind(ip, Date.now()).run();
+}
+
+async function logActivity(env, jobId, user, what) {
+  await env.DB.prepare(`INSERT INTO board_activity (job_id, who, what) VALUES (?, ?, ?)`)
+    .bind(jobId, user ? user.name || user.email : "shopVOX", String(what).slice(0, 300)).run();
+}
+const STAGE_NAMES = { new: "New", proof: "Proof Sent", approved: "Approved", production: "Making It", ready: "Ready for Pickup", done: "Picked Up" };
+function describeChange(a, b) {
+  if (!a) return "";
+  const out = [];
+  if (a.stage !== b.stage) out.push(`moved it to ${STAGE_NAMES[b.stage] || b.stage}`);
+  if (a.proof !== b.proof) out.push(`proof: ${b.proof || "not sent"}`);
+  if (a.engraving !== b.engraving) out.push(`engraving: ${b.engraving || "none"}`);
+  if (a.due !== b.due) out.push(`due date ${b.due || "removed"}`);
+  if (a.materials !== b.materials) out.push("updated materials");
+  if (a.notes !== b.notes) out.push("edited notes");
+  for (const [k, l] of [["customer", "customer"], ["what", "description"], ["so", "SO #"], ["phone", "phone"], ["email", "email"]])
+    if (a[k] !== b[k]) out.push(`changed ${l}`);
+  return out.length ? out.join(", ").replace(/^./, c => c.toUpperCase()) : "";
+}
+
+async function ordersRoute(request, env, url, path, m) {
+  await ensureSchema(env.DB);
+  // Not logged in yet
+  if (path === "/api/orders/me" && m === "GET") {
+    const user = await currentUser(request, env);
+    const count = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM users`).first()).n;
+    return json({ user: user && publicUser(user), firstRun: count === 0 }, 200, { "Cache-Control": "no-store" });
+  }
+  if (path === "/api/orders/setup" && m === "POST") {
+    const b = await readJson(request);
+    if ((await env.DB.prepare(`SELECT COUNT(*) AS n FROM users`).first()).n) return json({ error: "The first account is already made. Log in instead." }, 400);
+    if (await tooManyTries(request, env)) return json({ error: "Too many tries. Please wait 15 minutes." }, 429);
+    if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(b.shop_password || ""), env.ADMIN_PASSWORD)) { await noteFail(request, env); return json({ error: "That isn't the shop's admin password." }, 401); }
+    const email = cleanEmail(b.email), name = cleanText(b.name, 80);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !name) return json({ error: "Add your name and email." }, 400);
+    if (passwordProblem(b.password)) return json({ error: passwordProblem(b.password) }, 400);
+    const user = await env.DB.prepare(`INSERT INTO users (email, name, role, pass) VALUES (?, ?, 'owner', ?) RETURNING *`).bind(email, name, await hashPassword(String(b.password))).first();
+    return startSession(env, user);
+  }
+  if (path === "/api/orders/login" && m === "POST") {
+    if (await tooManyTries(request, env)) return json({ error: "Too many tries. Please wait 15 minutes." }, 429);
+    const b = await readJson(request);
+    await new Promise(r => setTimeout(r, 300));
+    const user = await env.DB.prepare(`SELECT * FROM users WHERE email = ? AND active = 1`).bind(cleanEmail(b.email)).first();
+    if (!user || !(await checkPassword(String(b.password || ""), user.pass))) { await noteFail(request, env); return json({ error: "That email and password don't match." }, 401); }
+    return startSession(env, user);
+  }
+  if (path === "/api/orders/logout" && m === "POST") {
+    const raw = ((request.headers.get("Cookie") || "").match(/(?:^|;\s*)wp_orders=([A-Za-z0-9_-]{20,})/) || [])[1];
+    if (raw) await env.DB.prepare(`DELETE FROM user_sessions WHERE token = ?`).bind(await sha256(raw)).run();
+    return json({ ok: true }, 200, { "Set-Cookie": "wp_orders=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0" });
+  }
+
+  const user = await currentUser(request, env);
+  if (!user) return json({ error: "Please log in." }, 401);
+  const owner = user.role === "owner";
+  const ownersOnly = () => json({ error: "Only an owner can do that." }, 403);
+
+  if (path === "/api/orders/password" && m === "POST") {
+    const b = await readJson(request);
+    if (!(await checkPassword(String(b.current || ""), user.pass))) return json({ error: "Your current password isn't right." }, 400);
+    if (passwordProblem(b.password)) return json({ error: passwordProblem(b.password) }, 400);
+    await env.DB.prepare(`UPDATE users SET pass = ? WHERE id = ?`).bind(await hashPassword(String(b.password)), user.id).run();
+    return json({ ok: true });
+  }
+  if (path === "/api/orders/users" && m === "GET") {
+    if (!owner) return ownersOnly();
+    const { results } = await env.DB.prepare(`SELECT * FROM users ORDER BY active DESC, name`).all();
+    return json({ users: results.map(publicUser) });
+  }
+  if (path === "/api/orders/users" && m === "POST") {
+    if (!owner) return ownersOnly();
+    const b = await readJson(request), email = cleanEmail(b.email), name = cleanText(b.name, 80);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !name) return json({ error: "Add their name and email." }, 400);
+    if (passwordProblem(b.password)) return json({ error: passwordProblem(b.password) }, 400);
+    if (await env.DB.prepare(`SELECT id FROM users WHERE email = ?`).bind(email).first()) return json({ error: "Someone already has that email." }, 400);
+    const u = await env.DB.prepare(`INSERT INTO users (email, name, role, pass) VALUES (?, ?, ?, ?) RETURNING *`)
+      .bind(email, name, ROLES.includes(b.role) ? b.role : "staff", await hashPassword(String(b.password))).first();
+    return json({ ok: true, user: publicUser(u) });
+  }
+  const um = path.match(/^\/api\/orders\/users\/(\d+)$/);
+  if (um && m === "PUT") {
+    if (!owner) return ownersOnly();
+    const b = await readJson(request), id = +um[1];
+    const target = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(id).first();
+    if (!target) return json({ error: "That account doesn't exist." }, 404);
+    const sets = [], vals = [];
+    if (b.name !== undefined) { sets.push("name = ?"); vals.push(cleanText(b.name, 80) || target.name); }
+    if (b.role !== undefined && ROLES.includes(b.role)) { sets.push("role = ?"); vals.push(b.role); }
+    if (b.active !== undefined) { sets.push("active = ?"); vals.push(b.active ? 1 : 0); }
+    if (b.password) { if (passwordProblem(b.password)) return json({ error: passwordProblem(b.password) }, 400); sets.push("pass = ?"); vals.push(await hashPassword(String(b.password))); }
+    if (!sets.length) return json({ error: "Nothing to change." }, 400);
+    // Always keep at least one active owner
+    const losingOwner = target.role === "owner" && target.active && ((b.role && b.role !== "owner") || b.active === false);
+    if (losingOwner) {
+      const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM users WHERE role = 'owner' AND active = 1 AND id != ?`).bind(id).first()).n;
+      if (!n) return json({ error: "There has to be at least one owner." }, 400);
+    }
+    const stmts = [env.DB.prepare(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`).bind(...vals, id)];
+    if (b.active === false || b.password) stmts.push(env.DB.prepare(`DELETE FROM user_sessions WHERE user_id = ?`).bind(id));
+    await env.DB.batch(stmts);
+    return json({ ok: true, user: publicUser(await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(id).first()) });
+  }
+
+  // The board
+  if (path === "/api/orders/board" && m === "GET") return listBoard(env, user);
+  if (path === "/api/orders/board" && m === "POST") return saveBoardJob(request, env, 0, user);
+  if (path === "/api/orders/board/settings" && m === "PUT") return owner ? saveBoardSettings(request, env) : ownersOnly();
+  if (path === "/api/orders/board/sync" && m === "POST")
+    return json(await syncShopvox(env, { minGapSeconds: (await readJson(request)).now ? 15 : 120 }), 200, { "Cache-Control": "no-store" });
+  const bm = path.match(/^\/api\/orders\/board\/(\d+)(\/activity)?$/);
+  if (bm && bm[2] && m === "GET") {
+    const { results } = await env.DB.prepare(`SELECT who, what, at FROM board_activity WHERE job_id = ? ORDER BY id DESC LIMIT 50`).bind(+bm[1]).all();
+    return json({ activity: results });
+  }
+  if (bm && !bm[2] && m === "PUT") return saveBoardJob(request, env, +bm[1], user);
+  if (bm && !bm[2] && m === "DELETE") {
+    await env.DB.batch([env.DB.prepare(`DELETE FROM board_jobs WHERE id = ?`).bind(+bm[1]),
+                        env.DB.prepare(`DELETE FROM board_activity WHERE job_id = ?`).bind(+bm[1])]);
+    return json({ ok: true });
+  }
+  return json({ error: "Not found" }, 404);
+}
+
 // ---------------------------------------------------------------- order board
 // board.html: every job on one screen, with its dates worked back from the due date.
 // The dates are worked out on the page; the database keeps only what a person enters.
@@ -2212,7 +2405,7 @@ async function saveBoardSettings(request, env) {
 }
 const boardRow = r => ({ ...r, materials: (() => { try { return JSON.parse(r.materials); } catch { return []; } })() });
 
-async function listBoard(env) {
+async function listBoard(env, user) {
   const [{ results: jobs }, { results: web }] = await Promise.all([
     env.DB.prepare(`SELECT * FROM board_jobs WHERE stage != 'done' OR updated_at > datetime('now', '-14 days')
                     ORDER BY CASE WHEN due = '' THEN 1 ELSE 0 END, due, id`).all(),
@@ -2225,10 +2418,10 @@ async function listBoard(env) {
   ]);
   const sync = shopvoxReady(env) ? ((await kvGet(env, "sv_sync")) || {}).value || {} : null;
   const settings = { ...BOARD_DEFAULTS, ...(((await kvGet(env, "board_settings")) || {}).value || {}) };
-  return json({ jobs: jobs.map(boardRow), web, today: todayNY(), shopvox: sync && syncSummary(sync), settings }, 200, { "Cache-Control": "no-store" });
+  return json({ jobs: jobs.map(boardRow), web, today: todayNY(), shopvox: sync && syncSummary(sync), settings, me: publicUser(user) }, 200, { "Cache-Control": "no-store" });
 }
 
-async function saveBoardJob(request, env, id) {
+async function saveBoardJob(request, env, id, user) {
   const b = await readJson(request);
   const fields = {}, set = (k, v) => { if (b[k] !== undefined) fields[k] = v; };
   set("so", cleanText(b.so, 30));
@@ -2260,13 +2453,17 @@ async function saveBoardJob(request, env, id) {
     const keys = Object.keys(fields);
     const row = await env.DB.prepare(`INSERT INTO board_jobs (${keys.join(", ")}) VALUES (${keys.map(() => "?").join(", ")}) RETURNING *`)
       .bind(...keys.map(k => fields[k])).first();
+    await logActivity(env, row.id, user, "Added the order");
     return json({ ok: true, job: boardRow(row) });
   }
   const keys = Object.keys(fields);
   if (!keys.length) return json({ error: "Nothing to change." }, 400);
+  const before = await env.DB.prepare(`SELECT * FROM board_jobs WHERE id = ?`).bind(id).first();
   const row = await env.DB.prepare(`UPDATE board_jobs SET ${keys.map(k => k + " = ?").join(", ")}, updated_at = datetime('now') WHERE id = ? RETURNING *`)
     .bind(...keys.map(k => fields[k]), id).first();
   if (!row) return json({ error: "That order isn't on the board any more." }, 404);
+  const said = describeChange(before, row);
+  if (said) await logActivity(env, id, user, said);
   return json({ ok: true, job: boardRow(row) });
 }
 
@@ -2278,7 +2475,7 @@ async function saveBoardJob(request, env, id) {
 //   - each check asks only for orders changed since the last one; a full list is the fallback
 // shopVOX owns the SO #, customer, title, due date and its status; the board owns its own
 // steps (proof, engraving, materials, notes). An order closed in shopVOX leaves the board.
-const SV_PAGE = 50, SV_MAX_PAGES = 6;
+const SV_PAGE = 100, SV_MAX_PAGES = 6;
 const SV_CLOSED = /complete|closed|invoic|void|cancel|deliver|picked|paid in full|archiv/i;
 function svPick(o, ...keys) {
   for (const k of keys) {
@@ -2293,8 +2490,8 @@ function svOrder(o) {
   return {
     sv_id: svPick(o, "id", "uuid", "salesOrderId"),
     so: svPick(o, "txnNumber", "txn_number", "salesOrderNumber", "number", "documentNumber"),
-    customer: svPick(o, "customerName", "companyName", "company.name", "customer.name", "customer.companyName", "primaryContactName", "contact.name"),
-    what: svPick(o, "title", "name", "description", "jobName"),
+    customer: svPick(o, "company.name", "customerName", "companyName", "primaryContact.name", "name"),
+    what: svPick(o, "title", "description") || (o.lineItemsCount ? `${o.lineItemsCount} item${o.lineItemsCount === 1 ? "" : "s"}` : ""),
     due: svDate(svPick(o, "dueDate", "due_date", "inHandsDate", "in_hands_date", "inHandDate", "dueAt", "productionDueDate")),
     email: svPick(o, "primaryContact.email", "contact.email", "customer.email", "email", "primaryContactEmail"),
     phone: svPick(o, "primaryContact.phone", "contact.phone", "customer.phone", "phone", "primaryContactPhone"),
@@ -2316,7 +2513,7 @@ async function syncShopvox(env, { minGapSeconds = 120 } = {}) {
   const state = { ...prev, at: Date.now(), month, calls: prev.month === month ? prev.calls || 0 : 0 };
   await kvPut(env, "sv_sync", state, 0);
 
-  let calls = 0, orders = [], error = "", usedSince = false;
+  let calls = 0, orders = [], error = "";
   const fetchAll = async base => {
     const all = [];
     for (let page = 1; page <= SV_MAX_PAGES; page++) {
@@ -2329,16 +2526,11 @@ async function syncShopvox(env, { minGapSeconds = 120 } = {}) {
     }
     return { list: all };
   };
-  // Changed since the last good check (a minute of overlap), else every open order
-  if (prev.since) {
-    const r = await fetchAll(`/sales_orders?active=true&updated_since=${encodeURIComponent(prev.since)}`);
-    if (!r.error) { orders = r.list; usedSince = true; }
-    else if (r.status === 401 || r.status === 403) error = r.error;
-  }
-  if (!usedSince && !error) {
-    const r = await fetchAll(`/sales_orders?active=true`);
-    if (r.error) error = r.error; else orders = r.list;
-  }
+  // shopVOX can't list "changed since", so each check reads the orders dated in the last
+  // 120 days, 100 to a page: about 2 calls for this shop. Older open orders were already
+  // brought in by an earlier check.
+  const from = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
+  { const r = await fetchAll(`/sales_orders?txn_date_from=${from}`); if (r.error) error = r.error; else orders = r.list; }
 
   let added = 0, changed = 0;
   if (!error) {
@@ -2350,8 +2542,9 @@ async function syncShopvox(env, { minGapSeconds = 120 } = {}) {
         .bind(o.sv_id || "-", o.so || "-").first();
       if (!have) {
         if (closed) continue;
-        await env.DB.prepare(`INSERT INTO board_jobs (sv_id, sv_state, so, customer, what, due, email, phone) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-          .bind(o.sv_id, o.state, o.so, o.customer, o.what.slice(0, 300), o.due, o.email, o.phone).run();
+        const ins = await env.DB.prepare(`INSERT INTO board_jobs (sv_id, sv_state, so, customer, what, due, email, phone) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
+          .bind(o.sv_id, o.state, o.so, o.customer, o.what.slice(0, 300), o.due, o.email, o.phone).first();
+        await logActivity(env, ins.id, null, "Came in from shopVOX");
         added++;
         continue;
       }
@@ -2372,8 +2565,7 @@ async function syncShopvox(env, { minGapSeconds = 120 } = {}) {
   const done = {
     ...state, calls: state.calls + calls, ok: !error, error,
     // Next time, ask only for what changed after this check started (less a minute)
-    since: error ? prev.since || "" : new Date(state.at - 60_000).toISOString(),
-    added, changed, lastCalls: calls, usedSince,
+    added, changed, lastCalls: calls,
     fields: !error && orders[0] && typeof orders[0] === "object" ? Object.keys(orders[0]).slice(0, 80) : prev.fields || [],
   };
   await kvPut(env, "sv_sync", done, 0);
@@ -2398,15 +2590,16 @@ async function deleteTestOrders(env) {
 // Customers' photos aren't in it (they'd make it huge); they stay in Order Backup.
 async function backup(env) {
   const all = sql => env.DB.prepare(sql).all().then(r => r.results);
-  const [requests, files, orders, kv, codes, board] = await Promise.all([
+  const [requests, files, orders, kv, codes, board, users] = await Promise.all([
     all(`SELECT id, ref, type, name, email, phone, needed_by, fulfill, unit, summary, status, note, shopvox_id, promo, created_at FROM requests ORDER BY id`),
     all(`SELECT id, request_id, name, mime FROM request_files ORDER BY id`),
     all(`SELECT * FROM shop_orders ORDER BY id`),
     all(`SELECT key, value FROM kv WHERE key IN ('site', 'preorders', 'partners')`),
     all(`SELECT * FROM promo_codes ORDER BY id`),
     all(`SELECT * FROM board_jobs ORDER BY id`),
+    all(`SELECT id, email, name, role, active, last_login, created_at FROM users ORDER BY id`),
   ]);
-  const body = JSON.stringify({ made: new Date().toISOString(), requests, request_files: files, shop_orders: orders, promo_codes: codes, board_jobs: board,
+  const body = JSON.stringify({ made: new Date().toISOString(), requests, request_files: files, shop_orders: orders, promo_codes: codes, board_jobs: board, users,
     settings: Object.fromEntries(kv.map(r => [r.key, JSON.parse(r.value)])) }, null, 2);
   return new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store",
     "Content-Disposition": `attachment; filename="whimsical-pig-backup-${todayNY()}.json"` } });

@@ -10,253 +10,366 @@
 <link rel="preload" href="fonts/lato-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
+<script>
+  // Light or dark before anything shows: the person's choice, else the device's setting
+  (function () {
+    var t = localStorage.getItem("wp-theme") || "auto";
+    var dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  })();
+</script>
 <style>
-  /* The board uses the site's soft pink sections: black words on blush, white cards with black edges */
-  body { background: var(--blush); color: #1a0f13; }
+  /* Two looks from the website: soft pink with black (light) and the site's black with pink (dark) */
+  :root, [data-theme="light"] {
+    --page: #f9e4eb; --card: #fff; --col: rgba(255,255,255,0.5); --side: #fff;
+    --text: #1a0f13; --text2: #3a2a30; --muted-c: #5b4148; --line: #000; --soft: rgba(0,0,0,0.12);
+    --field: #c9b8be; --late: #b3202e; --late-bg: #fde2e1; --ok: #0d5c2c; --ok-bg: #dcf2e2;
+    --warn: #7a4600; --warn-bg: #fdeccc; --info: #1d4a8f; --info-bg: #e1eafb; --chip: #f1ecee;
+    --hover: #f9e4eb; --sel: #000; --sel-ink: var(--pink);
+  }
+  [data-theme="dark"] {
+    --page: #141112; --card: #221b1e; --col: #1b1618; --side: #1b1618;
+    --text: #f6eef0; --text2: #e3d6da; --muted-c: #bba7ae; --line: #6e555e; --soft: rgba(246,238,240,0.12);
+    --field: #5a4a50; --late: #ff8f94; --late-bg: #4a1c20; --ok: #8fe0a8; --ok-bg: #1d3a26;
+    --warn: #f5c776; --warn-bg: #3f2f12; --info: #9fbdf2; --info-bg: #1d2a44; --chip: #2e2428;
+    --hover: #2a2125; --sel: var(--pink); --sel-ink: #000;
+    color-scheme: dark;
+  }
+  body { background: var(--page); color: var(--text); }
   [hidden] { display: none !important; }
-  .wrap { max-width: 1400px; }
-  .muted { color: #5b4148; }
-  .late-txt { color: #b3202e; font-weight: 700; }
+  h1, h2, h3 { color: var(--text); }
+  .muted { color: var(--muted-c); }
+  .late-txt { color: var(--late); font-weight: 700; }
+  a.plain { color: inherit; text-decoration: underline; }
 
-  .bar { position: sticky; top: 0; z-index: 10; background: var(--ink); color: var(--cream); border-bottom: 3px solid #000; }
-  .bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; flex-wrap: wrap; }
+  /* Top bar (black in both looks, like the website's header) */
+  .bar { position: sticky; top: 0; z-index: 20; background: var(--ink); color: var(--cream); border-bottom: 3px solid #000; }
+  .bar-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 0 20px; }
   .bar .brand { display: flex; align-items: center; gap: 12px; }
-  .bar .brand img { width: 44px; height: 44px; }
-  .bar .brand b { font: 600 1.6rem/1 var(--serif); }
-  .bar nav { display: flex; gap: 18px; align-items: center; }
-  .bar nav a, .bar nav button { background: none; border: 0; color: var(--pink); font: 700 0.78rem var(--sans); letter-spacing: 0.16em; text-transform: uppercase; cursor: pointer; padding: 12px 0; }
+  .bar .brand img { width: 42px; height: 42px; }
+  .bar .brand b { font: 600 1.5rem/1 var(--serif); }
+  .bar .me { display: flex; align-items: center; gap: 14px; font-size: 0.95rem; color: var(--muted); }
+  .bar .me b { color: var(--cream); }
+  .bar button { background: none; border: 0; color: var(--pink); font: 700 0.76rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; padding: 12px 0; }
 
-  main { padding: 28px 0 80px; }
-  h1, h2, h3 { color: #1a0f13; }
-  .hello h1 { font-size: clamp(2rem, 4vw, 2.8rem); }
-  .hello p { font-size: 1.05rem; }
+  /* Side menu + page */
+  .shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: calc(100vh - 67px); }
+  .side { background: var(--side); border-right: 2px solid var(--line); padding: 22px 14px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 67px; height: calc(100vh - 67px); overflow-y: auto; }
+  .side a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 12px; color: var(--text); font-weight: 700; font-size: 1.02rem; }
+  .side a:hover { background: var(--hover); }
+  .side a[aria-current="page"] { background: var(--sel); color: var(--sel-ink); }
+  .side a svg { flex: none; }
+  .side .count { margin-left: auto; min-width: 26px; text-align: center; font-size: 0.78rem; border-radius: 999px; padding: 2px 8px; background: var(--pink); color: #000; }
+  .side .count:empty { display: none; }
+  .side .spacer { flex: 1; min-height: 20px; }
+  .theme { display: grid; gap: 8px; padding: 12px 6px 4px; border-top: 1px solid var(--soft); }
+  .theme span { font: 700 0.7rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-c); }
+  .seg { display: flex; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .seg button { flex: 1; min-height: 40px; border: 0; background: var(--card); color: var(--text); font: 700 0.8rem var(--sans); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--sel); color: var(--sel-ink); }
+  .page { padding: 28px 32px 80px; min-width: 0; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+  .page-head h1 { font-size: clamp(2rem, 3.6vw, 2.7rem); }
 
-  .panel { background: #fff; border: 2px solid #000; border-radius: 18px; padding: 22px 24px; }
-
-  /* Today's to-do list */
-  .todo-panel { margin: 20px 0 30px; }
-  .todo-panel h2 { font-size: 1.9rem; margin-bottom: 6px; }
-  .todo { list-style: none; display: grid; gap: 0; margin-top: 10px; }
-  .todo li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid rgba(0,0,0,0.12); flex-wrap: wrap; }
-  .todo li:first-child { border-top: 0; }
-  .when { flex: none; min-width: 92px; text-align: center; font: 700 0.72rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; border: 2px solid #000; }
-  .when.late { background: #b3202e; color: #fff; border-color: #b3202e; }
-  .when.now { background: var(--pink); }
-  .when.soon { background: #fff; }
-  .todo .words { flex: 1 1 260px; font-size: 1.05rem; }
-  .todo .words b { font-weight: 700; }
-  .todo .btn { padding: 11px 18px; }
-  .all-clear { font-size: 1.05rem; padding: 8px 0 2px; }
+  .panel { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 22px 24px; }
+  .panel + .panel { margin-top: 18px; }
+  .panel h2 { font-size: 1.8rem; margin-bottom: 6px; }
+  .panel h3 { font-size: 1.5rem; margin-bottom: 6px; }
 
   /* Buttons that aren't the big pink one */
-  .btn.white { background: #fff; box-shadow: none; }
-  .btn.white:hover { background: var(--blush); }
-  .btn.dark { background: #000; color: var(--pink); box-shadow: none; }
-  .btn.small { padding: 9px 14px; font-size: 0.7rem; }
+  .btn.white { background: var(--card); color: var(--text); border-color: var(--line); box-shadow: none; }
+  .btn.white:hover { background: var(--hover); }
+  .btn.small { padding: 10px 16px; font-size: 0.7rem; }
 
-  /* Toolbar */
-  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
-  .switch { display: inline-flex; border: 2px solid #000; border-radius: 999px; overflow: hidden; background: #fff; }
-  .switch button { border: 0; background: none; padding: 12px 20px; font: 700 0.78rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; color: #1a0f13; }
-  .switch button[aria-pressed="true"] { background: #000; color: var(--pink); }
-  .tools { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  .search { display: flex; align-items: center; gap: 8px; background: #fff; border: 2px solid #000; border-radius: 999px; padding: 0 16px; height: 48px; min-width: 240px; }
-  .search input { border: 0; outline: none; background: none; font-size: 1rem; flex: 1; color: #1a0f13; }
+  /* To-do list */
+  .todo { list-style: none; display: grid; margin-top: 6px; }
+  .todo li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--soft); flex-wrap: wrap; }
+  .todo li:first-child { border-top: 0; }
+  .when { flex: none; min-width: 92px; text-align: center; font: 700 0.72rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; border: 2px solid var(--line); }
+  .when.late { background: var(--late); color: #fff; border-color: var(--late); }
+  [data-theme="dark"] .when.late { color: #000; }
+  .when.now { background: var(--pink); color: #000; border-color: var(--pink); }
+  .todo .words { flex: 1 1 260px; font-size: 1.05rem; }
+  .all-clear { font-size: 1.05rem; }
 
-  /* Website orders waiting to be added */
-  .web { margin-bottom: 18px; }
+  /* Website orders waiting */
   .web summary { cursor: pointer; font-weight: 700; font-size: 1.02rem; padding: 4px 0; }
-  .web ul { list-style: none; margin-top: 8px; display: grid; gap: 8px; }
-  .web li { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; padding: 10px 0; border-top: 1px solid rgba(0,0,0,0.12); }
+  .web ul { list-style: none; margin-top: 8px; display: grid; }
+  .web li { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--soft); }
 
-  /* Board */
+  /* Orders board */
+  .tools { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .search { display: flex; align-items: center; gap: 8px; background: var(--card); border: 2px solid var(--line); border-radius: 999px; padding: 0 16px; height: 48px; min-width: 240px; }
+  .search input { border: 0; outline: none; background: none; font-size: 1rem; flex: 1; color: var(--text); min-width: 0; }
+  .search svg { stroke: var(--text); }
+  .sv-status { font-size: 0.95rem; margin: 0 0 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; color: var(--text2); }
+  .sv-status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); flex: none; }
+  .sv-status.bad .dot { background: var(--late); }
+  .linkbtn { border: 0; background: none; text-decoration: underline; font-weight: 700; cursor: pointer; color: var(--text); padding: 8px 0; font-size: inherit; }
   .board-scroll { overflow-x: auto; padding-bottom: 6px; }
-  .board { display: grid; grid-template-columns: repeat(5, minmax(220px, 1fr)); gap: 14px; min-width: 1150px; align-items: start; }
-  .col { background: rgba(255,255,255,0.45); border: 2px solid rgba(0,0,0,0.85); border-radius: 18px; padding: 12px; display: grid; gap: 10px; }
-  .col h3 { font-size: 1.45rem; display: flex; justify-content: space-between; align-items: center; padding: 2px 6px; }
-  .col h3 span { font: 700 0.8rem var(--sans); background: #000; color: var(--pink); border-radius: 999px; padding: 2px 10px; }
+  .board { display: grid; grid-template-columns: repeat(5, minmax(210px, 1fr)); gap: 14px; min-width: 1100px; align-items: start; }
+  .col { background: var(--col); border: 2px solid var(--line); border-radius: 18px; padding: 12px; display: grid; gap: 10px; }
+  .col h3 { font-size: 1.4rem; display: flex; justify-content: space-between; align-items: center; padding: 2px 6px; }
+  .col h3 span { font: 700 0.8rem var(--sans); background: var(--sel); color: var(--sel-ink); border-radius: 999px; padding: 2px 10px; }
   .col .hint { font-size: 0.85rem; padding: 0 6px; }
-  .job { text-align: left; width: 100%; background: #fff; border: 2px solid #000; border-radius: 14px; padding: 14px; cursor: pointer; display: grid; gap: 6px; color: #1a0f13; font: inherit; transition: transform .12s ease; }
-  .job:hover { transform: translateY(-2px); }
-  .card-wrap { display: grid; gap: 0; }
-  .card-wrap .job { border-radius: 14px 14px 0 0; }
-  .card-wrap.late .job { box-shadow: 0 0 0 2px #b3202e; }
-  .next { width: 100%; min-height: 44px; border: 2px solid #000; border-top: 0; border-radius: 0 0 14px 14px; background: var(--pink); color: #000; font: 700 0.74rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+  .card-wrap { display: grid; }
+  .job { text-align: left; width: 100%; background: var(--card); border: 2px solid var(--line); border-radius: 14px 14px 0 0; padding: 14px; cursor: pointer; display: grid; gap: 6px; color: var(--text); font: inherit; }
+  .job:hover { background: var(--hover); }
+  .card-wrap.late .job, .card-wrap.late .next { border-color: var(--late); box-shadow: 0 0 0 1px var(--late); }
+  .job .top { display: flex; justify-content: space-between; gap: 8px; font: 700 0.74rem var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-c); min-height: 0; flex-wrap: wrap; }
+  .job .who { font: 600 1.3rem/1.15 var(--serif); }
+  .job .what { font-size: 0.95rem; color: var(--text2); line-height: 1.35; }
+  .flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .flag { font: 700 0.74rem var(--sans); border-radius: 8px; padding: 4px 8px; background: var(--chip); color: var(--text2); }
+  .flag.red { background: var(--late-bg); color: var(--late); }
+  .flag.yellow { background: var(--warn-bg); color: var(--warn); }
+  .flag.green { background: var(--ok-bg); color: var(--ok); }
+  .flag.blue { background: var(--info-bg); color: var(--info); }
+  .next { width: 100%; min-height: 44px; border: 2px solid var(--line); border-top: 0; border-radius: 0 0 14px 14px; background: var(--pink); color: #000; font: 700 0.74rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
   .next:hover { background: var(--brass-soft); }
-  .card-wrap.late .next { border-color: #b3202e; box-shadow: 0 0 0 2px #b3202e; }
-  .sv-status { font-size: 0.95rem; margin: -4px 0 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .sv-status .dot { width: 10px; height: 10px; border-radius: 50%; background: #0d5c2c; flex: none; }
-  .sv-status.bad .dot { background: #b3202e; }
-  .sv-status button { border: 0; background: none; text-decoration: underline; font-weight: 700; cursor: pointer; color: #1a0f13; padding: 8px 0; }
-  .help { display: grid; gap: 18px; }
-  .help h3 { font-size: 1.6rem; margin-bottom: 4px; }
-  .help ol, .help ul { padding-left: 22px; display: grid; gap: 6px; font-size: 1.02rem; }
-  .lead-form { display: grid; gap: 12px; max-width: 560px; }
-  .lead-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; border-top: 1px solid rgba(0,0,0,0.12); padding-top: 12px; flex-wrap: wrap; }
-  .lead-row input { width: 80px; padding: 10px; border: 2px solid #000; border-radius: 10px; font-size: 1.05rem; text-align: center; }
-  .job.late { border-color: #b3202e; box-shadow: 0 0 0 2px #b3202e; }
-  .job .top { display: flex; justify-content: space-between; gap: 8px; font: 700 0.74rem var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: #5b4148; min-height: 0; }
-  .job .who { font: 600 1.35rem/1.15 var(--serif); }
-  .job .what { font-size: 0.95rem; color: #3a2a30; line-height: 1.35; }
-  .job .flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-  .flag { font: 700 0.74rem var(--sans); border-radius: 8px; padding: 4px 8px; background: #f1ecee; color: #3a2a30; }
-  .flag.red { background: #fde2e1; color: #9b1620; }
-  .flag.yellow { background: #fdeccc; color: #7a4600; }
-  .flag.green { background: #dcf2e2; color: #0d5c2c; }
-  .flag.blue { background: #e1eafb; color: #1d4a8f; }
-  .empty-col { padding: 16px 8px; text-align: center; color: #5b4148; font-size: 0.92rem; }
+  .empty-col { padding: 16px 8px; text-align: center; color: var(--muted-c); font-size: 0.92rem; }
 
-  /* Shopping list */
-  .shop-list { display: grid; gap: 18px; }
-  .shop-list h3 { font-size: 1.5rem; margin-bottom: 4px; }
-  .shop-list table { width: 100%; border-collapse: collapse; font-size: 1rem; }
-  .shop-list th { text-align: left; font: 700 0.72rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: #5b4148; padding: 8px 8px 8px 0; }
-  .shop-list td { padding: 10px 8px 10px 0; border-top: 1px solid rgba(0,0,0,0.12); vertical-align: middle; }
+  /* Tables (shopping list, team) */
+  table.list { width: 100%; border-collapse: collapse; font-size: 1rem; }
+  table.list th { text-align: left; font: 700 0.72rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-c); padding: 8px 8px 8px 0; }
+  table.list td { padding: 10px 8px 10px 0; border-top: 1px solid var(--soft); vertical-align: middle; }
+  .table-scroll { overflow-x: auto; }
+
+  /* Forms */
+  .field { display: grid; gap: 6px; }
+  .field > span, .group > .label { font: 700 0.74rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-c); }
+  .field input, .field textarea, .field select, .add-mat input, .inline select {
+    width: 100%; padding: 12px 14px; border: 2px solid var(--field); border-radius: 12px; font-size: 1rem; background: var(--card); color: var(--text); }
+  .field input:focus, .field textarea:focus, .field select:focus, .add-mat input:focus { outline: none; border-color: var(--pink); }
+  .field textarea { min-height: 90px; resize: vertical; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+  .saved { font-weight: 700; color: var(--ok); min-height: 1.4em; }
+  .err { color: var(--late); font-weight: 700; min-height: 1.4em; }
+  .lead-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; border-top: 1px solid var(--soft); padding: 12px 0; flex-wrap: wrap; }
+  .lead-row input { width: 80px; padding: 10px; border: 2px solid var(--line); border-radius: 10px; font-size: 1.05rem; text-align: center; background: var(--card); color: var(--text); }
+  .help ol { padding-left: 22px; display: grid; gap: 8px; font-size: 1.02rem; }
+  .role { font: 700 0.72rem var(--sans); letter-spacing: 0.1em; text-transform: uppercase; border-radius: 999px; padding: 3px 10px; background: var(--chip); }
+  .role.owner { background: var(--pink); color: #000; }
 
   /* Order window */
-  dialog { margin: auto; border: 3px solid #000; border-radius: 20px; padding: 0; width: min(760px, 96vw); max-height: 92vh; background: #fff; color: #1a0f13; }
-  dialog::backdrop { background: rgba(11, 9, 10, 0.6); }
-  .dlg-head { position: sticky; top: 0; z-index: 2; background: var(--blush); border-bottom: 2px solid #000; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  .dlg-head h2 { font-size: 1.9rem; }
-  .x { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #000; background: #fff; font-size: 1.4rem; line-height: 1; cursor: pointer; flex: none; }
+  dialog { margin: auto; border: 3px solid var(--line); border-radius: 20px; padding: 0; width: min(760px, 96vw); max-height: 92vh; background: var(--card); color: var(--text); }
+  dialog::backdrop { background: rgba(11, 9, 10, 0.65); }
+  .dlg-head { position: sticky; top: 0; z-index: 2; background: var(--page); border-bottom: 2px solid var(--line); padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .dlg-head h2 { font-size: 1.8rem; }
+  .x { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); color: var(--text); font-size: 1.4rem; line-height: 1; cursor: pointer; flex: none; }
   .dlg-body { padding: 20px 24px 28px; display: grid; gap: 22px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .field { display: grid; gap: 6px; }
-  .field > span, .group > .label { font: 700 0.74rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: #5b4148; }
-  .field input, .field textarea, .add-mat input { width: 100%; padding: 12px 14px; border: 2px solid #c9b8be; border-radius: 12px; font-size: 1rem; background: #fff; color: #1a0f13; }
-  .field input:focus, .field textarea:focus, .add-mat input:focus { outline: none; border-color: #000; }
-  .field textarea { min-height: 90px; resize: vertical; }
   .group { display: grid; gap: 8px; }
   .choices { display: flex; flex-wrap: wrap; gap: 8px; }
-  .choices button { min-height: 44px; padding: 8px 16px; border: 2px solid #000; border-radius: 999px; background: #fff; font: 700 0.9rem var(--sans); cursor: pointer; color: #1a0f13; }
-  .choices button[aria-pressed="true"] { background: #000; color: var(--pink); }
+  .choices button { min-height: 44px; padding: 8px 16px; border: 2px solid var(--line); border-radius: 999px; background: var(--card); font: 700 0.9rem var(--sans); cursor: pointer; color: var(--text); }
+  .choices button[aria-pressed="true"] { background: var(--sel); color: var(--sel-ink); border-color: var(--sel); }
   .dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-  .date { border: 2px solid #000; border-radius: 12px; padding: 10px 12px; }
-  .date small { display: block; font: 700 0.7rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: #5b4148; }
-  .date b { font-size: 1.02rem; }
-  .date.done { background: #dcf2e2; border-color: #0d5c2c; }
-  .date.late { background: #fde2e1; border-color: #b3202e; }
-  .mats { list-style: none; display: grid; gap: 8px; }
-  .mats li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid rgba(0,0,0,0.1); }
-  .mats li .name { flex: 1 1 180px; font-size: 1rem; }
+  .date { border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .date small { display: block; font: 700 0.7rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-c); }
+  .date.done { background: var(--ok-bg); border-color: var(--ok); }
+  .date.late { background: var(--late-bg); border-color: var(--late); }
+  .mats { list-style: none; display: grid; gap: 4px; }
+  .mats li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--soft); }
+  .mats li .name { flex: 1 1 180px; }
   .mats .choices button { min-height: 38px; padding: 6px 12px; font-size: 0.82rem; }
-  .rm { border: 0; background: none; color: #9b1620; font-weight: 700; cursor: pointer; padding: 8px; }
+  .rm { border: 0; background: none; color: var(--late); font-weight: 700; cursor: pointer; padding: 8px; }
   .add-mat { display: flex; gap: 8px; }
-  .dlg-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid rgba(0,0,0,0.12); padding-top: 18px; }
-  .saved { font-weight: 700; color: #0d5c2c; min-height: 1.4em; }
-  .link-del { border: 0; background: none; color: #9b1620; font-weight: 700; cursor: pointer; text-decoration: underline; padding: 10px 0; }
+  .history { list-style: none; display: grid; gap: 6px; font-size: 0.93rem; color: var(--text2); }
+  .history b { color: var(--text); }
+  .dlg-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--soft); padding-top: 18px; }
+  .link-del { border: 0; background: none; color: var(--late); font-weight: 700; cursor: pointer; text-decoration: underline; padding: 10px 0; }
 
-  /* Login */
-  .login { max-width: 400px; margin: 60px auto; text-align: center; display: grid; gap: 14px; }
-  .login h1 { font-size: 2.2rem; }
-  .login input { width: 100%; padding: 13px 14px; border: 2px solid #000; border-radius: 12px; font-size: 1rem; }
-  .err { color: #9b1620; font-weight: 700; min-height: 1.4em; }
+  /* Log in */
+  .gate { max-width: 440px; margin: 50px auto; padding: 0 16px; }
+  .gate .panel { display: grid; gap: 14px; }
+  .gate h1 { font-size: 2.2rem; text-align: center; }
+  .gate p { text-align: center; }
 
   @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; }
+    .side { position: sticky; top: 67px; z-index: 10; height: auto; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 2px solid var(--line); padding: 8px; gap: 6px; }
+    .side a { white-space: nowrap; min-height: 44px; }
+    .side .spacer, .side .theme { display: none; }
+    .page { padding: 20px 16px 60px; }
     .board { grid-template-columns: 1fr; min-width: 0; }
-    .grid2 { grid-template-columns: 1fr; }
-    .toolbar, .tools { width: 100%; }
+    .form-grid { grid-template-columns: 1fr; }
     .search { flex: 1; min-width: 0; }
+    .bar .me span { display: none; }
   }
 </style>
 </head>
 <body>
 
 <header class="bar">
-  <div class="wrap">
-    <a class="brand" href="board.html"><img src="images/logo-mark.webp" alt=""><b>Whimsical Pig Orders</b></a>
-    <nav id="nav" hidden>
-      <button type="button" id="logout">Log out</button>
-    </nav>
+  <div class="bar-in">
+    <a class="brand" href="#today"><img src="images/logo-mark.webp" alt=""><b>Whimsical Pig Orders</b></a>
+    <div class="me" id="me" hidden><span>Hi, <b id="me-name"></b></span><button type="button" id="logout">Log out</button></div>
   </div>
 </header>
 
-<main>
-<div class="wrap">
-
-  <form class="login panel" id="login" hidden>
-    <h1>Whimsical Pig Orders</h1>
-    <p class="muted">Log in with the shop password.</p>
-    <label class="sr-only" for="pw">Password</label>
-    <input id="pw" type="password" autocomplete="current-password" placeholder="Password" required>
+<!-- Log in / first account -->
+<div class="gate" id="gate" hidden>
+  <form class="panel" id="login-form">
+    <h1>Log In</h1>
+    <label class="field"><span>Email</span><input id="l-email" type="email" autocomplete="username" required></label>
+    <label class="field"><span>Password</span><input id="l-pw" type="password" autocomplete="current-password" required></label>
     <button class="btn" type="submit">Log In</button>
     <p class="err" id="login-err"></p>
+    <p class="muted">Forgot your password? Ask the shop owner to set a new one for you.</p>
   </form>
+  <form class="panel" id="setup-form" hidden>
+    <h1>Welcome!</h1>
+    <p class="muted">Make the first account. It will be the owner, who can add everyone else.</p>
+    <label class="field"><span>Your name</span><input name="name" autocomplete="name" required></label>
+    <label class="field"><span>Your email</span><input name="email" type="email" autocomplete="username" required></label>
+    <label class="field"><span>Choose a password (8 or more characters)</span><input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label class="field"><span>The website's Shop Admin password</span><input name="shop_password" type="password" autocomplete="off" required></label>
+    <p class="muted" style="text-align:left;font-size:0.9rem">This proves you're from the shop. It's only asked once.</p>
+    <button class="btn" type="submit">Make My Account</button>
+    <p class="err" id="setup-err"></p>
+  </form>
+</div>
 
-  <div id="app" hidden>
-    <section class="hello">
-      <h1 id="hello">Hello!</h1>
-      <p class="muted" id="hello-sub"></p>
-    </section>
-
-    <section class="todo-panel panel" aria-labelledby="today-h">
-      <h2 id="today-h">To do today</h2>
-      <ul class="todo" id="todo"></ul>
-    </section>
-
-    <div class="toolbar">
-      <div class="switch" role="group" aria-label="View">
-        <button type="button" aria-pressed="true" data-view="board">Board</button>
-        <button type="button" aria-pressed="false" data-view="shopping">Shopping List <span id="n-shop"></span></button>
-        <button type="button" aria-pressed="false" data-view="help">Settings &amp; Help</button>
-      </div>
-      <div class="tools">
-        <label class="search"><span class="sr-only">Search orders</span>
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-          <input id="q" type="search" placeholder="Find a customer or SO #">
-        </label>
-        <button class="btn" type="button" id="new-btn">+ New Order</button>
+<div class="shell" id="app" hidden>
+  <nav class="side" aria-label="Main menu">
+    <a href="#today"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Today<span class="count" id="n-today"></span></a>
+    <a href="#orders"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>Orders<span class="count" id="n-orders"></span></a>
+    <a href="#shopping"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.8a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg>Shopping List<span class="count" id="n-shop"></span></a>
+    <a href="#team" id="nav-team" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16.5 14.6c2.4.2 4.3 1.9 5 4.4"/></svg>Team</a>
+    <a href="#settings"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings &amp; Help</a>
+    <a href="#account"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/></svg>My Account</a>
+    <div class="spacer"></div>
+    <div class="theme" role="group" aria-label="Look">
+      <span>Look</span>
+      <div class="seg" id="theme-seg">
+        <button type="button" data-theme-pick="light">Light</button>
+        <button type="button" data-theme-pick="dark">Dark</button>
+        <button type="button" data-theme-pick="auto">Auto</button>
       </div>
     </div>
+  </nav>
 
-    <p class="sv-status" id="sv-status" hidden></p>
+  <main class="page">
+    <!-- TODAY -->
+    <section id="view-today" hidden>
+      <div class="page-head">
+        <div><h1 id="hello">Hello!</h1><p class="muted" id="hello-sub"></p></div>
+        <button class="btn" type="button" data-new>+ New Order</button>
+      </div>
+      <p class="sv-status" id="sv-status" hidden></p>
+      <div class="panel">
+        <h2>To do today</h2>
+        <ul class="todo" id="todo"></ul>
+      </div>
+      <details class="web panel" id="web" hidden>
+        <summary id="web-sum"></summary>
+        <ul id="web-list"></ul>
+      </details>
+    </section>
 
-    <details class="web panel" id="web" hidden>
-      <summary id="web-sum"></summary>
-      <ul id="web-list"></ul>
-    </details>
-
-    <section id="view-board">
+    <!-- ORDERS -->
+    <section id="view-orders" hidden>
+      <div class="page-head">
+        <h1>Orders</h1>
+        <div class="tools">
+          <label class="search"><span class="sr-only">Find an order</span>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <input id="q" type="search" placeholder="Find a customer or SO #">
+          </label>
+          <button class="btn" type="button" data-new>+ New Order</button>
+        </div>
+      </div>
       <div class="board-scroll"><div class="board" id="board"></div></div>
     </section>
 
+    <!-- SHOPPING LIST -->
     <section id="view-shopping" hidden>
-      <div class="shop-list" id="shopping"></div>
+      <div class="page-head"><h1>Shopping List</h1></div>
+      <div id="shopping"></div>
     </section>
 
-    <section id="view-help" class="help" hidden>
+    <!-- TEAM (owners) -->
+    <section id="view-team" hidden>
+      <div class="page-head"><h1>Team</h1></div>
       <div class="panel">
-        <h3>How the board works</h3>
+        <h2>Everyone who can log in</h2>
+        <p class="muted">Owners can add people, change settings and see everything. Staff can use the board.</p>
+        <div class="table-scroll"><table class="list" id="team-table"></table></div>
+      </div>
+      <form class="panel" id="add-user">
+        <h2>Add a person</h2>
+        <div class="form-grid">
+          <label class="field"><span>Name</span><input name="name" autocomplete="off" required></label>
+          <label class="field"><span>Email</span><input name="email" type="email" autocomplete="off" required></label>
+          <label class="field"><span>Starting password (8 or more characters)</span><input name="password" type="text" autocomplete="off" minlength="8" required></label>
+          <label class="field"><span>Role</span><select name="role"><option value="staff">Staff</option><option value="owner">Owner</option></select></label>
+        </div>
+        <div class="form-foot"><span class="muted">Give them their email and starting password. They can change the password under My Account.</span><button class="btn" type="submit">Add Person</button></div>
+        <p class="err" id="add-err"></p>
+      </form>
+    </section>
+
+    <!-- SETTINGS & HELP -->
+    <section id="view-settings" class="help" hidden>
+      <div class="page-head"><h1>Settings &amp; Help</h1></div>
+      <div class="panel">
+        <h2>How it works</h2>
         <ol>
-          <li><b>To do today</b> at the top is your list for the day. Press the pink button on a line when it's done (for example <b>Ordered</b> or <b>Proof Sent</b>) and it disappears.</li>
-          <li>Each order sits in a column for where it is: New, Proof Sent, Approved, Making It, Ready for Pickup.</li>
-          <li>Press the pink <b>Next</b> button under an order to move it to the next column. When the customer picks it up, press <b>Picked Up</b> and it leaves the board.</li>
-          <li>Press an order to see or change anything: due date, proof, engraving, materials, notes. Changes save by themselves.</li>
+          <li><b>Today</b> is your list for the day. Press the pink button on a line when it's done (like <b>Ordered</b> or <b>Proof Sent</b>) and it goes away.</li>
+          <li><b>Orders</b> shows every order in a column for where it is: New, Proof Sent, Approved, Making It, Ready for Pickup.</li>
+          <li>Press the pink <b>Next</b> button under an order to move it along. When the customer picks it up, press <b>Picked Up</b>.</li>
+          <li>Press an order to see or change anything. Changes save by themselves, and each order shows who changed what.</li>
           <li><b>+ New Order</b> adds an order by hand. Orders from shopVOX come in by themselves.</li>
-          <li><b>Shopping List</b> shows every material still to buy, for all orders, with the date to order it by.</li>
+          <li><b>Shopping List</b> shows every material still to buy, with the date to order it by.</li>
           <li>A <span class="late-txt">red outline</span> means something on that order is late.</li>
+          <li>Pick <b>Light</b>, <b>Dark</b> or <b>Auto</b> (follows your phone or computer) at the bottom of the menu.</li>
         </ol>
       </div>
       <div class="panel">
-        <h3>Reminder days</h3>
-        <p class="muted">How many work days (Monday to Friday) before the due date each step should be done. The to-do list and the dates on every order follow these numbers.</p>
-        <form class="lead-form" id="lead-form">
+        <h2>Reminder days</h2>
+        <p class="muted">How many work days (Monday to Friday) before the due date each step should be done. The to-do list and every order's dates follow these numbers.<span id="lead-owner-note"></span></p>
+        <form id="lead-form">
           <label class="lead-row"><span>Send the proof</span><span><input type="number" min="0" max="60" name="proof"> days before</span></label>
           <label class="lead-row"><span>Order materials</span><span><input type="number" min="0" max="60" name="materials"> days before</span></label>
           <label class="lead-row"><span>Send out for engraving</span><span><input type="number" min="0" max="60" name="engraveOut"> days before</span></label>
           <label class="lead-row"><span>Engraving back in the shop</span><span><input type="number" min="0" max="60" name="engraveBack"> days before</span></label>
           <label class="lead-row"><span>Order finished</span><span><input type="number" min="0" max="60" name="finish"> days before</span></label>
-          <div class="lead-row"><span class="saved" id="lead-saved" aria-live="polite"></span><button class="btn" type="submit">Save</button></div>
+          <div class="form-foot"><span class="saved" id="lead-saved" aria-live="polite"></span><button class="btn" type="submit" id="lead-save">Save</button></div>
         </form>
       </div>
       <div class="panel">
-        <h3>shopVOX</h3>
-        <p id="sv-help" class="muted"></p>
+        <h2>shopVOX</h2>
+        <p class="muted" id="sv-help"></p>
       </div>
     </section>
-  </div>
+
+    <!-- MY ACCOUNT -->
+    <section id="view-account" hidden>
+      <div class="page-head"><h1>My Account</h1></div>
+      <div class="panel">
+        <h2 id="acct-name"></h2>
+        <p class="muted" id="acct-meta"></p>
+      </div>
+      <div class="panel">
+        <h2>Light or dark</h2>
+        <p class="muted">Auto matches your phone or computer. This is saved on each device.</p>
+        <div class="seg" style="max-width:360px;margin-top:10px">
+          <button type="button" data-theme-pick="light">Light</button>
+          <button type="button" data-theme-pick="dark">Dark</button>
+          <button type="button" data-theme-pick="auto">Auto</button>
+        </div>
+      </div>
+      <form class="panel" id="pw-form">
+        <h2>Change my password</h2>
+        <div class="form-grid">
+          <label class="field"><span>Current password</span><input name="current" type="password" autocomplete="current-password" required></label>
+          <label class="field"><span>New password (8 or more characters)</span><input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+        </div>
+        <div class="form-foot"><span class="saved" id="pw-saved" aria-live="polite"></span><button class="btn" type="submit">Change Password</button></div>
+      </form>
+    </section>
+  </main>
 </div>
-</main>
 
 <dialog id="dlg" aria-labelledby="dlg-title">
   <div class="dlg-head">
@@ -264,34 +377,31 @@
     <button class="x" type="button" id="dlg-close" aria-label="Close">×</button>
   </div>
   <div class="dlg-body">
-    <div class="grid2">
+    <div class="form-grid">
       <label class="field"><span>Customer</span><input id="f-customer" autocomplete="off"></label>
       <label class="field"><span>Due date</span><input id="f-due" type="date"></label>
     </div>
     <label class="field"><span>What are we making?</span><input id="f-what" autocomplete="off" placeholder="e.g. Shadow box with flag and 8 medals"></label>
-    <div class="grid2">
+    <div class="form-grid">
       <label class="field"><span>shopVOX SO #</span><input id="f-so" autocomplete="off" inputmode="numeric"></label>
       <label class="field"><span>Phone</span><input id="f-phone" type="tel" autocomplete="off"></label>
     </div>
     <label class="field"><span>Email</span><input id="f-email" type="email" autocomplete="off"></label>
-
-    <div id="more" class="dlg-body" style="padding:0">
-      <div class="group"><span class="label">Where is it?</span><div class="choices" id="c-stage"></div></div>
-      <div class="group"><span class="label">Proof</span><div class="choices" id="c-proof"></div></div>
-      <div class="group"><span class="label">Engraving (sent out)</span><div class="choices" id="c-engraving"></div></div>
-      <div class="group">
-        <span class="label">Materials</span>
-        <ul class="mats" id="mats"></ul>
-        <form class="add-mat" id="add-mat">
-          <label class="sr-only" for="mat-name">Material to add</label>
-          <input id="mat-name" placeholder="Add a material, e.g. 11x14 black frame" autocomplete="off">
-          <button class="btn white small" type="submit">Add</button>
-        </form>
-      </div>
-      <div class="group"><span class="label">Key dates</span><div class="dates" id="dates"></div></div>
-      <label class="field"><span>Notes</span><textarea id="f-notes" placeholder="Anything the team should know"></textarea></label>
+    <div class="group"><span class="label">Where is it?</span><div class="choices" id="c-stage"></div></div>
+    <div class="group"><span class="label">Proof</span><div class="choices" id="c-proof"></div></div>
+    <div class="group"><span class="label">Engraving (sent out)</span><div class="choices" id="c-engraving"></div></div>
+    <div class="group">
+      <span class="label">Materials</span>
+      <ul class="mats" id="mats"></ul>
+      <form class="add-mat" id="add-mat">
+        <label class="sr-only" for="mat-name">Material to add</label>
+        <input id="mat-name" placeholder="Add a material, e.g. 11x14 black frame" autocomplete="off">
+        <button class="btn white small" type="submit">Add</button>
+      </form>
     </div>
-
+    <div class="group"><span class="label">Key dates</span><div class="dates" id="dates"></div></div>
+    <label class="field"><span>Notes</span><textarea id="f-notes" placeholder="Anything the team should know"></textarea></label>
+    <div class="group" id="hist-box" hidden><span class="label">History</span><ul class="history" id="history"></ul></div>
     <div class="dlg-foot">
       <button class="link-del" type="button" id="del">Remove from board</button>
       <span class="saved" id="saved" aria-live="polite"></span>
@@ -302,22 +412,29 @@
 
 <script>
   // How far ahead of the due date each step should happen, in work days (Mon–Fri).
-  // Set on the Settings & Help page (saved on the website); these are only the starting numbers.
+  // Set on Settings & Help (saved on the website); these are only the starting numbers.
   let LEAD = { proof: 5, materials: 7, engraveOut: 7, engraveBack: 2, finish: 1 };
-  const STAGES = [
-    ["new", "New"], ["proof", "Proof Sent"], ["approved", "Approved"], ["production", "Making It"], ["ready", "Ready for Pickup"],
-  ];
-  const STAGE_HINT = {
-    new: "Just came in", proof: "Waiting on the customer", approved: "Get materials ready",
-    production: "Being made now", ready: "Call the customer",
-  };
+  const STAGES = [["new", "New"], ["proof", "Proof Sent"], ["approved", "Approved"], ["production", "Making It"], ["ready", "Ready for Pickup"]];
+  const STAGE_HINT = { new: "Just came in", proof: "Waiting on the customer", approved: "Get materials ready", production: "Being made now", ready: "Call the customer" };
   const PROOF = [["", "Not sent yet"], ["sent", "Sent"], ["approved", "Approved"], ["not needed", "No proof needed"]];
   const ENGRAVING = [["", "No engraving"], ["to send", "Needs to go out"], ["at engraver", "At the engraver"], ["back", "Back in shop"]];
   const MAT = [["need", "Need to order"], ["ordered", "Ordered"], ["in", "In the shop"]];
+  const VIEWS = ["today", "orders", "shopping", "team", "settings", "account"];
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  let jobs = [], web = [], today = "", current = null, view = "board";
+  let me = null, jobs = [], web = [], today = "", current = null, shopvox = null, syncing = false;
+
+  // ---------- light / dark ----------
+  function applyTheme() {
+    const pick = localStorage.getItem("wp-theme") || "auto";
+    const dark = pick === "dark" || (pick === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.querySelectorAll("[data-theme-pick]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themePick === pick));
+  }
+  document.querySelectorAll("[data-theme-pick]").forEach(b => b.onclick = () => { localStorage.setItem("wp-theme", b.dataset.themePick); applyTheme(); });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+  applyTheme();
 
   // ---------- talking to the website ----------
   async function api(path, method = "GET", body) {
@@ -325,32 +442,63 @@
       headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
     let data = {};
     try { data = await res.json(); } catch (e) {}
-    if (res.status === 401 && path !== "/api/admin/login") { showLogin(); throw new Error("Please log in."); }
+    if (res.status === 401 && !/\/(login|setup|password)$/.test(path)) { showGate(false); throw new Error("Please log in."); }
     if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
     return data;
   }
-  function showLogin() { $("app").hidden = true; $("nav").hidden = true; $("login").hidden = false; $("pw").focus(); }
-  $("login").onsubmit = async e => {
+
+  // ---------- log in ----------
+  function showGate(firstRun) {
+    $("app").hidden = true; $("me").hidden = true; $("gate").hidden = false;
+    $("login-form").hidden = firstRun; $("setup-form").hidden = !firstRun;
+    if (dlgEl.open) dlgEl.close();
+    (firstRun ? $("setup-form").elements.name : $("l-email")).focus();
+  }
+  $("login-form").onsubmit = async e => {
     e.preventDefault(); $("login-err").textContent = "";
-    try { await api("/api/admin/login", "POST", { password: $("pw").value }); $("pw").value = ""; load(); }
+    try { await api("/api/orders/login", "POST", { email: $("l-email").value, password: $("l-pw").value }); $("l-pw").value = ""; load(); }
     catch (err) { $("login-err").textContent = err.message; }
   };
-  $("logout").onclick = async () => { await api("/api/admin/logout", "POST").catch(() => {}); showLogin(); };
+  $("setup-form").onsubmit = async e => {
+    e.preventDefault(); $("setup-err").textContent = "";
+    const f = e.target, body = Object.fromEntries(new FormData(f));
+    try { await api("/api/orders/setup", "POST", body); f.reset(); load(); }
+    catch (err) { $("setup-err").textContent = err.message; }
+  };
+  $("logout").onclick = async () => { await api("/api/orders/logout", "POST").catch(() => {}); me = null; showGate(false); };
 
-  let shopvox = null, syncing = false;
+  async function start() {
+    const d = await api("/api/orders/me");
+    if (!d.user) return showGate(d.firstRun);
+    await load();
+  }
   async function load(sync = true) {
-    const d = await api("/api/admin/board");
-    jobs = d.jobs; web = d.web; today = d.today; shopvox = d.shopvox; LEAD = { ...LEAD, ...(d.settings || {}) };
-    $("login").hidden = true; $("app").hidden = false; $("nav").hidden = false;
-    render(); fillSettings();
+    const d = await api("/api/orders/board");
+    me = d.me; jobs = d.jobs; web = d.web; today = d.today; shopvox = d.shopvox; LEAD = { ...LEAD, ...(d.settings || {}) };
+    $("gate").hidden = true; $("app").hidden = false; $("me").hidden = false;
+    $("me-name").textContent = me.name;
+    $("nav-team").hidden = me.role !== "owner";
+    render(); fillSettings(); fillAccount(); showView();
     if (sync && shopvox) syncNow();
   }
-  // Ask the website to bring in anything new from shopVOX (it skips this if it checked in the last 2 minutes)
+
+  // ---------- menu ----------
+  function showView() {
+    let v = location.hash.slice(1);
+    if (!VIEWS.includes(v) || (v === "team" && me.role !== "owner")) v = "today";
+    for (const x of VIEWS) $("view-" + x).hidden = x !== v;
+    document.querySelectorAll(".side a").forEach(a => { if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    if (v === "team") loadTeam();
+    window.scrollTo(0, 0);
+  }
+  addEventListener("hashchange", () => { if (me) showView(); });
+
+  // ---------- shopVOX ----------
   async function syncNow(now = false) {
     if (syncing) return; syncing = true; showSync(true);
     try {
-      const r = await api("/api/admin/board/sync", "POST", now ? { now: true } : undefined);
-      shopvox = r;
+      const r = await api("/api/orders/board/sync", "POST", now ? { now: true } : undefined);
+      shopvox = r.connected === false ? null : r;
       if (r.added || r.changed) await load(false);
     } catch (e) { /* the status line shows the last result */ }
     syncing = false; showSync();
@@ -363,42 +511,78 @@
     const box = $("sv-status");
     if (!shopvox) {
       box.hidden = true;
-      $("sv-help").textContent = "shopVOX isn't connected to the board yet, so orders are added with + New Order. Once it's connected, shopVOX sales orders show up here by themselves.";
+      $("sv-help").textContent = "shopVOX isn't connected yet, so orders are added with + New Order. Once it's connected, shopVOX sales orders show up here by themselves.";
       return;
     }
     box.hidden = false;
     const bad = shopvox.at && !shopvox.ok;
     box.className = "sv-status" + (bad ? " bad" : "");
     box.innerHTML = busy ? `<span class="dot"></span>Checking shopVOX for new orders…`
-      : bad ? `<span class="dot"></span>Couldn't reach shopVOX (${esc(shopvox.error)}). The board still works; orders just won't update from shopVOX until this is fixed. <button type="button" id="sv-retry">Try again</button>`
-      : shopvox.at ? `<span class="dot"></span>Up to date with shopVOX · checked ${ago(shopvox.at)} <button type="button" id="sv-retry">Check now</button>`
-      : `<span class="dot"></span>shopVOX is connected. <button type="button" id="sv-retry">Bring in orders now</button>`;
+      : bad ? `<span class="dot"></span>Couldn't reach shopVOX (${esc(shopvox.error)}). Everything here still works; orders just won't update from shopVOX until it's fixed. <button class="linkbtn" type="button" id="sv-retry">Try again</button>`
+      : shopvox.at ? `<span class="dot"></span>Up to date with shopVOX · checked ${ago(shopvox.at)} <button class="linkbtn" type="button" id="sv-retry">Check now</button>`
+      : `<span class="dot"></span>shopVOX is connected. <button class="linkbtn" type="button" id="sv-retry">Bring in orders now</button>`;
     const btn = $("sv-retry");
     if (btn) btn.onclick = () => syncNow(true);
-    $("sv-help").textContent = `Sales orders from shopVOX come onto the board by themselves: whenever the board is opened, and every 30 minutes during shop hours. The SO #, customer, what it is and the due date come from shopVOX; change those in shopVOX. Everything else (proof, engraving, materials, notes) is kept here. An order closed in shopVOX leaves the board. shopVOX checks this month: ${shopvox.calls || 0}.`;
+    $("sv-help").textContent = `Sales orders from shopVOX come in by themselves: when the app is opened, and every 30 minutes during shop hours. The SO #, customer, what it is and the due date come from shopVOX, so change those in shopVOX. Everything else (proof, engraving, materials, notes) is kept here. An order that's completed or voided in shopVOX leaves the board. shopVOX calls this month: ${shopvox.calls || 0}.`;
   }
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && shopvox && !$("app").hidden) syncNow(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && shopvox && me) syncNow(); });
 
+  // ---------- settings & account ----------
   function fillSettings() {
-    const f = $("lead-form");
-    for (const k of Object.keys(LEAD)) if (f.elements[k] && document.activeElement !== f.elements[k]) f.elements[k].value = LEAD[k];
+    const f = $("lead-form"), owner = me.role === "owner";
+    for (const k of Object.keys(LEAD)) if (f.elements[k]) { if (document.activeElement !== f.elements[k]) f.elements[k].value = LEAD[k]; f.elements[k].disabled = !owner; }
+    $("lead-save").hidden = !owner;
+    $("lead-owner-note").textContent = owner ? "" : " Only an owner can change them.";
   }
   $("lead-form").onsubmit = async e => {
     e.preventDefault();
     const f = e.target, body = {};
     for (const k of Object.keys(LEAD)) body[k] = Number(f.elements[k].value);
-    try { const r = await api("/api/admin/board/settings", "PUT", body); LEAD = r.settings; fillSettings(); render(); $("lead-saved").textContent = "Saved ✓"; }
+    try { const r = await api("/api/orders/board/settings", "PUT", body); LEAD = r.settings; fillSettings(); render(); $("lead-saved").textContent = "Saved ✓"; }
     catch (err) { $("lead-saved").textContent = err.message; }
+  };
+  function fillAccount() {
+    $("acct-name").textContent = me.name;
+    $("acct-meta").textContent = `${me.email} · ${me.role === "owner" ? "Owner" : "Staff"}`;
+  }
+  $("pw-form").onsubmit = async e => {
+    e.preventDefault(); const f = e.target;
+    try { await api("/api/orders/password", "POST", { current: f.elements.current.value, password: f.elements.password.value }); f.reset(); $("pw-saved").textContent = "Password changed ✓"; }
+    catch (err) { $("pw-saved").textContent = err.message; }
+  };
+
+  // ---------- team ----------
+  async function loadTeam() {
+    const d = await api("/api/orders/users");
+    $("team-table").innerHTML = `<thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Last log-in</th><th><span class="sr-only">Changes</span></th></tr></thead><tbody>` +
+      d.users.map(u => `<tr${u.active ? "" : ' class="muted"'}><td><b>${esc(u.name)}</b>${u.id === me.id ? " (you)" : ""}${u.active ? "" : " · turned off"}</td><td>${esc(u.email)}</td>
+        <td><label class="inline"><span class="sr-only">Role for ${esc(u.name)}</span><select data-role="${u.id}"><option value="staff"${u.role === "staff" ? " selected" : ""}>Staff</option><option value="owner"${u.role === "owner" ? " selected" : ""}>Owner</option></select></label></td>
+        <td>${u.last_login ? esc(new Date(u.last_login.replace(" ", "T") + "Z").toLocaleDateString("en-US", { month: "short", day: "numeric" })) : "Never"}</td>
+        <td style="text-align:right;white-space:nowrap"><button class="btn white small" type="button" data-reset="${u.id}">New Password</button>
+          ${u.id === me.id ? "" : `<button class="btn white small" type="button" data-active="${u.id}:${u.active ? 0 : 1}">${u.active ? "Turn Off" : "Turn On"}</button>`}</td></tr>`).join("") + `</tbody>`;
+    const put = async (id, body, ok) => { try { await api(`/api/orders/users/${id}`, "PUT", body); if (ok) alert(ok); } catch (err) { alert(err.message); } loadTeam(); };
+    $("team-table").querySelectorAll("[data-role]").forEach(s => s.onchange = () => put(s.dataset.role, { role: s.value }));
+    $("team-table").querySelectorAll("[data-reset]").forEach(b => b.onclick = () => {
+      const pw = prompt("Type a new password for them (8 or more characters). Give it to them; they can change it under My Account.");
+      if (pw) put(b.dataset.reset, { password: pw }, "Password changed. They'll need to log in again with the new one.");
+    });
+    $("team-table").querySelectorAll("[data-active]").forEach(b => b.onclick = () => {
+      const [id, on] = b.dataset.active.split(":");
+      if (on === "0" && !confirm("Turn off this account? They won't be able to log in until it's turned back on. Nothing they did is lost.")) return;
+      put(id, { active: on === "1" });
+    });
+  }
+  $("add-user").onsubmit = async e => {
+    e.preventDefault(); $("add-err").textContent = "";
+    const f = e.target;
+    try { await api("/api/orders/users", "POST", Object.fromEntries(new FormData(f))); f.reset(); loadTeam(); }
+    catch (err) { $("add-err").textContent = err.message; }
   };
 
   // ---------- dates ----------
   const toDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
   const toStr = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  function workdaysBefore(s, n) {
-    const d = toDate(s);
-    while (n > 0) { d.setDate(d.getDate() - 1); if (d.getDay() !== 0 && d.getDay() !== 6) n--; }
-    return toStr(d);
-  }
+  function workdaysBefore(s, n) { const d = toDate(s); while (n > 0) { d.setDate(d.getDate() - 1); if (d.getDay() !== 0 && d.getDay() !== 6) n--; } return toStr(d); }
   const nextWorkday = s => { const d = toDate(s); do d.setDate(d.getDate() + 1); while (d.getDay() === 0 || d.getDay() === 6); return toStr(d); };
   const nice = s => s ? toDate(s).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "No date";
   const daysFrom = s => Math.round((toDate(s) - toDate(today)) / 864e5);
@@ -410,15 +594,10 @@
     if (n === 1) return "Due tomorrow";
     return `Due ${nice(s)}`;
   }
-
-  // Every job's key dates, worked back from its due date
   function keyDates(j) {
     if (!j.due) return {};
-    return {
-      proof: workdaysBefore(j.due, LEAD.proof), materials: workdaysBefore(j.due, LEAD.materials),
-      engraveOut: workdaysBefore(j.due, LEAD.engraveOut), engraveBack: workdaysBefore(j.due, LEAD.engraveBack),
-      finish: workdaysBefore(j.due, LEAD.finish),
-    };
+    return { proof: workdaysBefore(j.due, LEAD.proof), materials: workdaysBefore(j.due, LEAD.materials),
+      engraveOut: workdaysBefore(j.due, LEAD.engraveOut), engraveBack: workdaysBefore(j.due, LEAD.engraveBack), finish: workdaysBefore(j.due, LEAD.finish) };
   }
 
   // The to-do list: one line per thing someone needs to do, with the button that does it
@@ -428,34 +607,32 @@
       if (j.stage === "ready" || j.stage === "done" || !j.due) continue;
       const k = keyDates(j), name = `<b>${esc(j.customer || "Order")}</b>${j.so ? ` (SO ${esc(j.so)})` : ""}`;
       const add = (date, words, label, change) => { if (date <= horizon) out.push({ date, words, label, job: j, change }); };
-      if (!j.proof && (j.stage === "new"))
-        add(k.proof, `Send the proof to ${name}`, "Proof Sent", { proof: "sent", stage: "proof" });
-      if (j.proof === "sent")
-        add(nextWorkday(nextWorkday(k.proof)), `Check if ${name} approved the proof`, "Approved", { proof: "approved", stage: "approved" });
+      if (!j.proof && j.stage === "new") add(k.proof, `Send the proof to ${name}`, "Proof Sent", { proof: "sent", stage: "proof" });
+      if (j.proof === "sent") add(nextWorkday(nextWorkday(k.proof)), `Check if ${name} approved the proof`, "Approved", { proof: "approved", stage: "approved" });
       j.materials.forEach((m, i) => {
-        if (m.status === "need") add(k.materials, `Order <b>${esc(m.name)}</b> for ${name}`, "Ordered",
-          { materials: j.materials.map((x, n) => n === i ? { ...x, status: "ordered" } : x) });
+        if (m.status === "need") add(k.materials, `Order <b>${esc(m.name)}</b> for ${name}`, "Ordered", { materials: j.materials.map((x, n) => n === i ? { ...x, status: "ordered" } : x) });
       });
       if (j.engraving === "to send") add(k.engraveOut, `Send ${name} out for engraving`, "Sent Out", { engraving: "at engraver" });
       if (j.engraving === "at engraver") add(k.engraveBack, `Engraving for ${name} should be back. Call the engraver if it isn't.`, "It's Back", { engraving: "back" });
-      add(k.finish, `Finish ${name}: ${esc(j.what || "")}`, "Ready for Pickup", { stage: "ready" });
+      add(k.finish, `Finish ${name}${j.what ? ": " + esc(j.what) : ""}`, "Ready for Pickup", { stage: "ready" });
     }
     return out.sort((a, b) => a.date.localeCompare(b.date));
   }
-
-  function isLate(j) {
+  function isLate(j, list) {
     if (j.stage === "ready" || j.stage === "done") return false;
-    return (j.due && j.due < today) || tasks().some(t => t.job === j && t.date < today);
+    return (j.due && j.due < today) || list.some(t => t.job === j && t.date < today);
   }
 
-  // ---------- drawing the page ----------
+  // ---------- drawing ----------
   function render() {
     const hour = new Date().getHours();
-    $("hello").textContent = hour < 12 ? "Good morning!" : hour < 17 ? "Good afternoon!" : "Good evening!";
+    $("hello").textContent = (hour < 12 ? "Good morning, " : hour < 17 ? "Good afternoon, " : "Good evening, ") + (me.name.split(" ")[0] || "") + "!";
     const open = jobs.filter(j => j.stage !== "done");
-    $("hello-sub").textContent = `${toDate(today).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} · ${open.length} order${open.length === 1 ? "" : "s"} on the board`;
-
+    $("hello-sub").textContent = `${toDate(today).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} · ${open.length} open order${open.length === 1 ? "" : "s"}`;
     const list = tasks();
+    $("n-today").textContent = list.length || "";
+    $("n-orders").textContent = open.length || "";
+
     $("todo").innerHTML = list.length ? list.map((t, i) => {
       const cls = t.date < today ? "late" : t.date === today ? "now" : "soon";
       const when = t.date < today ? "Late" : t.date === today ? "Today" : "Up Next";
@@ -469,7 +646,6 @@
     });
     $("todo").querySelectorAll("[data-open]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.open)));
 
-    // website orders
     $("web").hidden = !web.length;
     $("web-sum").textContent = `${web.length} new order${web.length === 1 ? "" : "s"} from the website, not on the board yet`;
     $("web-list").innerHTML = web.map((w, i) => `<li><span><b>${esc(w.name || "Customer")}</b>: ${esc(w.type)}
@@ -486,7 +662,7 @@
     $("board").innerHTML = STAGES.map(([key, label]) => {
       const here = shown.filter(j => j.stage === key);
       return `<div class="col"><h3>${label}<span>${here.length}</span></h3><p class="hint muted">${STAGE_HINT[key]}</p>
-        ${here.map(card).join("") || `<p class="empty-col">Nothing here</p>`}</div>`;
+        ${here.map(j => card(j, list)).join("") || `<p class="empty-col">Nothing here</p>`}</div>`;
     }).join("");
     $("board").querySelectorAll("[data-id]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.id)));
     $("board").querySelectorAll("[data-next]").forEach(b => b.onclick = async () => {
@@ -498,11 +674,10 @@
       b.disabled = true;
       try { await saveJob(j.id, change); } catch (err) { alert(err.message); b.disabled = false; }
     });
-
     renderShopping();
   }
 
-  function card(j) {
+  function card(j, list) {
     const flags = [];
     if (j.proof === "sent") flags.push(["yellow", "Waiting on proof OK"]);
     if (!j.proof && j.stage === "new") flags.push(["", "Proof not sent"]);
@@ -513,12 +688,11 @@
     if (j.engraving === "to send") flags.push(["blue", "Engraving: send out"]);
     if (j.engraving === "at engraver") flags.push(["blue", "At engraver"]);
     if (j.engraving === "back") flags.push(["green", "Engraving back"]);
-    if (j.sv_id) flags.push(["", "From shopVOX"]);
-    const late = isLate(j);
+    const late = isLate(j, list);
     const at = STAGES.findIndex(([k]) => k === j.stage);
     const next = at === STAGES.length - 1 ? ["done", "Picked Up ✓"] : at >= 0 ? [STAGES[at + 1][0], "Next: " + STAGES[at + 1][1] + " →"] : null;
-    return `<div class="card-wrap${late ? " late" : ""}"><button class="job${late ? " late" : ""}" type="button" data-id="${j.id}" aria-label="Open ${esc(j.customer || "order")}">
-      <span class="top"><span>${j.so ? "SO " + esc(j.so) : "&nbsp;"}</span><span class="${late || (j.due && j.due < today) ? "late-txt" : ""}">${esc(dueWords(j.due))}</span></span>
+    return `<div class="card-wrap${late ? " late" : ""}"><button class="job" type="button" data-id="${j.id}" aria-label="Open ${esc(j.customer || "order")}">
+      <span class="top"><span>${j.so ? "SO " + esc(j.so) : "&nbsp;"}</span><span class="${j.due && j.due < today ? "late-txt" : ""}">${esc(dueWords(j.due))}</span></span>
       <span class="who">${esc(j.customer || "No name")}</span>
       ${j.what ? `<span class="what">${esc(j.what)}</span>` : ""}
       ${flags.length ? `<span class="flags">${flags.map(([c, t]) => `<span class="flag ${c}">${esc(t)}</span>`).join("")}</span>` : ""}
@@ -530,61 +704,58 @@
     for (const j of jobs) if (j.stage !== "done") j.materials.forEach((m, i) => { if (m.status !== "in") rows.push({ j, m, i, by: keyDates(j).materials || "" }); });
     const need = rows.filter(r => r.m.status === "need").sort((a, b) => (a.by || "9").localeCompare(b.by || "9"));
     const coming = rows.filter(r => r.m.status === "ordered");
-    $("n-shop").textContent = need.length ? `(${need.length})` : "";
-    const table = (list, btn, next) => `<table><thead><tr><th>Material</th><th>For</th><th>Order by</th><th><span class="sr-only">Action</span></th></tr></thead><tbody>
+    $("n-shop").textContent = need.length || "";
+    const table = (list, btn, next) => `<div class="table-scroll"><table class="list"><thead><tr><th>Material</th><th>For</th><th>Order by</th><th><span class="sr-only">Action</span></th></tr></thead><tbody>
       ${list.map(r => `<tr><td><b>${esc(r.m.name)}</b></td><td>${esc(r.j.customer)}${r.j.so ? ` <span class="muted">SO ${esc(r.j.so)}</span>` : ""}</td>
         <td class="${r.by && r.by < today && next === "ordered" ? "late-txt" : ""}">${r.by ? nice(r.by) : "No due date"}</td>
-        <td style="text-align:right"><button class="btn small" type="button" data-mat="${r.j.id}:${r.i}:${next}">${btn}</button></td></tr>`).join("")}</tbody></table>`;
+        <td style="text-align:right"><button class="btn small" type="button" data-mat="${r.j.id}:${r.i}:${next}">${btn}</button></td></tr>`).join("")}</tbody></table></div>`;
     $("shopping").innerHTML =
-      `<div class="panel"><h3>Need to order</h3>${need.length ? table(need, "Ordered", "ordered") : `<p class="muted">Nothing to order right now.</p>`}</div>
-       <div class="panel"><h3>Ordered, on the way</h3>${coming.length ? table(coming, "It Arrived", "in") : `<p class="muted">Nothing on the way.</p>`}</div>`;
+      `<div class="panel"><h2>Need to order</h2>${need.length ? table(need, "Ordered", "ordered") : `<p class="muted">Nothing to order right now.</p>`}</div>
+       <div class="panel"><h2>Ordered, on the way</h2>${coming.length ? table(coming, "It Arrived", "in") : `<p class="muted">Nothing on the way.</p>`}</div>`;
     $("shopping").querySelectorAll("[data-mat]").forEach(b => b.onclick = async () => {
       const [id, i, status] = b.dataset.mat.split(":"); const j = jobs.find(x => x.id === +id); b.disabled = true;
       try { await saveJob(j.id, { materials: j.materials.map((m, n) => n === +i ? { ...m, status } : m) }); } catch (err) { alert(err.message); b.disabled = false; }
     });
   }
-
-  document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => {
-    view = b.dataset.view;
-    document.querySelectorAll("[data-view]").forEach(o => o.setAttribute("aria-pressed", o === b));
-    $("view-board").hidden = view !== "board"; $("view-shopping").hidden = view !== "shopping"; $("view-help").hidden = view !== "help";
-  });
   $("q").oninput = render;
 
   async function saveJob(id, change) {
-    const d = await api(`/api/admin/board/${id}`, "PUT", change);
+    const d = await api(`/api/orders/board/${id}`, "PUT", change);
     jobs = jobs.map(j => j.id === id ? d.job : j);
-    if (current && current.id === id) { current = d.job; fillDialog(); flashSaved(); }
+    if (current && current.id === id) { current = d.job; fillDialog(); flashSaved(); loadHistory(); }
     render();
     return d.job;
   }
 
   // ---------- the order window ----------
-  const dlg = $("dlg");
+  const dlgEl = $("dlg");
   const TEXT = ["customer", "due", "what", "so", "phone", "email", "notes"];
   let draft = null;   // a new order that isn't saved yet
-
   function openNew(pre = {}) {
     current = null;
     draft = { customer: "", due: "", what: "", so: "", phone: "", email: "", notes: "", stage: "new", proof: "", engraving: "", materials: [], ...pre };
     $("dlg-title").textContent = "New Order";
-    fillDialog(); $("saved").textContent = "";
-    dlg.showModal(); $("f-customer").focus();
+    fillDialog(); $("saved").textContent = ""; $("hist-box").hidden = true;
+    dlgEl.showModal(); $("f-customer").focus();
   }
   function openJob(j) {
     if (!j) return;
     current = j; draft = null;
     $("dlg-title").textContent = j.customer || "Order";
     fillDialog(); $("saved").textContent = "Changes save by themselves.";
-    dlg.showModal();
+    dlgEl.showModal(); loadHistory();
+  }
+  async function loadHistory() {
+    if (!current) return;
+    const d = await api(`/api/orders/board/${current.id}/activity`).catch(() => ({ activity: [] }));
+    $("hist-box").hidden = !d.activity.length;
+    $("history").innerHTML = d.activity.map(a => `<li><b>${esc(a.who)}</b> · ${esc(a.what)} <span class="muted">· ${esc(new Date(a.at.replace(" ", "T") + "Z").toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}</span></li>`).join("");
   }
   const data = () => current || draft;
-
   function choiceButtons(box, options, value, onPick) {
     box.innerHTML = options.map(([v, l]) => `<button type="button" aria-pressed="${v === value}" data-v="${esc(v)}">${esc(l)}</button>`).join("");
     box.querySelectorAll("button").forEach(b => b.onclick = () => onPick(b.dataset.v));
   }
-
   function fillDialog() {
     const j = data();
     for (const k of TEXT) { const el = $("f-" + k); if (document.activeElement !== el) el.value = j[k] || ""; }
@@ -598,7 +769,6 @@
       choiceButtons(box, MAT, j.materials[i].status, v => change({ materials: j.materials.map((m, n) => n === i ? { ...m, status: v } : m) }));
     });
     $("mats").querySelectorAll("[data-rm]").forEach(b => b.onclick = () => change({ materials: j.materials.filter((m, n) => n !== +b.dataset.rm) }));
-
     const k = keyDates(j), rows = [];
     if (j.due) {
       if (j.proof !== "not needed") rows.push(["Send proof by", k.proof, ["sent", "approved"].includes(j.proof)]);
@@ -611,24 +781,18 @@
     $("dates").innerHTML = rows.length ? rows.map(([l, d, ok]) =>
       `<div class="date ${ok ? "done" : d < today ? "late" : ""}"><small>${l}</small><b>${nice(d)}${ok ? " ✓" : d < today ? " (late)" : ""}</b></div>`).join("")
       : `<p class="muted">Add a due date and the other dates fill in by themselves.</p>`;
-
     $("create").hidden = !!current; $("del").hidden = !current;
   }
-
   let savedTimer;
   function flashSaved() { $("saved").textContent = "Saved ✓"; clearTimeout(savedTimer); savedTimer = setTimeout(() => $("saved").textContent = "", 2500); }
-
   async function change(c) {
     if (draft) { Object.assign(draft, c); fillDialog(); return; }
     try { await saveJob(current.id, c); } catch (err) { $("saved").textContent = err.message; }
   }
-  for (const k of TEXT) {
-    $("f-" + k).addEventListener("change", e => {
-      const v = e.target.value;
-      if (k === "customer" && current) $("dlg-title").textContent = v || "Order";
-      change({ [k]: v });
-    });
-  }
+  for (const k of TEXT) $("f-" + k).addEventListener("change", e => {
+    if (k === "customer" && current) $("dlg-title").textContent = e.target.value || "Order";
+    change({ [k]: e.target.value });
+  });
   $("add-mat").onsubmit = e => {
     e.preventDefault();
     const name = $("mat-name").value.trim(); if (!name) return;
@@ -638,21 +802,21 @@
   $("create").onclick = async () => {
     for (const k of TEXT) draft[k] = $("f-" + k).value;
     try {
-      const d = await api("/api/admin/board", "POST", draft);
+      const d = await api("/api/orders/board", "POST", draft);
       jobs.push(d.job); web = web.filter(w => w.id !== draft.request_id);
-      dlg.close(); render();
+      dlgEl.close(); render();
     } catch (err) { $("saved").textContent = err.message; }
   };
   $("del").onclick = async () => {
     if (!confirm(`Take ${current.customer || "this order"} off the board? This can't be undone. (Use "Picked Up" for finished orders.)`)) return;
-    await api(`/api/admin/board/${current.id}`, "DELETE");
-    jobs = jobs.filter(j => j.id !== current.id); dlg.close(); render();
+    await api(`/api/orders/board/${current.id}`, "DELETE");
+    jobs = jobs.filter(j => j.id !== current.id); dlgEl.close(); render();
   };
-  $("dlg-close").onclick = () => dlg.close();
-  dlg.addEventListener("close", () => { current = null; draft = null; });
-  $("new-btn").onclick = () => openNew();
+  $("dlg-close").onclick = () => dlgEl.close();
+  dlgEl.addEventListener("close", () => { current = null; draft = null; });
+  document.querySelectorAll("[data-new]").forEach(b => b.onclick = () => openNew());
 
-  load().catch(err => { if (!/log in/i.test(err.message)) { showLogin(); $("login-err").textContent = err.message; } });
+  start().catch(err => { if (!/log in/i.test(err.message)) { showGate(false); $("login-err").textContent = err.message; } });
 </script>
 </body>
 </html>
