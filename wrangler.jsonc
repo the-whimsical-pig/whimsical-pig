@@ -16,7 +16,9 @@
     // Unknown addresses show 404.html instead of a blank error
     "not_found_handling": "404-page",
     // These addresses go to the back end instead of the static files
-    "run_worker_first": ["/api/*", "/sitemap.xml", "/robots.txt", "/review"]
+    // Only "/" also goes to the back end, so orders.thewhimsicalpig.com/ can show the Order
+    // app; every other page, picture and file is served straight from Cloudflare's cache.
+    "run_worker_first": ["/api/*", "/sitemap.xml", "/robots.txt", "/review", "/"]
   },
   // Keep variables added in the Cloudflare dashboard when the site deploys
   // (otherwise each deploy from GitHub removes any that aren't listed below)
@@ -37,9 +39,10 @@
     // /review forwards here (Google's "write a review" box), so printed QR signs never go stale
     "REVIEW_URL": "https://www.google.com/search?q=The+Whimsical+Pig+Watertown+NY&ludocid=3617294177447346575#lrd=0x89d86ffd090e832f:0x323335e39ed6818f,3,,,,"
   },
-  // No scheduled jobs (an empty list also removes the old daily one)
+  // Order Board: bring new and changed shopVOX sales orders in every 30 minutes on weekdays
+  // (the Worker skips runs outside 8am-5pm New York time; times here are UTC)
   "triggers": {
-    "crons": []
+    "crons": ["*/30 12-23 * * 1-5"]
   },
   // Shop database. Cloudflare creates it automatically on the first deploy.
   "d1_databases": [
