@@ -286,8 +286,10 @@ Items are plain, common-size blanks, each with sizes to pick from; customers can
 
 The plan stays in the customer's browser. **Use This Plan in My Order** opens Start an Order (Military Framing → Shadow Box, or Framed Guidon or Flag for a frame) with the plan's picture added to their photos, the matching items ticked, and a "Shadow box plan" line (type, size, colors, mat, every item and size, the plate wording and their notes).
 
-## Order Board (board.html)
-One screen for every job the shop is working on, for the whole team. Log in with the Shop Admin password; Shop Admin has an **Order Board** button at the top.
+## Order Board (orders.thewhimsicalpig.com)
+One screen for every job the shop is working on, for the whole team. It's its own app at its own address, not part of Shop Admin: on **orders.thewhimsicalpig.com** the board is the home page and the website's pages aren't shown (any other page there goes back to the board). It uses the same password and database as the website, so website "Start an Order" requests can be added to it. On the website's own address it's only at `/board`, linked from nowhere (that's how to try it on the preview site).
+
+**Connecting the address (once, in the shop's Cloudflare account):** Workers & Pages → `whimsical-pig` → Settings → Domains & Routes → Add → Custom domain → `orders.thewhimsicalpig.com`. Cloudflare makes the DNS record itself (thewhimsicalpig.com has to be on Cloudflare). To use a different address, add it the same way and set the variable `ORDERS_HOST` to it; without `ORDERS_HOST`, any address starting with `orders.` shows the board.
 
 - **To do today** lists what needs doing now, worked out from each order's due date: send a proof, order a material, send a job out for engraving, chase engraving that isn't back, finish the order. Each line has a button that does it (Proof Sent, Ordered, Sent Out, It's Back, Ready for Pickup).
 - **Board**: columns New → Proof Sent → Approved → Making It → Ready for Pickup. Tap an order to change anything; changes save by themselves. **Picked Up** takes it off the board (kept for 14 days, and always in the backup).

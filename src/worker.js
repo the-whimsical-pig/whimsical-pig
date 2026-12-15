@@ -195,6 +195,7 @@ export default {
         await ensureSchema(env.DB);
         return await route(request, env, url, path, ctx);
       }
+      if (isOrdersHost(url, env)) return ordersApp(request, env, url, path);
       return env.ASSETS.fetch(request);
     } catch (err) {
       console.error(err);
@@ -2155,6 +2156,24 @@ async function resetPreviewData(env) {
     "DELETE FROM site_photos", "DELETE FROM page_views", "DELETE FROM board_jobs", "DELETE FROM kv WHERE key NOT IN ('catalog')",
   ].map(sql => env.DB.prepare(sql)));
   return json({ ok: true });
+}
+
+// ---------------------------------------------------------------- orders app
+// The Order Board is its own app at its own address (orders.thewhimsicalpig.com, or
+// whatever ORDERS_HOST is set to). There, the board is the home page and the public
+// website's pages aren't shown. On the website's own address the board isn't linked
+// anywhere; /board still opens it (handy on the preview site) and nothing else changes.
+function isOrdersHost(url, env) {
+  const want = String(env.ORDERS_HOST || "").toLowerCase();
+  return want ? url.hostname === want : url.hostname.startsWith("orders.");
+}
+async function ordersApp(request, env, url, path) {
+  if (path !== "/") return Response.redirect(url.origin + "/", 302);
+  const page = await env.ASSETS.fetch(new Request(url.origin + "/board", request));
+  const res = new Response(page.body, page);
+  res.headers.set("X-Robots-Tag", "noindex, nofollow");
+  res.headers.set("Cache-Control", "no-store");
+  return res;
 }
 
 // ---------------------------------------------------------------- order board
