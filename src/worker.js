@@ -205,6 +205,7 @@ const MIGRATIONS = [
   `ALTER TABLE board_jobs ADD COLUMN called_at TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE board_jobs ADD COLUMN remind_on TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE board_jobs ADD COLUMN remind_text TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE board_jobs ADD COLUMN sv_updated TEXT NOT NULL DEFAULT ''`,
 ];
 
 let schemaReady = false;
@@ -244,8 +245,12 @@ export default {
     const hour = +now.toLocaleString("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" });
     if (day === "Sat" || day === "Sun" || hour < 8 || hour > 17) return;
     await ensureSchema(env.DB);
+    // Nobody has the app open: skip. Opening it checks shopVOX first anyway.
+    const seen = ((await kvGet(env, "app_seen")) || {}).value || 0;
+    const hooks = await svHooksOn(env);
+    if (!hooks && Date.now() - seen > 45 * 60e3) return;
     // With webhooks on, one safety check a day is enough
-    const gap = (await svHooksOn(env)) ? 20 * 3600 : 60;
+    const gap = hooks ? 20 * 3600 : 60;
     ctx.waitUntil(syncShopvox(env, { minGapSeconds: gap }).catch(err => console.error("shopVOX sync", err)));
   },
 };
@@ -2426,6 +2431,7 @@ async function saveBoardSettings(request, env) {
 const boardRow = r => ({ ...r, materials: (() => { try { return JSON.parse(r.materials); } catch { return []; } })() });
 
 async function listBoard(env, user) {
+  await kvPut(env, "app_seen", Date.now(), 0);   // the timed shopVOX check runs only while the app is in use
   const [{ results: jobs }, { results: web }] = await Promise.all([
     env.DB.prepare(`SELECT * FROM board_jobs WHERE stage != 'done' OR updated_at > datetime('now', '-14 days')
                     ORDER BY CASE WHEN due = '' THEN 1 ELSE 0 END, due, id`).all(),
@@ -2538,8 +2544,8 @@ async function svUpsert(env, raw, force) {
     .bind(o.sv_id || "-", o.so || "-").first();
   if (!have) {
     if (closed && !force) return { result: "" };
-    const ins = await env.DB.prepare(`INSERT INTO board_jobs (sv_id, sv_state, so, customer, what, due, email, phone, company_id, total, balance, stage_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
-      .bind(o.sv_id, o.state, o.so, o.customer, o.what.slice(0, 300), o.due, o.email, o.phone, o.company_id, o.total, o.balance, todayNY()).first();
+    const ins = await env.DB.prepare(`INSERT INTO board_jobs (sv_id, sv_state, so, customer, what, due, email, phone, company_id, total, balance, stage_at, sv_updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
+      .bind(o.sv_id, o.state, o.so, o.customer, o.what.slice(0, 300), o.due, o.email, o.phone, o.company_id, o.total, o.balance, todayNY(), o.updated || "").first();
     if (!force) await logActivity(env, ins.id, null, "Came in from shopVOX");
     return { id: ins.id, result: "added" };
   }
@@ -2549,7 +2555,11 @@ async function svUpsert(env, raw, force) {
     what: (o.what || have.what).slice(0, 300), due: o.due || have.due, email: have.email || o.email, phone: have.phone || o.phone,
     stage: closed && have.stage !== "done" ? "done" : have.stage,
     company_id: o.company_id || have.company_id, total: o.total ?? have.total, balance: o.balance ?? have.balance,
+    sv_updated: o.updated || have.sv_updated,
   };
+  // shopVOX's "last changed" time moved: the saved details of this order are old now
+  if (o.updated && o.updated !== have.sv_updated && next.sv_id) await svForget(env, "so:" + next.sv_id);
+  if (next.balance !== have.balance || next.total !== have.total) await svForget(env, "invoices");
   const keys = Object.keys(next).filter(k => next[k] !== have[k]);
   if (!keys.length) return { id: have.id, result: "" };
   await env.DB.prepare(`UPDATE board_jobs SET ${keys.map(k => k + " = ?").join(", ")}, updated_at = datetime('now') WHERE id = ?`)
@@ -2798,7 +2808,7 @@ async function svRoute(request, env, url, path, m, user) {
     // One order in full: details and items, notes, files, jobs (4 calls, kept 10 minutes)
     if (!part && m === "GET") {
       const hooks = await svHooksOn(env);
-      const v = await svCached(env, "so:" + id, hooks ? 4 * 3600 : 600, fresh, async () => {
+      const v = await svCached(env, "so:" + id, 4 * 3600, fresh, async () => {
         const [o, n, a, jb] = await Promise.all([
           shopvoxCall(env, "GET", `/sales_orders/${id}`),
           shopvoxCall(env, "GET", `/notes?work_order_id=${id}&per_page=50`),
@@ -2893,7 +2903,7 @@ async function svRoute(request, env, url, path, m, user) {
   const lm = path.match(/^\/api\/orders\/sv\/(quotes|invoices)$/);
   if (lm && m === "GET") {
     const kind = lm[1];
-    const v = await svCached(env, kind, (await svHooksOn(env)) ? 86400 : 300, fresh, async () => {
+    const v = await svCached(env, kind, (await svHooksOn(env)) ? 86400 : 1800, fresh, async () => {
       const r = await svCall(env, "GET", `/${kind}?per_page=50`);
       return r.ok ? { list: svList(r.data).map(o => svListView(o, kind)), at: Date.now() } : { error: shopvoxError(r) };
     });

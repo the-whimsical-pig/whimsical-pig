@@ -587,11 +587,13 @@
   async function load(sync = true) {
     const d = await api("/api/orders/board");
     me = d.me; jobs = d.jobs; web = d.web; today = d.today; shopvox = d.shopvox; LEAD = { ...LEAD, ...(d.settings || {}) };
+    const first = $("app").hidden;
     $("gate").hidden = true; $("app").hidden = false; $("me").hidden = false;
     $("me-name").textContent = me.name;
     $("nav-team").hidden = me.role !== "owner";
     document.querySelectorAll(".sv-only").forEach(a => a.hidden = !shopvox);
-    render(); fillSettings(); fillAccount(); showView();
+    render(); fillSettings(); fillAccount();
+    if (first) showView();   // a refresh keeps her place on the page
     if (sync && shopvox) syncNow();
   }
 
@@ -638,9 +640,11 @@
       : `<span class="dot"></span>shopVOX is connected. <button class="linkbtn" type="button" id="sv-retry">Bring in orders now</button>`;
     const btn = $("sv-retry");
     if (btn) btn.onclick = () => syncNow(true);
-    $("sv-help").textContent = `Sales orders from shopVOX come in by themselves. ${shopvox.hooks ? "shopVOX tells this app the moment something changes, so it only does one extra check a day." : "Right now this app checks when it's opened and every 30 minutes during shop hours. Turning on shopVOX webhooks makes changes show up right away and uses far fewer calls."} The SO #, customer, what it is and the due date come from shopVOX, so change those in shopVOX. Everything else (proof, engraving, materials, notes) is kept here. An order that's completed or voided in shopVOX leaves the board. shopVOX calls this month: ${shopvox.calls || 0}.`;
+    $("sv-help").textContent = `Sales orders from shopVOX come in by themselves. ${shopvox.hooks ? "shopVOX tells this app the moment something changes, so it only does one extra check a day." : "It checks when the app is opened, then every 30 minutes on weekdays while someone is using it."} The SO #, customer, what it is and the due date come from shopVOX, so change those in shopVOX. Everything else (proof, engraving, materials, notes) is kept here. An order that's completed or voided in shopVOX leaves the board. shopVOX calls this month: ${shopvox.calls || 0}.`;
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && shopvox && me) syncNow(); });
+  // Keep open screens fresh from the website's own copy (this never asks shopVOX)
+  setInterval(() => { if (document.visibilityState === "visible" && me && !(dlgEl && dlgEl.open)) load(false).catch(() => {}); }, 120000);
 
   // ---------- settings & account ----------
   function fillSettings() {
