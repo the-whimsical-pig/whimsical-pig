@@ -2354,6 +2354,15 @@ async function listBoard(env, user) {
                       AND id NOT IN (SELECT request_id FROM board_jobs WHERE request_id IS NOT NULL)
                     ORDER BY id DESC LIMIT 20`).all(),
   ]);
+  // A sales order whose title has the website order number (WP-…) is that order: link it without asking
+  const { results: withRef } = web.length ? await env.DB.prepare(`SELECT id, what FROM board_jobs WHERE what LIKE '%WP-%' ORDER BY CASE WHEN stage = 'done' THEN 1 ELSE 0 END, id DESC`).all() : { results: [] };
+  for (let i = web.length - 1; i >= 0; i--) {
+    const ref = String(web[i].ref || "").toUpperCase();
+    const j = ref.length > 6 && withRef.find(j => String(j.what || "").toUpperCase().includes(ref));
+    if (!j) continue;
+    await env.DB.prepare(`UPDATE requests SET job_id = ? WHERE id = ? AND job_id IS NULL`).bind(j.id, web[i].id).run();
+    web.splice(i, 1);
+  }
   // Which orders came from the website, for a link to everything the customer sent
   const { results: linked } = await env.DB.prepare(`SELECT r.id, r.ref, r.convert_key, COALESCE(NULLIF(r.job_id, -1), b.id) AS jid FROM requests r
       LEFT JOIN board_jobs b ON b.request_id = r.id WHERE r.job_id > 0 OR b.id IS NOT NULL`).all();
