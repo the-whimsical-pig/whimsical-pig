@@ -207,6 +207,15 @@ const MIGRATIONS = [
   `ALTER TABLE board_jobs ADD COLUMN remind_text TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE board_jobs ADD COLUMN sv_updated TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE users ADD COLUMN perms TEXT NOT NULL DEFAULT ''`,
+  // Orders that came in from shopVOX start "not sorted": no to-dos until someone says where they are
+  `ALTER TABLE board_jobs ADD COLUMN sorted INTEGER NOT NULL DEFAULT 1`,
+  `UPDATE board_jobs SET sorted = 0 WHERE sv_id != '' AND stage = 'new' AND proof = '' AND engraving = '' AND materials IN ('', '[]') AND remind_on = '' AND notes = ''`,
+  // No more quotes: quotes are sales orders now
+  `UPDATE board_jobs SET stage = 'new' WHERE stage = 'quote'`,
+  // A website order linked to an order already out (or -1: not an order)
+  `ALTER TABLE requests ADD COLUMN job_id INTEGER`,
+  // The person on a shopVOX order (often a soldier ordering for their unit), for matching website orders
+  `ALTER TABLE board_jobs ADD COLUMN contact TEXT NOT NULL DEFAULT ''`,
 ];
 
 // Tables are set up once per change to SCHEMA/MIGRATIONS, not every time the Worker wakes up:
@@ -901,7 +910,7 @@ async function saveOrderRequest(request, env, ctx) {
     const sv = shopvoxReady(env) ? await pushRequestToShopvox(env, row.id, origin) : { error: "shopVOX isn't set up (see Setup)." };
     return json({ ok: true, id: row.id, ref, shopvox: sv });
   }
-  if (shopvoxReady(env) && ctx) ctx.waitUntil(pushRequestToShopvox(env, row.id, origin).catch(e => console.error("shopVOX failed", e)));
+  if (shopvoxReady(env) && ctx && await webLeadsOn(env)) ctx.waitUntil(pushRequestToShopvox(env, row.id, origin).catch(e => console.error("shopVOX failed", e)));
   return json({ ok: true, id: row.id });
 }
 
@@ -2437,6 +2446,8 @@ async function ordersRoute(request, env, url, path, m) {
   if (path.startsWith("/api/orders/mail/")) return mailRoute(request, env, url, path, m, user);
   // shopVOX: sales orders, notes, files, invoices, quotes
   if (path.startsWith("/api/orders/sv/")) return svRoute(request, env, url, path, m, user);
+  // Website orders: add to an order that's already out, or "not an order"
+  if (path.startsWith("/api/orders/web/")) return webRoute(request, env, path, m, user);
 
   // The board
   if (path === "/api/orders/board" && m === "GET") return listBoard(env, user);
@@ -2446,7 +2457,7 @@ async function ordersRoute(request, env, url, path, m) {
   {
     // With webhooks on, shopVOX tells us about changes, so opening the app doesn't need to ask
     const now = (await readJson(request)).now, hooks = await svHooksOn(env);
-    const r = await syncShopvox(env, { minGapSeconds: now ? 15 : hooks ? 12 * 3600 : 50 });
+    const r = await syncShopvox(env, { minGapSeconds: now ? 15 : hooks ? 12 * 3600 : 110 });
     return json(r.connected === false ? r : { ...r, ...(await svStatus(env)) }, 200, { "Cache-Control": "no-store" });
   }
   const bm = path.match(/^\/api\/orders\/board\/(\d+)(\/activity)?$/);
@@ -2480,7 +2491,8 @@ async function saveBoardSettings(request, env) {
     out[k] = Number.isFinite(n) && n >= 0 && n <= 60 ? n : BOARD_DEFAULTS[k];
   }
   await kvPut(env, "board_settings", out, 0);
-  return json({ ok: true, settings: out });
+  if (typeof b.webLeads === "boolean") await kvPut(env, "web_leads", { on: b.webLeads }, 0);
+  return json({ ok: true, settings: { ...out, webLeads: await webLeadsOn(env) } });
 }
 const boardRow = r => ({ ...r, materials: (() => { try { return JSON.parse(r.materials); } catch { return []; } })() });
 
@@ -2489,18 +2501,115 @@ async function listBoard(env, user) {
   const [{ results: jobs }, { results: web }] = await Promise.all([
     env.DB.prepare(`SELECT * FROM board_jobs WHERE stage != 'done' OR updated_at > datetime('now', '-14 days')
                     ORDER BY CASE WHEN due = '' THEN 1 ELSE 0 END, due, id`).all(),
-    // Website "Start an Order" requests from the last 60 days that aren't on the board yet
-    env.DB.prepare(`SELECT id, ref, type, name, email, phone, needed_by, created_at FROM requests
+    // Website "Start an Order" requests from the last 60 days that aren't on an order yet
+    env.DB.prepare(`SELECT id, ref, type, name, email, phone, needed_by, fulfill, unit, promo, summary, convert_key, created_at,
+                      (SELECT COUNT(*) FROM request_files f WHERE f.request_id = requests.id) AS files FROM requests
                     WHERE status != 'done' AND created_at > datetime('now', '-60 days')
-                      AND ref NOT LIKE 'WP-TEST-%'
+                      AND ref NOT LIKE 'WP-TEST-%' AND job_id IS NULL
                       AND id NOT IN (SELECT request_id FROM board_jobs WHERE request_id IS NOT NULL)
                     ORDER BY id DESC LIMIT 20`).all(),
   ]);
+  // Which orders came from the website, for a link to everything the customer sent
+  const { results: linked } = await env.DB.prepare(`SELECT r.id, r.ref, r.convert_key, COALESCE(NULLIF(r.job_id, -1), b.id) AS jid FROM requests r
+      LEFT JOIN board_jobs b ON b.request_id = r.id WHERE r.job_id > 0 OR b.id IS NOT NULL`).all();
+  const fromWeb = {};
+  for (const l of linked) if (l.jid) (fromWeb[l.jid] = fromWeb[l.jid] || []).push({ ref: l.ref, url: await webViewUrl(env, l) });
+  const open = jobs.filter(j => j.stage !== "done");
+  for (const w of web) {
+    w.matches = webMatches(w, open);
+    w.url = await webViewUrl(env, w);
+    w.summary = String(w.summary || "").slice(0, 1500);
+    delete w.convert_key;
+  }
   const sync = shopvoxReady(env) ? ((await kvGet(env, "sv_sync")) || {}).value || {} : null;
   const settings = { ...BOARD_DEFAULTS, ...(((await kvGet(env, "board_settings")) || {}).value || {}) };
   const money = can(user, "money");
-  const rows = jobs.map(boardRow).map(j => money ? j : { ...j, total: null, balance: null });
+  const rows = jobs.map(boardRow).map(j => ({ ...(money ? j : { ...j, total: null, balance: null }), web: fromWeb[j.id] || [] }));
+  settings.webLeads = await webLeadsOn(env);
   return json({ jobs: rows, web: can(user, "edit") ? web : [], today: todayNY(), shopvox: sync && (await svStatus(env, sync)), settings, me: publicUser(user) }, 200, { "Cache-Control": "no-store" });
+}
+
+// ---- Website orders in the app
+// Website orders show on Today, where they're added to an order or made a sales order.
+// They also go to shopVOX as sales leads until the owner turns that off in Settings.
+// On until the owner turns it off (that's how the shop heard about website orders before the app)
+async function webLeadsOn(env) { const v = ((await kvGet(env, "web_leads")) || {}).value; return v ? !!v.on : true; }
+// The page with every answer and photo the customer sent
+async function webViewUrl(env, r) {
+  if (!r.convert_key) {
+    r.convert_key = randomKey();
+    await env.DB.prepare(`UPDATE requests SET convert_key = ? WHERE id = ?`).bind(r.convert_key, r.id).run();
+  }
+  return `${env.SITE_URL || "https://thewhimsicalpig.com"}/api/order-view/${r.id}/${r.convert_key}`;
+}
+// Open orders that look like the same customer: same email, same phone, same name or unit
+const normName = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const phone10 = s => String(s || "").replace(/\D/g, "").slice(-10);
+function webMatches(w, open) {
+  const email = String(w.email || "").trim().toLowerCase(), ph = phone10(w.phone), name = normName(w.name), unit = normName(w.unit);
+  const out = [];
+  for (const j of open) {
+    const why = [];
+    const emails = String(j.email || "").toLowerCase().split(/[,;\s]+/).filter(Boolean);
+    if (email && emails.includes(email)) why.push("same email");
+    if (ph.length === 10 && phone10(j.phone) === ph) why.push("same phone");
+    const cust = normName(j.customer), contact = normName(j.contact);
+    const has = (hay, n) => hay && (hay === n || ` ${hay} `.includes(` ${n} `));
+    const last = name.split(" ").filter(w => w.length > 2).pop() || "";
+    if (name.length > 3 && (has(cust, name) || has(contact, name))) why.push("same name");
+    else if (last && name.includes(" ") && (has(cust, last) || has(contact, last))) why.push(`same last name (${last.replace(/^./, c => c.toUpperCase())})`);
+    if (unit.length > 2 && cust && (has(cust, unit) || ` ${unit} `.includes(` ${cust} `))) why.push("same unit");
+    if (why.length) out.push({ id: j.id, so: j.so, customer: j.customer, what: j.what, due: j.due, why });
+  }
+  return out.sort((a, b) => b.why.length - a.why.length).slice(0, 3);
+}
+// What the customer sent, as a note for the order
+async function webNote(env, r) {
+  return [`Website order ${r.ref}${r.type ? " · " + r.type : ""}`, `Everything they sent (answers and photos): ${await webViewUrl(env, r)}`,
+    r.needed_by ? `Needed by: ${r.needed_by}` : null, r.fulfill ? `Pick up / ship: ${r.fulfill}` : null, r.promo ? `Code: ${r.promo}` : null, "", r.summary || ""]
+    .filter(x => typeof x === "string").join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+// Put the customer's photos (and PDFs) on a shopVOX sales order
+async function webPhotosToSv(env, requestId, svId) {
+  const { results } = await env.DB.prepare(`SELECT id, name, mime, data FROM request_files WHERE request_id = ? ORDER BY id LIMIT 10`).bind(requestId).all();
+  let sent = 0;
+  for (const f of results) {
+    if (!/^image\/|^application\/pdf$/.test(f.mime)) continue;
+    const fd = new FormData();
+    fd.append("file", new Blob([await fileBytes(env, f.id, f.data)], { type: f.mime }), f.name || "photo");
+    const r = await svCall(env, "POST", `/sales_orders/${svId}/assets`, fd);
+    if (r.ok) sent++;
+  }
+  if (sent) await svForget(env, "so:" + svId);
+  return sent;
+}
+async function webRoute(request, env, path, m, user) {
+  if (!can(user, "edit")) return json({ error: "Your account isn't set up to do that. Ask the owner." }, 403);
+  const wm = path.match(/^\/api\/orders\/web\/(\d+)\/(link|dismiss|undo)$/);
+  if (!wm || m !== "POST") return json({ error: "Not found" }, 404);
+  const r = await env.DB.prepare(`SELECT * FROM requests WHERE id = ?`).bind(+wm[1]).first();
+  if (!r) return json({ error: "That website order isn't here any more." }, 404);
+  if (wm[2] === "dismiss") { await env.DB.prepare(`UPDATE requests SET job_id = -1 WHERE id = ?`).bind(r.id).run(); return json({ ok: true }); }
+  if (wm[2] === "undo") { await env.DB.prepare(`UPDATE requests SET job_id = NULL WHERE id = ?`).bind(r.id).run(); return json({ ok: true }); }
+  // Add it to an order that's already out
+  const b = await readJson(request);
+  const job = await env.DB.prepare(`SELECT * FROM board_jobs WHERE id = ?`).bind(Number(b.job_id) || 0).first();
+  if (!job) return json({ error: "Pick the order to add it to." }, 400);
+  const note = await webNote(env, r);
+  const emails = [...new Set([...String(job.email || "").split(/[,;\s]+/).filter(Boolean), String(r.email || "").trim()].filter(Boolean))].join(", ");
+  await env.DB.prepare(`UPDATE board_jobs SET email = ?, phone = CASE WHEN phone = '' THEN ? ELSE phone END, notes = ?, updated_at = datetime('now') WHERE id = ?`)
+    .bind(emails.slice(0, 160), cleanText(r.phone, 40), `${job.notes ? job.notes + "\n\n" : ""}${note}`.slice(0, 4000), job.id).run();
+  await env.DB.prepare(`UPDATE requests SET job_id = ? WHERE id = ?`).bind(job.id, r.id).run();
+  await logActivity(env, job.id, user, `Added website order ${r.ref} to this order`);
+  // The same note (and the photos) in shopVOX, so it's all in one place there too
+  let sv = null;
+  if (job.sv_id && shopvoxReady(env) && can(user, "shopvox")) {
+    const n = await svCall(env, "POST", `/notes?work_order_id=${job.sv_id}`, { note: { content: svLong(note, 8000) } });
+    const photos = b.photos === false ? 0 : await webPhotosToSv(env, r.id, job.sv_id);
+    await svForget(env, "so:" + job.sv_id);
+    sv = { note: n.ok, photos };
+  }
+  return json({ ok: true, sv });
 }
 
 // Without the "edit" switch, a person can move orders along and tick things off, but not
@@ -2540,6 +2649,7 @@ async function saveBoardJob(request, env, id, user) {
   if (b.called_at !== undefined) fields.called_at = /^\d{4}-\d{2}-\d{2}$/.test(b.called_at || "") ? b.called_at : "";
   if (fields.stage) { fields.stage_at = todayNY(); if (fields.stage !== "ready") fields.called_at = ""; }
   if (b.request_id !== undefined && id === 0) fields.request_id = Number.isInteger(b.request_id) ? b.request_id : null;
+  if (id !== 0) fields.sorted = 1;   // someone has looked at it: its to-dos count now
 
   if (id === 0) {
     if (!fields.customer && !fields.what) return json({ error: "Add a customer or what the order is." }, 400);
@@ -2547,6 +2657,7 @@ async function saveBoardJob(request, env, id, user) {
     const row = await env.DB.prepare(`INSERT INTO board_jobs (${keys.join(", ")}) VALUES (${keys.map(() => "?").join(", ")}) RETURNING *`)
       .bind(...keys.map(k => fields[k])).first();
     await logActivity(env, row.id, user, "Added the order");
+    if (row.request_id) await env.DB.prepare(`UPDATE requests SET job_id = ? WHERE id = ?`).bind(row.id, row.request_id).run();
     return json({ ok: true, job: jobFor(user, boardRow(row)) });
   }
   const keys = Object.keys(fields);
@@ -2584,13 +2695,14 @@ function svOrder(o) {
     sv_id: svPick(o, "id", "uuid", "salesOrderId"),
     so: svPick(o, "txnNumber", "txn_number", "salesOrderNumber", "number", "documentNumber"),
     customer: svPick(o, "company.name", "customerName", "companyName", "primaryContact.name", "name"),
-    what: svPick(o, "title", "description") || (o.lineItemsCount ? `${o.lineItemsCount} item${o.lineItemsCount === 1 ? "" : "s"}` : ""),
+    what: svPlain(svPick(o, "title", "description")).replace(/\s+/g, " ") || (o.lineItemsCount ? `${o.lineItemsCount} item${o.lineItemsCount === 1 ? "" : "s"}` : ""),
     due: svDate(svPick(o, "dueDate", "due_date", "inHandsDate", "in_hands_date", "inHandDate", "dueAt", "productionDueDate")),
     email: svPick(o, "primaryContact.email", "contact.email", "customer.email", "email", "primaryContactEmail"),
     phone: svPick(o, "primaryContact.phone", "contact.phone", "customer.phone", "phone", "primaryContactPhone"),
     state: svPick(o, "workflowState", "workflow_state", "status", "state", "stage.name"),
     updated: svPick(o, "updatedAt", "updated_at", "modifiedAt"),
     company_id: svPick(o, "company.id", "companyId"),
+    contact: svPick(o, "primaryContact.name", "contact.name", "primaryContactName"),
     total: o.totalPriceWithTaxInDollars ?? null, balance: o.balanceInDollars ?? null,
   };
 }
@@ -2604,8 +2716,8 @@ async function svUpsert(env, raw, force) {
     .bind(o.sv_id || "-", o.so || "-").first();
   if (!have) {
     if (closed && !force) return { result: "" };
-    const ins = await env.DB.prepare(`INSERT INTO board_jobs (sv_id, sv_state, so, customer, what, due, email, phone, company_id, total, balance, stage_at, sv_updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
-      .bind(o.sv_id, o.state, o.so, o.customer, o.what.slice(0, 300), o.due, o.email, o.phone, o.company_id, o.total, o.balance, todayNY(), o.updated || "").first();
+    const ins = await env.DB.prepare(`INSERT INTO board_jobs (sv_id, sv_state, so, customer, what, due, email, phone, company_id, total, balance, stage_at, sv_updated, sorted, contact) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
+      .bind(o.sv_id, o.state, o.so, o.customer, o.what.slice(0, 300), o.due, o.email, o.phone, o.company_id, o.total, o.balance, todayNY(), o.updated || "", force ? 1 : 0, o.contact.slice(0, 120)).first();
     if (!force) await logActivity(env, ins.id, null, "Came in from shopVOX");
     return { id: ins.id, result: "added" };
   }
@@ -2614,7 +2726,7 @@ async function svUpsert(env, raw, force) {
     sv_id: o.sv_id || have.sv_id, sv_state: o.state || have.sv_state, so: o.so || have.so, customer: o.customer || have.customer,
     what: (o.what || have.what).slice(0, 300), due: o.due || have.due, email: have.email || o.email, phone: have.phone || o.phone,
     stage: closed && have.stage !== "done" ? "done" : have.stage,
-    company_id: o.company_id || have.company_id, total: o.total ?? have.total, balance: o.balance ?? have.balance,
+    company_id: o.company_id || have.company_id, contact: (o.contact || have.contact || "").slice(0, 120), total: o.total ?? have.total, balance: o.balance ?? have.balance,
     sv_updated: o.updated || have.sv_updated,
   };
   // shopVOX's "last changed" time moved: the saved details of this order are old now
@@ -2772,6 +2884,26 @@ const svDateIn = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : 
 const svName = v => !v ? "" : typeof v === "string" ? v : v.name || [v.firstName, v.lastName].filter(Boolean).join(" ") || v.initials || "";
 const svAddr = a => !a ? "" : [a.name, a.street, a.street1, [a.city, a.state].filter(Boolean).join(", ") + (a.zip ? " " + a.zip : "")].map(x => String(x || "").trim()).filter(Boolean).join("\n");
 // Everything shopVOX gives about a sales order, in plain words for the order window
+// shopVOX keeps some text as web page code (<p><strong>…). Show it as plain words.
+function svPlain(v) {
+  let s = String(v ?? "");
+  if (!/[<&]/.test(s)) return s;
+  s = s.replace(/<br\s*\/?>/gi, "\n").replace(/<li[^>]*>/gi, "\n• ").replace(/<\/(p|div|h\d|li|tr|ul|ol)>/gi, "\n").replace(/<[^>]*>/g, "");
+  s = s.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'")
+       .replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCodePoint(parseInt(n, 16)));
+  return s.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+// Clean every bit of free text in a saved order view (older saved copies too)
+function svCleanView(v) {
+  if (!v || !v.order) return v;
+  const o = v.order;
+  return { ...v,
+    order: { ...o, title: svPlain(o.title), description: svPlain(o.description),
+      items: (o.items || []).map(it => ({ ...it, name: svPlain(it.name), description: svPlain(it.description), fields: (it.fields || []).map(f => ({ ...f, value: svPlain(f.value) })) })) },
+    notes: (v.notes || []).map(n => ({ ...n, text: svPlain(n.text) })),
+    jobs: (v.jobs || []).map(j => ({ ...j, name: svPlain(j.name), design: svPlain(j.design), production: svPlain(j.production), bom: svPlain(j.bom), shipping: svPlain(j.shipping), install: svPlain(j.install) })),
+  };
+}
 function svOrderView(o) {
   const charges = [["Setup", o.setupChargesInDollars], [o.miscChargesLabel || "Misc", o.miscChargesInDollars],
                    ["Shipping", o.shippingChargesInDollars], ["Finance", o.financeChargesInDollars]]
@@ -2879,6 +3011,10 @@ async function svRoute(request, env, url, path, m, user) {
     for (const k of ["stage", "proof", "engraving"]) if (b[k]) extra[k] = String(b[k]);
     if (b.request_id) extra.request_id = Number(b.request_id) || null;
     if (Object.keys(extra).length) await env.DB.prepare(`UPDATE board_jobs SET ${Object.keys(extra).map(k => k + " = ?").join(", ")} WHERE id = ?`).bind(...Object.values(extra), job.id).run();
+    if (extra.request_id) {
+      await env.DB.prepare(`UPDATE requests SET job_id = ? WHERE id = ?`).bind(job.id, extra.request_id).run();
+      if (o.id) await webPhotosToSv(env, extra.request_id, o.id);
+    }
     return json({ ok: true, job: jobFor(user, boardRow(await env.DB.prepare(`SELECT * FROM board_jobs WHERE id = ?`).bind(job.id).first())) });
   }
 
@@ -2908,7 +3044,8 @@ async function svRoute(request, env, url, path, m, user) {
         };
       });
       if (v.error) return json(v, 502);
-      return json(can(user, "money") ? v : { ...v, order: svNoMoney(v.order) });
+      const clean = svCleanView(v);
+      return json(can(user, "money") ? clean : { ...clean, order: svNoMoney(clean.order) });
     }
     // Change the order's header (items can only be changed in shopVOX itself)
     if (!part && m === "PUT") {

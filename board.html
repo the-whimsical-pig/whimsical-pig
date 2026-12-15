@@ -19,220 +19,251 @@
   })();
 </script>
 <style>
-  /* Two looks from the website: soft pink with black (light) and the site's black with pink (dark) */
+  /* Calm and easy on the eyes: soft background, white cards, thin lines, the shop's pink as the accent */
   :root, [data-theme="light"] {
-    --page: #f9e4eb; --card: #fff; --col: rgba(255,255,255,0.5); --side: #fff;
-    --text: #1a0f13; --text2: #3a2a30; --muted-c: #5b4148; --line: #000; --soft: rgba(0,0,0,0.12);
-    --field: #c9b8be; --late: #b3202e; --late-bg: #fde2e1; --ok: #0d5c2c; --ok-bg: #dcf2e2;
-    --warn: #7a4600; --warn-bg: #fdeccc; --info: #1d4a8f; --info-bg: #e1eafb; --chip: #f1ecee;
-    --hover: #f9e4eb; --sel: #000; --sel-ink: var(--pink);
+    --page: #f6f1f3; --card: #fff; --col: #efe6ea; --side: #fff;
+    --text: #21161a; --text2: #4a3a40; --muted-c: #75626a; --line: rgba(60, 30, 42, 0.13); --soft: rgba(60, 30, 42, 0.08);
+    --field: rgba(60, 30, 42, 0.22); --late: #b3202e; --late-bg: #fde7e6; --ok: #11632f; --ok-bg: #e1f4e6;
+    --warn: #7a4a00; --warn-bg: #fdf0d6; --info: #1d4a8f; --info-bg: #e6eefb; --chip: #f3edef;
+    --hover: #f8eef2; --sel: #fbe3eb; --sel-ink: #7a2440; --accent: #c4577a; --shadow: 0 1px 2px rgba(40, 20, 28, 0.05), 0 4px 14px rgba(40, 20, 28, 0.04);
   }
   [data-theme="dark"] {
-    --page: #141112; --card: #221b1e; --col: #1b1618; --side: #1b1618;
-    --text: #f6eef0; --text2: #e3d6da; --muted-c: #bba7ae; --line: #6e555e; --soft: rgba(246,238,240,0.12);
-    --field: #5a4a50; --late: #ff8f94; --late-bg: #4a1c20; --ok: #8fe0a8; --ok-bg: #1d3a26;
-    --warn: #f5c776; --warn-bg: #3f2f12; --info: #9fbdf2; --info-bg: #1d2a44; --chip: #2e2428;
-    --hover: #2a2125; --sel: var(--pink); --sel-ink: #000;
+    --page: #141012; --card: #1f191c; --col: #19141616; --side: #181315;
+    --text: #f4ecef; --text2: #ddd0d5; --muted-c: #ab979f; --line: rgba(255, 235, 242, 0.11); --soft: rgba(255, 235, 242, 0.07);
+    --field: rgba(255, 235, 242, 0.2); --late: #ff9097; --late-bg: #41191d; --ok: #8fe0a8; --ok-bg: #18311f;
+    --warn: #f5c776; --warn-bg: #3a2b10; --info: #a5c2f4; --info-bg: #1a2640; --chip: #2a2226;
+    --hover: #261f22; --sel: #3a2530; --sel-ink: #f6c3d3; --accent: #eba6bd; --shadow: none;
     color-scheme: dark;
   }
+  [data-theme="dark"] { --col: #191416; }
   body { background: var(--page); color: var(--text); }
   [hidden] { display: none !important; }
   h1, h2, h3 { color: var(--text); }
   .muted { color: var(--muted-c); }
   .late-txt { color: var(--late); font-weight: 700; }
-  a.plain { color: inherit; text-decoration: underline; }
+  a.plain, .page a:not(.btn) { color: var(--accent); }
+  /* Long words and emails wrap inside their box */
+  .panel, .job, .date, td, .words, .what, .who, .mail-row, .sv-box, .web-item { overflow-wrap: anywhere; }
 
-  /* Top bar (black in both looks, like the website's header) */
-  .bar { position: sticky; top: 0; z-index: 20; background: var(--ink); color: var(--cream); border-bottom: 3px solid #000; }
-  .bar-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 0 20px; }
-  .bar .brand { display: flex; align-items: center; gap: 12px; }
-  .bar .brand img { width: 42px; height: 42px; }
-  .bar .brand b { font: 600 1.5rem/1 var(--serif); }
-  .bar .me { display: flex; align-items: center; gap: 14px; font-size: 0.95rem; color: var(--muted); }
-  .bar .me b { color: var(--cream); }
-  .bar button { background: none; border: 0; color: var(--pink); font: 700 0.76rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; padding: 12px 0; }
+  /* Buttons: calmer than the website's big ones */
+  .btn { padding: 10px 18px; border: 1px solid transparent; border-radius: 10px; box-shadow: none; letter-spacing: 0.02em; text-transform: none; font-size: 0.92rem; }
+  .btn:hover { transform: none; background: var(--brass-soft); }
+  .btn.white { background: var(--card); color: var(--text); border-color: var(--field); box-shadow: none; }
+  .btn.white:hover { background: var(--hover); }
+  .btn.small { padding: 7px 12px; font-size: 0.85rem; }
+  .linkbtn { border: 0; background: none; text-decoration: underline; font-weight: 700; cursor: pointer; color: var(--accent); padding: 6px 0; font-size: inherit; }
+
+  /* Top bar */
+  .bar { position: sticky; top: 0; z-index: 20; background: var(--ink); color: var(--cream); }
+  .bar-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 58px; padding: 0 20px; }
+  .bar .brand { display: flex; align-items: center; gap: 10px; color: var(--cream); }
+  .bar .brand img { width: 36px; height: 36px; }
+  .bar .brand b { font: 600 1.35rem/1 var(--serif); }
+  .bar .me { display: flex; align-items: center; gap: 16px; font-size: 0.92rem; }
+  .bar .me a { color: var(--cream); font-weight: 700; }
+  .bar button { background: none; border: 0; color: var(--pink); font: 700 0.85rem var(--sans); cursor: pointer; padding: 10px 0; }
 
   /* Side menu + page */
-  .shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: calc(100vh - 67px); }
-  .side { background: var(--side); border-right: 2px solid var(--line); padding: 22px 14px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 67px; height: calc(100vh - 67px); overflow-y: auto; }
-  .side a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 12px; color: var(--text); font-weight: 700; font-size: 1.02rem; }
+  .shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: calc(100vh - 58px); }
+  .side { background: var(--side); border-right: 1px solid var(--line); padding: 18px 12px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 58px; height: calc(100vh - 58px); overflow-y: auto; }
+  .side a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: var(--text2); font-weight: 700; font-size: 0.98rem; }
   .side a:hover { background: var(--hover); }
   .side a[aria-current="page"] { background: var(--sel); color: var(--sel-ink); }
-  .side a svg { flex: none; }
-  .side .count { margin-left: auto; min-width: 26px; text-align: center; font-size: 0.78rem; border-radius: 999px; padding: 2px 8px; background: var(--pink); color: #000; }
+  .side a svg { flex: none; opacity: 0.85; }
+  .side .count { margin-left: auto; min-width: 24px; text-align: center; font-size: 0.75rem; border-radius: 999px; padding: 1px 7px; background: var(--pink); color: #000; }
   .side .count:empty { display: none; }
   .side .spacer { flex: 1; min-height: 20px; }
-  .theme { display: grid; gap: 8px; padding: 12px 6px 4px; border-top: 1px solid var(--soft); }
-  .theme span { font: 700 0.7rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-c); }
-  .seg { display: flex; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
-  .seg button { flex: 1; min-height: 40px; border: 0; background: var(--card); color: var(--text); font: 700 0.8rem var(--sans); cursor: pointer; }
+  .theme { display: grid; gap: 8px; padding: 12px 4px 4px; border-top: 1px solid var(--soft); }
+  .theme span { font-size: 0.8rem; color: var(--muted-c); }
+  .seg { display: flex; border: 1px solid var(--field); border-radius: 10px; overflow: hidden; background: var(--card); }
+  .seg button { flex: 1; min-height: 36px; border: 0; background: none; color: var(--text2); font: 700 0.82rem var(--sans); cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--sel); color: var(--sel-ink); }
-  .page { padding: 28px 32px 80px; min-width: 0; }
-  .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
-  .page-head h1 { font-size: clamp(2rem, 3.6vw, 2.7rem); }
+  .page { padding: 26px 32px 80px; min-width: 0; max-width: 1400px; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+  .page-head h1 { font-size: clamp(1.9rem, 3vw, 2.3rem); line-height: 1.1; }
+  .page-head .sub { color: var(--muted-c); margin-top: 2px; }
 
-  .panel { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 22px 24px; }
-  .panel + .panel { margin-top: 18px; }
-  .panel h2 { font-size: 1.8rem; margin-bottom: 6px; }
-  .panel h3 { font-size: 1.5rem; margin-bottom: 6px; }
-
-  /* Buttons that aren't the big pink one */
-  .btn.white { background: var(--card); color: var(--text); border-color: var(--line); box-shadow: none; }
-  .btn.white:hover { background: var(--hover); }
-  .btn.small { padding: 10px 16px; font-size: 0.7rem; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); }
+  .panel + .panel, .panel + details.panel, details.panel + .panel { margin-top: 16px; }
+  .panel h2 { font-size: 1.45rem; margin-bottom: 4px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .panel h2 .n { font: 700 0.8rem var(--sans); background: var(--chip); color: var(--text2); border-radius: 999px; padding: 2px 9px; }
+  .panel h2 .n.hot { background: var(--pink); color: #000; }
+  .panel h2 .n:empty { display: none; }
+  .panel .intro { color: var(--muted-c); font-size: 0.95rem; margin-bottom: 6px; }
+  .panel h3 { font-size: 1.25rem; margin-bottom: 4px; }
+  details.panel > summary { cursor: pointer; font-weight: 700; list-style-position: inside; }
 
   /* To-do list */
-  .todo { list-style: none; display: grid; margin-top: 6px; }
-  .todo li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--soft); flex-wrap: wrap; }
+  .todo { list-style: none; display: grid; margin-top: 4px; }
+  .todo li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--soft); flex-wrap: wrap; }
   .todo li:first-child { border-top: 0; }
-  .when { flex: none; min-width: 92px; text-align: center; font: 700 0.72rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; border: 2px solid var(--line); }
-  .when.late { background: var(--late); color: #fff; border-color: var(--late); }
-  [data-theme="dark"] .when.late { color: #000; }
-  .when.now { background: var(--pink); color: #000; border-color: var(--pink); }
-  .todo .words { flex: 1 1 260px; font-size: 1.05rem; }
-  .all-clear { font-size: 1.05rem; }
+  .when { flex: none; min-width: 66px; text-align: center; font: 700 0.75rem var(--sans); padding: 3px 8px; border-radius: 999px; background: var(--chip); color: var(--text2); }
+  .when.late { background: var(--late-bg); color: var(--late); }
+  .when.now { background: var(--sel); color: var(--sel-ink); }
+  .todo .words { flex: 1 1 260px; }
+  .todo .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .all-clear { color: var(--muted-c); }
+  .more { margin-top: 6px; }
 
-  /* Website orders waiting */
-  .web summary { cursor: pointer; font-weight: 700; font-size: 1.02rem; padding: 4px 0; }
-  .web ul { list-style: none; margin-top: 8px; display: grid; }
-  .web li { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--soft); }
+  /* Website orders and orders to sort */
+  .web-item, .sort-item { border-top: 1px solid var(--soft); padding: 14px 0; display: grid; gap: 8px; }
+  .web-item:first-of-type, .sort-item:first-of-type { border-top: 0; }
+  .web-item .head, .sort-item .head { margin: 0; text-align: left; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+  .web-item .sum { color: var(--text2); font-size: 0.93rem; white-space: pre-wrap; max-height: 4.6em; overflow: hidden; }
+  .match { background: var(--ok-bg); color: var(--ok); border-radius: 10px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+  .match b { color: var(--text); }
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .sort-item .acts button { min-height: 34px; }
 
   /* Orders board */
-  .tools { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  .search { display: flex; align-items: center; gap: 8px; background: var(--card); border: 2px solid var(--line); border-radius: 999px; padding: 0 16px; height: 48px; min-width: 240px; }
+  .tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .search { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--field); border-radius: 10px; padding: 0 12px; height: 42px; min-width: 240px; }
   .search input { border: 0; outline: none; background: none; font-size: 1rem; flex: 1; color: var(--text); min-width: 0; }
-  .search svg { stroke: var(--text); }
-  .sv-status { font-size: 0.95rem; margin: 0 0 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; color: var(--text2); }
-  .sv-status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); flex: none; }
+  .search svg { stroke: var(--muted-c); }
+  .sv-status { font-size: 0.85rem; margin: -6px 0 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; color: var(--muted-c); }
+  .sv-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+  .sv-status.bad { color: var(--late); }
   .sv-status.bad .dot { background: var(--late); }
-  .linkbtn { border: 0; background: none; text-decoration: underline; font-weight: 700; cursor: pointer; color: var(--text); padding: 8px 0; font-size: inherit; }
+  .sv-status .linkbtn { font-size: 0.85rem; }
   .board-scroll { overflow-x: auto; padding-bottom: 6px; }
-  .board { display: grid; grid-template-columns: repeat(5, minmax(210px, 1fr)); gap: 14px; min-width: 1100px; align-items: start; }
-  .col { background: var(--col); border: 2px solid var(--line); border-radius: 18px; padding: 12px; display: grid; gap: 10px; }
-  .col h3 { font-size: 1.4rem; display: flex; justify-content: space-between; align-items: center; padding: 2px 6px; }
-  .col h3 span { font: 700 0.8rem var(--sans); background: var(--sel); color: var(--sel-ink); border-radius: 999px; padding: 2px 10px; }
-  .col .hint { font-size: 0.85rem; padding: 0 6px; }
-  .card-wrap { display: grid; }
-  .job { text-align: left; width: 100%; background: var(--card); border: 2px solid var(--line); border-radius: 14px 14px 0 0; padding: 14px; cursor: pointer; display: grid; gap: 6px; color: var(--text); font: inherit; }
+  .board { display: grid; grid-template-columns: repeat(5, minmax(200px, 1fr)); gap: 12px; min-width: 1050px; align-items: start; }
+  .col { background: var(--col); border-radius: 14px; padding: 10px; display: grid; gap: 8px; }
+  .col h3 { font: 700 0.95rem var(--sans); display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 0; }
+  .col h3 span { font-size: 0.78rem; background: var(--card); color: var(--text2); border-radius: 999px; padding: 1px 9px; }
+  .col .hint { font-size: 0.8rem; padding: 0 4px; color: var(--muted-c); }
+  .card-wrap { display: grid; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+  .job { text-align: left; width: 100%; background: none; border: 0; padding: 12px; cursor: pointer; display: grid; gap: 4px; color: var(--text); font: inherit; }
   .job:hover { background: var(--hover); }
-  .card-wrap.late .job, .card-wrap.late .next { border-color: var(--late); box-shadow: 0 0 0 1px var(--late); }
-  .job .top { display: flex; justify-content: space-between; gap: 8px; font: 700 0.74rem var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-c); min-height: 0; flex-wrap: wrap; }
-  .job .who { font: 600 1.3rem/1.15 var(--serif); }
-  .job .what { font-size: 0.95rem; color: var(--text2); line-height: 1.35; }
-  .flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-  .flag { font: 700 0.74rem var(--sans); border-radius: 8px; padding: 4px 8px; background: var(--chip); color: var(--text2); }
+  .card-wrap.late { border-color: var(--late); }
+  .job .top { min-height: 0; padding: 0; align-items: baseline; display: flex; justify-content: space-between; gap: 8px; font-size: 0.78rem; color: var(--muted-c); flex-wrap: wrap; }
+  .job .who { font-weight: 700; font-size: 1.02rem; line-height: 1.25; }
+  .job .what { font-size: 0.9rem; color: var(--text2); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .flags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .flag { font: 700 0.72rem var(--sans); border-radius: 6px; padding: 2px 7px; background: var(--chip); color: var(--text2); }
   .flag.red { background: var(--late-bg); color: var(--late); }
   .flag.yellow { background: var(--warn-bg); color: var(--warn); }
   .flag.green { background: var(--ok-bg); color: var(--ok); }
   .flag.blue { background: var(--info-bg); color: var(--info); }
-  .next { width: 100%; min-height: 44px; border: 2px solid var(--line); border-top: 0; border-radius: 0 0 14px 14px; background: var(--pink); color: #000; font: 700 0.74rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
-  .next:hover { background: var(--brass-soft); }
-  .empty-col { padding: 16px 8px; text-align: center; color: var(--muted-c); font-size: 0.92rem; }
+  .next { width: 100%; min-height: 36px; border: 0; border-top: 1px solid var(--soft); background: none; color: var(--accent); font: 700 0.82rem var(--sans); cursor: pointer; text-align: left; padding: 0 12px; }
+  .next:hover { background: var(--hover); }
+  .empty-col { padding: 12px 6px; text-align: center; color: var(--muted-c); font-size: 0.88rem; }
 
-  /* Tables (shopping list, team) */
-  table.list { width: 100%; border-collapse: collapse; font-size: 1rem; }
-  table.list th { text-align: left; font: 700 0.72rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-c); padding: 8px 8px 8px 0; }
-  table.list td { padding: 10px 8px 10px 0; border-top: 1px solid var(--soft); vertical-align: middle; }
+  /* Tables */
+  table.list { width: 100%; border-collapse: collapse; font-size: 0.97rem; }
+  table.list th { text-align: left; font: 700 0.78rem var(--sans); color: var(--muted-c); padding: 8px 10px 8px 0; }
+  table.list td { padding: 10px 10px 10px 0; border-top: 1px solid var(--soft); vertical-align: middle; }
   .table-scroll { overflow-x: auto; }
 
   /* Forms */
-  .field { display: grid; gap: 6px; }
-  .field > span, .group > .label { font: 700 0.74rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-c); }
+  .field { display: grid; gap: 5px; min-width: 0; }
+  .field > span, .group > .label { font: 700 0.82rem var(--sans); color: var(--muted-c); }
   .field input, .field textarea, .field select, .add-mat input, .inline select {
-    width: 100%; padding: 12px 14px; border: 2px solid var(--field); border-radius: 12px; font-size: 1rem; background: var(--card); color: var(--text); }
-  .field input:focus, .field textarea:focus, .field select:focus, .add-mat input:focus { outline: none; border-color: var(--pink); }
+    width: 100%; padding: 10px 12px; border: 1px solid var(--field); border-radius: 10px; font-size: 1rem; background: var(--card); color: var(--text); }
+  .field input:focus, .field textarea:focus, .field select:focus, .add-mat input:focus { outline: 2px solid var(--pink); outline-offset: 0; border-color: var(--pink); }
   .field textarea { min-height: 90px; resize: vertical; }
-  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .form-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
   .saved { font-weight: 700; color: var(--ok); min-height: 1.4em; }
   .err { color: var(--late); font-weight: 700; min-height: 1.4em; }
-  .lead-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; border-top: 1px solid var(--soft); padding: 12px 0; flex-wrap: wrap; }
-  .lead-row input { width: 80px; padding: 10px; border: 2px solid var(--line); border-radius: 10px; font-size: 1.05rem; text-align: center; background: var(--card); color: var(--text); }
-  .help ol { padding-left: 22px; display: grid; gap: 8px; font-size: 1.02rem; }
-  .role { font: 700 0.72rem var(--sans); letter-spacing: 0.1em; text-transform: uppercase; border-radius: 999px; padding: 3px 10px; background: var(--chip); }
+  .lead-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; border-top: 1px solid var(--soft); padding: 10px 0; flex-wrap: wrap; }
+  .lead-row input[type="number"] { width: 72px; padding: 8px; border: 1px solid var(--field); border-radius: 8px; font-size: 1rem; text-align: center; background: var(--card); color: var(--text); }
+  .help ol { padding-left: 22px; display: grid; gap: 8px; }
+  .role { font: 700 0.75rem var(--sans); border-radius: 999px; padding: 2px 9px; background: var(--chip); }
   .role.owner { background: var(--pink); color: #000; }
 
   /* Order window */
-  dialog { margin: auto; border: 3px solid var(--line); border-radius: 20px; padding: 0; width: min(760px, 96vw); max-height: 92vh; background: var(--card); color: var(--text); }
-  dialog::backdrop { background: rgba(11, 9, 10, 0.65); }
-  .dlg-head { position: sticky; top: 0; z-index: 2; background: var(--page); border-bottom: 2px solid var(--line); padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  .dlg-head h2 { font-size: 1.8rem; }
-  .x { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); color: var(--text); font-size: 1.4rem; line-height: 1; cursor: pointer; flex: none; }
-  .dlg-body { padding: 20px 24px 28px; display: grid; gap: 22px; }
-  .group { display: grid; gap: 8px; }
-  .choices { display: flex; flex-wrap: wrap; gap: 8px; }
-  .choices button { min-height: 44px; padding: 8px 16px; border: 2px solid var(--line); border-radius: 999px; background: var(--card); font: 700 0.9rem var(--sans); cursor: pointer; color: var(--text); }
-  .choices button[aria-pressed="true"] { background: var(--sel); color: var(--sel-ink); border-color: var(--sel); }
-  .dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-  .date { border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-  .date small { display: block; font: 700 0.7rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-c); }
-  .date.done { background: var(--ok-bg); border-color: var(--ok); }
-  .date.late { background: var(--late-bg); border-color: var(--late); }
-  .mats { list-style: none; display: grid; gap: 4px; }
-  .mats li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--soft); }
+  dialog { margin: auto; border: 0; border-radius: 16px; padding: 0; width: min(760px, 96vw); max-height: 92vh; background: var(--card); color: var(--text); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); }
+  dialog::backdrop { background: rgba(11, 9, 10, 0.55); }
+  .dlg-head { position: sticky; top: 0; z-index: 2; background: var(--card); border-bottom: 1px solid var(--line); padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .dlg-head h2 { font-size: 1.6rem; line-height: 1.15; }
+  .dlg-head .sub { font-size: 0.9rem; color: var(--muted-c); }
+  .x { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--field); background: var(--card); color: var(--text); font-size: 1.3rem; line-height: 1; cursor: pointer; flex: none; }
+  .dlg-body { padding: 18px 20px 24px; display: grid; gap: 20px; }
+  .group { display: grid; gap: 8px; min-width: 0; }
+  .choices { display: flex; flex-wrap: wrap; gap: 6px; }
+  .choices button { min-height: 38px; padding: 6px 13px; border: 1px solid var(--field); border-radius: 999px; background: var(--card); font: 700 0.88rem var(--sans); cursor: pointer; color: var(--text2); }
+  .choices button[aria-pressed="true"] { background: var(--sel); color: var(--sel-ink); border-color: var(--accent); }
+  .dates { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+  .date { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+  .date small { display: block; font-size: 0.75rem; color: var(--muted-c); }
+  .date.done { background: var(--ok-bg); border-color: transparent; }
+  .date.late { background: var(--late-bg); border-color: transparent; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 16px; margin: 0; }
+  .facts div { padding: 6px 0; border-bottom: 1px solid var(--soft); min-width: 0; overflow-wrap: anywhere; }
+  .facts dt { font-size: 0.75rem; color: var(--muted-c); }
+  .facts dd { margin: 0; font-weight: 700; white-space: pre-wrap; }
+  .mats { list-style: none; display: grid; gap: 2px; }
+  .mats li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--soft); }
+  .mats li:first-child { border-top: 0; }
   .mats li .name { flex: 1 1 180px; }
-  .mats .choices button { min-height: 38px; padding: 6px 12px; font-size: 0.82rem; }
-  .rm { border: 0; background: none; color: var(--late); font-weight: 700; cursor: pointer; padding: 8px; }
+  .mats .choices button { min-height: 32px; padding: 4px 10px; font-size: 0.8rem; }
+  .rm { border: 0; background: none; color: var(--late); font-weight: 700; cursor: pointer; padding: 6px; }
   .add-mat { display: flex; gap: 8px; }
-  .history { list-style: none; display: grid; gap: 6px; font-size: 0.93rem; color: var(--text2); }
+  .history { list-style: none; display: grid; gap: 6px; font-size: 0.9rem; color: var(--text2); }
   .history b { color: var(--text); }
-  .dlg-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--soft); padding-top: 18px; }
-  .link-del { border: 0; background: none; color: var(--late); font-weight: 700; cursor: pointer; text-decoration: underline; padding: 10px 0; }
+  .dlg-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--soft); padding-top: 16px; }
+  .link-del { border: 0; background: none; color: var(--late); font-weight: 700; cursor: pointer; text-decoration: underline; padding: 8px 0; }
+  .fold { border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; }
+  .fold > summary { cursor: pointer; font-weight: 700; padding: 12px 0; }
+  .fold[open] > summary { border-bottom: 1px solid var(--soft); margin-bottom: 12px; }
+  .fold > .in { display: grid; gap: 14px; padding-bottom: 14px; }
+  .quick { display: flex; gap: 8px 18px; flex-wrap: wrap; font-size: 0.95rem; color: var(--text2); background: var(--chip); border-radius: 10px; padding: 10px 12px; }
+  .quick b { color: var(--text); }
+  .from-web { display: grid; gap: 4px; }
 
   /* shopVOX parts of an order */
-  .sv-box { border: 2px solid var(--line); border-radius: 16px; padding: 16px 18px; display: grid; gap: 14px; }
-  .sv-box h3 { font-size: 1.45rem; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .money { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.98rem; }
-  .money b { font-size: 1.1rem; }
-  .items td input { width: 100%; padding: 9px 10px; border: 2px solid var(--field); border-radius: 10px; background: var(--card); color: var(--text); font-size: 0.98rem; }
+  .sv-box { display: grid; gap: 14px; }
+  .money { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.95rem; align-items: center; }
+  .money b { font-size: 1.05rem; }
+  .items td input { width: 100%; padding: 8px 10px; border: 1px solid var(--field); border-radius: 8px; background: var(--card); color: var(--text); font-size: 0.97rem; }
   .items td.num, .items th.num { text-align: right; white-space: nowrap; }
   .items input.qty { width: 70px; } .items input.price { width: 100px; }
-  .notes-list { list-style: none; display: grid; gap: 10px; max-height: 260px; overflow-y: auto; }
-  .notes-list li { background: var(--chip); border-radius: 12px; padding: 10px 12px; white-space: pre-wrap; font-size: 0.95rem; }
+  .items .desc { color: var(--muted-c); white-space: pre-wrap; font-size: 0.9rem; }
+  .notes-list { list-style: none; display: grid; gap: 8px; max-height: 280px; overflow-y: auto; }
+  .notes-list li { background: var(--chip); border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; font-size: 0.94rem; overflow-wrap: anywhere; }
   .notes-list small { display: block; color: var(--muted-c); margin-top: 4px; }
   .files-list { list-style: none; display: grid; gap: 6px; }
-  .files-list a { color: var(--text); font-weight: 700; text-decoration: underline; word-break: break-all; }
+  .files-list a { font-weight: 700; text-decoration: underline; word-break: break-all; }
+  .sv-job { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .row textarea { flex: 1 1 260px; min-height: 60px; padding: 10px 12px; border: 2px solid var(--field); border-radius: 12px; background: var(--card); color: var(--text); font-size: 0.98rem; }
-  .tag { font: 700 0.72rem var(--sans); letter-spacing: 0.08em; text-transform: uppercase; border-radius: 999px; padding: 3px 10px; background: var(--chip); white-space: nowrap; }
+  .row textarea { flex: 1 1 260px; min-height: 60px; padding: 10px 12px; border: 1px solid var(--field); border-radius: 10px; background: var(--card); color: var(--text); font-size: 0.97rem; }
+  .tag { font: 700 0.72rem var(--sans); border-radius: 999px; padding: 2px 9px; background: var(--chip); white-space: nowrap; }
   .tag.open { background: var(--warn-bg); color: var(--warn); } .tag.paid { background: var(--ok-bg); color: var(--ok); }
   .sv-toggle { display: flex; gap: 10px; align-items: center; font-weight: 700; }
-  .sv-toggle input { width: 22px; height: 22px; accent-color: var(--pink-deep); }
+  .sv-toggle input { width: 20px; height: 20px; accent-color: var(--pink-deep); flex: none; }
   input:disabled { opacity: 0.65; }
 
   /* Board / Calendar / List switch */
-  .views { display: flex; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; height: 48px; }
-  .views button { border: 0; background: var(--card); color: var(--text); font: 700 0.85rem var(--sans); padding: 0 18px; cursor: pointer; }
+  .views { display: flex; border: 1px solid var(--field); border-radius: 10px; overflow: hidden; height: 42px; background: var(--card); }
+  .views button { border: 0; background: none; color: var(--text2); font: 700 0.88rem var(--sans); padding: 0 16px; cursor: pointer; }
   .views button[aria-pressed="true"] { background: var(--sel); color: var(--sel-ink); }
-  .board { grid-template-columns: repeat(6, minmax(200px, 1fr)); min-width: 1280px; }
   /* Calendar */
-  .cal-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
-  .cal-head h2 { font-size: 1.9rem; min-width: 240px; }
+  .cal-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .cal-head h2 { font-size: 1.6rem; min-width: 220px; }
   .cal-head .sv-toggle { margin-left: auto; font-weight: 400; }
-  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 2px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--card); }
-  .cal .dow { font: 700 0.72rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-c); padding: 8px; border-bottom: 2px solid var(--line); }
-  .cal .day { min-height: 118px; padding: 6px; border-right: 1px solid var(--soft); border-bottom: 1px solid var(--soft); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); }
+  .cal .dow { font: 700 0.78rem var(--sans); color: var(--muted-c); padding: 8px; border-bottom: 1px solid var(--line); }
+  .cal .day { min-height: 110px; padding: 6px; border-right: 1px solid var(--soft); border-bottom: 1px solid var(--soft); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   .cal .day:nth-child(7n) { border-right: 0; }
   .cal .day.other { opacity: 0.45; }
-  .cal .day.weekend { background: var(--col); }
-  .cal .day .n { font-weight: 700; font-size: 0.9rem; }
-  .cal .day.is-today .n { background: var(--sel); color: var(--sel-ink); border-radius: 999px; width: 28px; height: 28px; display: grid; place-items: center; }
-  .chip { display: block; width: 100%; text-align: left; border: 0; border-radius: 8px; padding: 4px 7px; font: 700 0.78rem/1.25 var(--sans); cursor: pointer; background: var(--pink); color: #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .chip.late { background: var(--late); color: #fff; }
+  .cal .day.weekend { background: var(--page); }
+  .cal .day .n { font-weight: 700; font-size: 0.85rem; color: var(--muted-c); }
+  .cal .day.is-today .n { background: var(--pink); color: #000; border-radius: 999px; width: 26px; height: 26px; display: grid; place-items: center; }
+  .chip { display: block; width: 100%; text-align: left; border: 0; border-radius: 6px; padding: 3px 6px; font: 700 0.76rem/1.25 var(--sans); cursor: pointer; background: var(--sel); color: var(--sel-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip.late { background: var(--late-bg); color: var(--late); }
   .chip.step { background: var(--chip); color: var(--text2); font-weight: 400; }
   .chip.step.late { background: var(--late-bg); color: var(--late); }
   .chip.remind { background: var(--info-bg); color: var(--info); }
-  .chip.quote { background: var(--warn-bg); color: var(--warn); }
   /* List view */
-  table.list th button { border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; padding: 0; }
+  table.list th button { border: 0; background: none; font: inherit; color: inherit; cursor: pointer; padding: 0; }
   table.list tr.clickable { cursor: pointer; } table.list tr.clickable:hover td { background: var(--hover); }
-  .week { display: grid; gap: 4px; }
-  .week h3 { font-size: 1.25rem; margin-top: 8px; }
-  .week button.row-btn { display: flex; gap: 12px; justify-content: space-between; align-items: center; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--soft); background: none; color: var(--text); padding: 10px 4px; font: inherit; cursor: pointer; flex-wrap: wrap; }
+  .week { display: grid; gap: 2px; }
+  .week h3 { font: 700 0.85rem var(--sans); color: var(--muted-c); margin-top: 10px; }
+  .week button.row-btn { display: flex; gap: 12px; justify-content: space-between; align-items: center; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--soft); background: none; color: var(--text); padding: 9px 4px; font: inherit; cursor: pointer; flex-wrap: wrap; }
   .week button.row-btn:hover { background: var(--hover); }
   @media (max-width: 900px) {
-    .cal .day { min-height: 70px; padding: 3px; } .chip { font-size: 0.68rem; padding: 2px 4px; }
-    .cal .dow { padding: 6px 2px; font-size: 0.6rem; letter-spacing: 0.04em; }
+    .cal .day { min-height: 70px; padding: 3px; } .chip { font-size: 0.66rem; padding: 2px 4px; }
+    .cal .dow { padding: 6px 2px; font-size: 0.62rem; }
   }
 
   /* Team */
@@ -240,7 +271,7 @@
   .person:first-child { border-top: 0; }
   .person .top { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
   .can-list { display: flex; flex-wrap: wrap; gap: 6px; }
-  .switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; background: var(--chip); border-radius: 12px; padding: 12px; }
+  .switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; background: var(--chip); border-radius: 10px; padding: 12px; }
   .switches label { display: flex; gap: 10px; align-items: flex-start; font-size: 0.95rem; }
   .switches input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--pink-deep); flex: none; }
   .yes { color: var(--ok); font-weight: 700; } .no { color: var(--muted-c); }
@@ -248,33 +279,37 @@
   .mail-list { list-style: none; display: grid; }
   .mail-list li { border-top: 1px solid var(--soft); }
   .mail-list li:first-child { border-top: 0; }
-  .mail-row { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; align-items: start; width: 100%; text-align: left; background: none; border: 0; color: var(--text); padding: 12px 4px; cursor: pointer; font: inherit; }
+  .mail-row { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; align-items: start; width: 100%; text-align: left; background: none; border: 0; color: var(--text); padding: 11px 4px; cursor: pointer; font: inherit; }
   .mail-row:hover { background: var(--hover); }
-  .mail-row .dot2 { width: 10px; height: 10px; border-radius: 50%; margin-top: 7px; }
+  .mail-row .dot2 { width: 8px; height: 8px; border-radius: 50%; margin-top: 8px; }
   .mail-row.unread .dot2 { background: var(--pink-deep); }
   .mail-row.unread .subj { font-weight: 700; }
-  .mail-row .who { font-weight: 700; } .mail-row .prev { color: var(--muted-c); font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mail-row .when2 { font-size: 0.85rem; color: var(--muted-c); white-space: nowrap; }
-  .mail-extra { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 0 4px 12px 28px; }
-  .mail-body { white-space: pre-wrap; word-break: break-word; background: var(--chip); border-radius: 12px; padding: 14px; max-height: 45vh; overflow-y: auto; font-size: 0.98rem; }
+  .mail-row .who { font-weight: 700; } .mail-row .prev { color: var(--muted-c); font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+  .mail-row .when2 { font-size: 0.82rem; color: var(--muted-c); white-space: nowrap; }
+  .mail-extra { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 0 4px 12px 26px; }
+  .mail-body { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--chip); border-radius: 10px; padding: 14px; max-height: 45vh; overflow-y: auto; font-size: 0.97rem; }
   .flag.out { background: var(--info-bg); color: var(--info); }
 
   /* Log in */
-  .gate { max-width: 440px; margin: 50px auto; padding: 0 16px; }
+  .gate { max-width: 420px; margin: 50px auto; padding: 0 16px; }
   .gate .panel { display: grid; gap: 14px; }
-  .gate h1 { font-size: 2.2rem; text-align: center; }
+  .gate h1 { font-size: 2rem; text-align: center; }
   .gate p { text-align: center; }
 
   @media (max-width: 900px) {
     .shell { grid-template-columns: 1fr; }
-    .side { position: sticky; top: 67px; z-index: 10; height: auto; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 2px solid var(--line); padding: 8px; gap: 6px; }
-    .side a { white-space: nowrap; min-height: 44px; }
+    .side { position: sticky; top: 58px; z-index: 10; height: auto; flex-direction: row; align-items: center; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 6px 8px; gap: 4px; }
+    .side a { white-space: nowrap; min-height: 0; height: 40px; padding: 0 10px; flex: none; }
+    .bar .me a { display: none; }
+    .bar button { white-space: nowrap; }
     .side .spacer, .side .theme { display: none; }
-    .page { padding: 20px 16px 60px; }
+    .page { padding: 18px 14px 60px; }
     .board { grid-template-columns: 1fr; min-width: 0; }
     .form-grid { grid-template-columns: 1fr; }
     .search { flex: 1; min-width: 0; }
-    .bar .me span { display: none; }
+    .bar .brand b { font-size: 1.15rem; }
+    .page-head .btn { width: 100%; }
+    .dlg-body { padding: 14px 14px 20px; }
   }
 </style>
 </head>
@@ -283,7 +318,7 @@
 <header class="bar">
   <div class="bar-in">
     <a class="brand" href="#today"><img src="images/logo-mark.webp" alt=""><b>Whimsical Pig Orders</b></a>
-    <div class="me" id="me" hidden><span>Hi, <b id="me-name"></b></span><button type="button" id="logout">Log out</button></div>
+    <div class="me" id="me" hidden><a href="#account" id="me-name" title="My account"></a><button type="button" id="logout">Log out</button></div>
   </div>
 </header>
 
@@ -319,7 +354,6 @@
     <a href="#invoices" class="sv-only" id="nav-invoices" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Invoices</a>
     <a href="#team" id="nav-team" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16.5 14.6c2.4.2 4.3 1.9 5 4.4"/></svg>Team</a>
     <a href="#settings"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings &amp; Help</a>
-    <a href="#account"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/></svg>My Account</a>
     <div class="spacer"></div>
     <div class="theme" role="group" aria-label="Look">
       <span>Look</span>
@@ -335,12 +369,22 @@
     <!-- TODAY -->
     <section id="view-today" hidden>
       <div class="page-head">
-        <div><h1 id="hello">Hello!</h1><p class="muted" id="hello-sub"></p></div>
+        <div><h1>Today</h1><p class="sub" id="hello-sub"></p></div>
         <button class="btn" type="button" data-new>+ New Order</button>
       </div>
       <p class="sv-status" id="sv-status" hidden></p>
+      <div class="panel" id="web" hidden>
+        <h2>New from the website <span class="n hot" id="web-n"></span></h2>
+        <p class="intro">Orders customers sent on the website. If it's for an order you already have, add it to that order. Otherwise make it a new sales order.</p>
+        <div id="web-list"></div>
+      </div>
+      <div class="panel" id="sort" hidden>
+        <h2>Where are these orders? <span class="n hot" id="sort-n"></span></h2>
+        <p class="intro">These came in from shopVOX, and shopVOX doesn't say if the proof went out. Tap where each one is. It only needs doing once per order, and they stay off the to-do list until you do.</p>
+        <div id="sort-list"></div>
+      </div>
       <div class="panel">
-        <h2>To do today</h2>
+        <h2>To do <span class="n" id="todo-n"></span></h2>
         <ul class="todo" id="todo"></ul>
       </div>
       <div class="panel" id="today-mail" hidden>
@@ -351,10 +395,6 @@
         <h2>Due in the next 2 weeks</h2>
         <div class="week" id="week"></div>
       </div>
-      <details class="web panel" id="web" hidden>
-        <summary id="web-sum"></summary>
-        <ul id="web-list"></ul>
-      </details>
     </section>
 
     <!-- ORDERS -->
@@ -379,10 +419,10 @@
           <h2 id="cal-title"></h2>
           <button class="btn white small" type="button" id="cal-next" aria-label="Next month">→</button>
           <button class="btn white small" type="button" id="cal-today">This Month</button>
-          <label class="sv-toggle"><input type="checkbox" id="cal-steps" checked> Show steps (proofs, ordering, engraving)</label>
+          <label class="sv-toggle"><input type="checkbox" id="cal-steps" checked> Show steps</label>
         </div>
         <div class="cal" id="cal"></div>
-        <p class="muted" style="margin-top:8px;font-size:0.9rem"><span class="chip" style="display:inline-block;width:auto">Pink</span> = due · <span class="chip quote" style="display:inline-block;width:auto">Yellow</span> = quote follow-up · <span class="chip remind" style="display:inline-block;width:auto">Blue</span> = reminder · <span class="chip step" style="display:inline-block;width:auto">Grey</span> = a step · <span class="chip late" style="display:inline-block;width:auto">Red</span> = late</p>
+        <p class="muted" style="margin-top:8px;font-size:0.9rem"><span class="chip" style="display:inline-block;width:auto">Pink</span> = due · <span class="chip remind" style="display:inline-block;width:auto">Blue</span> = reminder · <span class="chip step" style="display:inline-block;width:auto">Grey</span> = a step · <span class="chip late" style="display:inline-block;width:auto">Red</span> = late</p>
       </div>
       <div id="ov-list" class="panel" hidden><div class="table-scroll"><table class="list" id="olist"></table></div></div>
     </section>
@@ -439,21 +479,22 @@
 
     <!-- SETTINGS & HELP -->
     <section id="view-settings" class="help" hidden>
-      <div class="page-head"><h1>Settings &amp; Help</h1></div>
+      <div class="page-head"><h1>Settings &amp; Help</h1><a class="btn white small" href="#account">My Account (password, light or dark)</a></div>
       <div class="panel">
         <h2>How it works</h2>
         <ol>
           <li><b>Today</b> is your list for the day. Press the pink button on a line when it's done (like <b>Ordered</b> or <b>Proof Sent</b>) and it goes away.</li>
           <li><b>Orders</b> shows every order three ways: <b>Board</b> (a column for each step), <b>Calendar</b> (what's due each day, and when each step should happen) and <b>List</b> (press a heading to sort).</li>
-          <li><b>Quotes are sales orders.</b> Make the order with its items and pick <b>Quote Sent</b>. The to-do list reminds you to follow up; when they say yes, press <b>They Said Yes</b>.</li>
+          <li><b>Website orders</b> show at the top of Today. If it's for an order you already have, press <b>Add to</b> that order (the app finds orders with the same email, phone, name or unit). Otherwise press <b>Make Sales Order</b>: it's made in shopVOX with everything they sent, photos included.</li>
+          <li><b>Orders from shopVOX</b> come in by themselves. The first time, tap where each one is (Proof Sent, Making It…) under <b>Where are these orders?</b></li>
           <li>When an order is <b>Ready for Pickup</b>, the to-do list reminds you to call, shows what they still owe, and reminds you again if they haven't picked up.</li>
           <li>Need to remember something? Open the order and fill in <b>Remind me</b>. It shows on the to-do list that day.</li>
-          <li>Press the pink <b>Next</b> button under an order to move it along. When the customer picks it up, press <b>Picked Up</b>.</li>
+          <li>Press <b>Move to …</b> at the bottom of an order on the board to move it along. When the customer picks it up, press <b>Picked up</b>.</li>
           <li>Press an order to see or change anything. Changes save by themselves, and each order shows who changed what.</li>
-          <li><b>+ New Order</b> adds an order by hand. Orders from shopVOX come in by themselves.</li>
+          <li><b>+ New Order</b> (top right) makes a new sales order in shopVOX with its items, and puts it on the board.</li>
           <li><b>Shopping List</b> shows every material still to buy, with the date to order it by.</li>
           <li>A <span class="late-txt">red outline</span> means something on that order is late.</li>
-          <li>Pick <b>Light</b>, <b>Dark</b> or <b>Auto</b> (follows your phone or computer) at the bottom of the menu.</li>
+          <li>Pick <b>Light</b>, <b>Dark</b> or <b>Auto</b> at the bottom of the menu, or under your name at the top.</li>
         </ol>
       </div>
       <div class="panel">
@@ -465,8 +506,8 @@
           <label class="lead-row"><span>Send out for engraving</span><span><input type="number" min="0" max="60" name="engraveOut"> days before</span></label>
           <label class="lead-row"><span>Engraving back in the shop</span><span><input type="number" min="0" max="60" name="engraveBack"> days before</span></label>
           <label class="lead-row"><span>Order finished</span><span><input type="number" min="0" max="60" name="finish"> days before</span></label>
-          <label class="lead-row"><span>Follow up on a quote</span><span><input type="number" min="0" max="60" name="quoteFollow"> days after it's sent</span></label>
           <label class="lead-row"><span>Call again if not picked up</span><span><input type="number" min="0" max="60" name="callAgain"> days after calling</span></label>
+          <label class="lead-row" id="leads-row"><span>Also send website orders to shopVOX as sales leads<br><span class="muted" style="font-size:0.88rem">Website orders always show on Today. Once you make sales orders from Today, turn this off so shopVOX doesn't fill up with leads.</span></span><input type="checkbox" name="webLeads" style="width:22px;height:22px;accent-color:var(--pink-deep)"></label>
           <div class="form-foot"><span class="saved" id="lead-saved" aria-live="polite"></span><button class="btn" type="submit" id="lead-save">Save</button></div>
         </form>
       </div>
@@ -511,35 +552,37 @@
 
 <dialog id="dlg" aria-labelledby="dlg-title">
   <div class="dlg-head">
-    <h2 id="dlg-title">Order</h2>
+    <div style="min-width:0"><h2 id="dlg-title">Order</h2><p class="sub" id="dlg-sub"></p></div>
     <button class="x" type="button" id="dlg-close" aria-label="Close">×</button>
   </div>
   <div class="dlg-body">
-    <div class="form-grid">
-      <label class="field"><span>Customer</span><input id="f-customer" autocomplete="off" list="customers"><datalist id="customers"></datalist></label>
-      <label class="field"><span>Due date</span><input id="f-due" type="date"></label>
-    </div>
-    <label class="field"><span>What are we making?</span><input id="f-what" autocomplete="off" placeholder="e.g. Shadow box with flag and 8 medals"></label>
-    <div class="form-grid">
-      <label class="field"><span>shopVOX SO #</span><input id="f-so" autocomplete="off" inputmode="numeric"></label>
-      <label class="field"><span>Phone</span><input id="f-phone" type="tel" autocomplete="off"></label>
-    </div>
-    <label class="field"><span>Email</span><input id="f-email" type="email" autocomplete="off"></label>
+    <div class="quick" id="quick" hidden></div>
+    <details class="fold" id="details-fold">
+      <summary>Customer and order details</summary>
+      <div class="in">
+        <div class="form-grid">
+          <label class="field"><span>Customer</span><input id="f-customer" autocomplete="off" list="customers"><datalist id="customers"></datalist></label>
+          <label class="field"><span>Due date</span><input id="f-due" type="date"></label>
+        </div>
+        <label class="field"><span>What are we making?</span><input id="f-what" autocomplete="off" placeholder="e.g. Shadow box with flag and 8 medals"></label>
+        <div class="form-grid">
+          <label class="field"><span>Phone</span><input id="f-phone" type="tel" autocomplete="off"></label>
+          <label class="field"><span>Email</span><input id="f-email" type="email" autocomplete="off"></label>
+        </div>
+        <label class="field"><span>shopVOX SO #</span><input id="f-so" autocomplete="off" inputmode="numeric"></label>
+        <p class="muted" id="sv-owns" style="font-size:0.88rem" hidden>The customer, SO # and what it is come from shopVOX. A new due date or description is saved in shopVOX too.</p>
+      </div>
+    </details>
     <div class="group" id="new-sv" hidden>
       <label class="sv-toggle"><input type="checkbox" id="make-sv" checked> Make this sales order in shopVOX too</label>
       <div id="new-sv-parts" class="group">
         <span class="label">Items and prices</span>
         <div class="table-scroll"><table class="list items"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price each</th><th class="num">Total</th><th></th></tr></thead><tbody id="new-items"></tbody></table></div>
         <div class="row"><button class="btn white small" type="button" id="add-item">+ Add an item</button><span class="muted" id="items-total"></span></div>
-        <p class="muted" style="font-size:0.9rem">Tax is added by shopVOX. Items can only be added while making the order; to change them later, use shopVOX.</p>
+        <p class="muted" style="font-size:0.88rem">Tax is added by shopVOX. Items can only be added while making the order; to change them later, use shopVOX.</p>
       </div>
     </div>
-    <div class="sv-box" id="sv-box" hidden>
-      <h3><span>From shopVOX</span><button class="linkbtn" type="button" id="sv-refresh">Refresh</button></h3>
-      <div id="sv-body"><p class="muted">Loading…</p></div>
-    </div>
-    <div class="group"><span class="label">Where is it?</span><div class="choices" id="c-stage"></div>
-      <p class="muted" style="font-size:0.9rem">Giving a price and waiting on their yes? Pick <b>Quote Sent</b>. It's made as a sales order in shopVOX, and the to-do list reminds you to follow up.</p></div>
+    <div class="group"><span class="label">Where is it?</span><div class="choices" id="c-stage"></div></div>
     <div class="group"><span class="label">Proof</span><div class="choices" id="c-proof"></div></div>
     <div class="group"><span class="label">Engraving (sent out)</span><div class="choices" id="c-engraving"></div></div>
     <div class="group">
@@ -551,21 +594,26 @@
         <button class="btn white small" type="submit">Add</button>
       </form>
     </div>
-    <div class="group"><span class="label">Key dates</span><div class="dates" id="dates"></div></div>
+    <div class="group" id="dates-box"><span class="label">Key dates</span><div class="dates" id="dates"></div></div>
     <label class="field"><span>Notes</span><textarea id="f-notes" placeholder="Anything the team should know"></textarea></label>
-    <div class="group" id="mail-box" hidden>
-      <span class="label">Emails with this customer</span>
-      <div id="mail-in-order"></div>
-    </div>
-    <div class="group">
+    <div class="group from-web" id="from-web" hidden></div>
+    <div class="group" id="remind-box">
       <span class="label">Remind me</span>
       <div class="form-grid">
         <label class="field"><span>On</span><input id="f-remind_on" type="date"></label>
         <label class="field"><span>To</span><input id="f-remind_text" autocomplete="off" placeholder="e.g. Ask if they want a second plate"></label>
       </div>
-      <p class="muted" id="called-line" style="font-size:0.9rem"></p>
+      <p class="muted" id="called-line" style="font-size:0.88rem"></p>
     </div>
-    <div class="group" id="hist-box" hidden><span class="label">History</span><ul class="history" id="history"></ul></div>
+    <div class="group" id="mail-box" hidden>
+      <span class="label">Emails with this customer</span>
+      <div id="mail-in-order"></div>
+    </div>
+    <details class="fold sv-box" id="sv-box" hidden>
+      <summary><span>Everything in shopVOX: items, payments, notes, files and proofs</span></summary>
+      <div class="in"><div class="row"><button class="linkbtn" type="button" id="sv-refresh">Check shopVOX again</button></div><div id="sv-body" style="display:grid;gap:14px"><p class="muted">Loading…</p></div></div>
+    </details>
+    <details class="fold" id="hist-box" hidden><summary>History</summary><div class="in"><ul class="history" id="history"></ul></div></details>
     <div class="dlg-foot">
       <button class="link-del" type="button" id="del">Remove from board</button>
       <span class="saved" id="saved" aria-live="polite"></span>
@@ -585,9 +633,11 @@
 <script>
   // How far ahead of the due date each step should happen, in work days (Mon–Fri).
   // Set on Settings & Help (saved on the website); these are only the starting numbers.
-  let LEAD = { proof: 5, materials: 7, engraveOut: 7, engraveBack: 2, finish: 1, quoteFollow: 2, callAgain: 5 };
-  const STAGES = [["quote", "Quote Sent"], ["new", "New"], ["proof", "Proof Sent"], ["approved", "Approved"], ["production", "Making It"], ["ready", "Ready for Pickup"]];
-  const STAGE_HINT = { quote: "Waiting on their yes", new: "They said yes", proof: "Waiting on the customer", approved: "Get materials ready", production: "Being made now", ready: "Call the customer" };
+  let LEAD = { proof: 5, materials: 7, engraveOut: 7, engraveBack: 2, finish: 1, callAgain: 5 };
+  const STAGES = [["new", "New"], ["proof", "Proof Sent"], ["approved", "Approved"], ["production", "Making It"], ["ready", "Ready for Pickup"]];
+  const STAGE_HINT = { new: "Needs a proof or to get started", proof: "Waiting on the customer's OK", approved: "Get materials ready", production: "Being made now", ready: "Call the customer" };
+  const stageName = k => (STAGES.find(([x]) => x === k) || [, k === "done" ? "Picked up" : ""])[1];
+  const unsorted = j => j.sorted === 0 && j.stage !== "done";
   const PROOF = [["", "Not sent yet"], ["sent", "Sent"], ["approved", "Approved"], ["not needed", "No proof needed"]];
   const ENGRAVING = [["", "No engraving"], ["to send", "Needs to go out"], ["at engraver", "At the engraver"], ["back", "Back in shop"]];
   const MAT = [["need", "Need to order"], ["ordered", "Ordered"], ["in", "In the shop"]];
@@ -596,7 +646,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const may = p => !!me && (me.role === "owner" || (me.perms || []).includes(p));
-  let me = null, jobs = [], web = [], today = "", current = null, shopvox = null, syncing = false;
+  let me = null, jobs = [], web = [], today = "", current = null, shopvox = null, syncing = false, webLeads = false;
 
   // ---------- light / dark ----------
   function applyTheme() {
@@ -647,7 +697,8 @@
   }
   async function load(sync = true) {
     const d = await api("/api/orders/board");
-    me = d.me; jobs = d.jobs; web = d.web; today = d.today; shopvox = d.shopvox; LEAD = { ...LEAD, ...(d.settings || {}) };
+    me = d.me; jobs = d.jobs.map(j => j.stage === "quote" ? { ...j, stage: "new" } : j); web = d.web; today = d.today; shopvox = d.shopvox;
+    LEAD = { ...LEAD, ...(d.settings || {}) }; delete LEAD.quoteFollow; webLeads = !!LEAD.webLeads; delete LEAD.webLeads;
     const first = $("app").hidden;
     $("gate").hidden = true; $("app").hidden = false; $("me").hidden = false;
     $("me-name").textContent = me.name;
@@ -707,36 +758,39 @@
     box.innerHTML = busy ? `<span class="dot"></span>Checking shopVOX for new orders…`
       : bad ? `<span class="dot"></span>Couldn't reach shopVOX (${esc(shopvox.error)}). Everything here still works; orders just won't update from shopVOX until it's fixed. <button class="linkbtn" type="button" id="sv-retry">Try again</button>`
       : shopvox.hooks ? `<span class="dot"></span>Live with shopVOX: changes there show up here within a minute. <button class="linkbtn" type="button" id="sv-retry">Check now</button>`
-      : shopvox.at ? `<span class="dot"></span>Up to date with shopVOX · checked ${ago(shopvox.at)} <button class="linkbtn" type="button" id="sv-retry">Check now</button>`
+      : shopvox.at ? `<span class="dot"></span>shopVOX checked ${ago(shopvox.at)} · <button class="linkbtn" type="button" id="sv-retry">Check now</button>`
       : `<span class="dot"></span>shopVOX is connected. <button class="linkbtn" type="button" id="sv-retry">Bring in orders now</button>`;
     const btn = $("sv-retry");
     if (btn) btn.onclick = () => syncNow(true);
-    $("sv-help").textContent = `Sales orders from shopVOX come in by themselves. ${shopvox.hooks ? "shopVOX tells this app the moment something changes, so it only does one extra check a day." : "While the app is open on any screen it checks about once a minute (shared by everyone), so changes made in shopVOX show up here within a minute. When nobody has it open, it doesn't check."} The SO #, customer, what it is and the due date come from shopVOX, so change those in shopVOX. Everything else (proof, engraving, materials, notes) is kept here. An order that's completed or voided in shopVOX leaves the board. shopVOX calls this month: ${shopvox.calls || 0}.`;
+    $("sv-help").textContent = `Sales orders from shopVOX come in by themselves. ${shopvox.hooks ? "shopVOX tells this app the moment something changes, so it only does one extra check a day." : "While the app is open on any screen it checks about every 2 minutes (shared by everyone), so changes made in shopVOX show up here within a couple of minutes. When nobody has it open, it doesn't check."} The SO #, customer, what it is and the due date come from shopVOX, so change those in shopVOX. Everything else (proof, engraving, materials, notes) is kept here. An order that's completed or voided in shopVOX leaves the board. shopVOX calls this month: ${shopvox.calls || 0}.`;
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && shopvox && me) syncNow(); });
   // Keep open screens fresh from the website's own copy (this never asks shopVOX)
-  // While the app is on screen, ask for shopVOX changes about once a minute. The website
-  // asks shopVOX at most once a minute however many people have it open, and not at all
+  // While the app is on screen, ask for shopVOX changes about every 2 minutes. The website
+  // asks shopVOX at most once in 2 minutes however many people have it open, and not at all
   // when nobody does. Then show what's new from the website's own copy.
   setInterval(async () => {
     if (document.visibilityState !== "visible" || !me) return;
     if (shopvox) await syncNow(false, true);
     if (may("email") && mail && mail.connected) loadInbox();
     if (!(dlgEl && dlgEl.open)) load(false).catch(() => {});
-  }, 60000);
+  }, 120000);
 
   // ---------- settings & account ----------
   function fillSettings() {
     const f = $("lead-form"), owner = may("settings");
     for (const k of Object.keys(LEAD)) if (f.elements[k]) { if (document.activeElement !== f.elements[k]) f.elements[k].value = LEAD[k]; f.elements[k].disabled = !owner; }
+    f.elements.webLeads.checked = webLeads; f.elements.webLeads.disabled = me.role !== "owner";
+    $("leads-row").hidden = !shopvox;
     $("lead-save").hidden = !owner;
     $("lead-owner-note").textContent = owner ? "" : " Your account can't change them.";
   }
   $("lead-form").onsubmit = async e => {
     e.preventDefault();
     const f = e.target, body = {};
-    for (const k of Object.keys(LEAD)) body[k] = Number(f.elements[k].value);
-    try { const r = await api("/api/orders/board/settings", "PUT", body); LEAD = r.settings; fillSettings(); render(); $("lead-saved").textContent = "Saved ✓"; }
+    for (const k of Object.keys(LEAD)) if (f.elements[k]) body[k] = Number(f.elements[k].value);
+    if (me.role === "owner") body.webLeads = f.elements.webLeads.checked;
+    try { const r = await api("/api/orders/board/settings", "PUT", body); webLeads = !!r.settings.webLeads; LEAD = { ...r.settings }; delete LEAD.webLeads; delete LEAD.quoteFollow; fillSettings(); render(); $("lead-saved").textContent = "Saved ✓"; }
     catch (err) { $("lead-saved").textContent = err.message; }
   };
   function fillAccount() {
@@ -853,17 +907,16 @@
       ["Sales rep", o.salesRep], ["Project manager", o.projectManager], ["Production", o.productionManager], ["Designer", o.designer], ["Project", o.project],
       ["Terms", o.terms], ["Payment method", o.paymentMethod], ["Shipping method", o.shippingMethod], ["Sales tax", o.tax],
       ["Deposit", o.deposit ? o.deposit + "%" : ""], ["Signed", o.signed ? "Yes" : ""], ["Tags", o.tags.join(", ")],
-      ["Made by", o.createdBy + (o.created ? " · " + when(o.created) : "")], ["Last changed", o.updatedBy + (o.updated ? " · " + when(o.updated) : "")]]
-      .filter(([, v]) => v && String(v).trim() && v !== " · ");
+      ["Made by", [o.createdBy, o.created && when(o.created)].filter(Boolean).join(" · ")], ["Last changed", [o.updatedBy, o.updated && when(o.updated)].filter(Boolean).join(" · ")]]
+      .filter(([, v]) => v && String(v).trim());
     body.innerHTML = `
       <div class="money"><span>SO <b>${esc(o.so)}</b></span><span>${stateTag(o.state)}</span>${o.noMoney ? "" : `<span>Total <b>${usd(o.total)}</b></span><span>Paid <b>${usd(o.paid)}</b></span><span>Still owed <b>${usd(o.balance)}</b></span>`}</div>
-      ${o.title || o.description ? `<div><b>${esc(o.title)}</b>${o.description ? `<p class="muted" style="white-space:pre-wrap">${esc(o.description)}</p>` : ""}</div>` : ""}
-      <div class="dates">${facts.map(([l, v]) => `<div class="date"><small>${esc(l)}</small><b>${v}</b></div>`).join("")}</div>
-      ${o.billing || o.shipping ? `<div class="dates">${o.billing ? `<div class="date"><small>Bill to</small><span style="white-space:pre-wrap">${esc(o.billing)}</span></div>` : ""}${o.shipping ? `<div class="date"><small>Ship to</small><span style="white-space:pre-wrap">${esc(o.shipping)}</span></div>` : ""}</div>` : ""}
+      ${o.title || o.description ? `<div><b>${esc(o.title)}</b>${o.description ? `<p class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(o.description)}</p>` : ""}</div>` : ""}
+      <dl class="facts">${facts.map(([l, v]) => `<div><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>`).join("")}${o.billing ? `<div><dt>Bill to</dt><dd>${esc(o.billing)}</dd></div>` : ""}${o.shipping ? `<div><dt>Ship to</dt><dd>${esc(o.shipping)}</dd></div>` : ""}</dl>
       <div class="group"><span class="label">Items</span>
         ${o.items.length ? `<div class="table-scroll"><table class="list items"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Each</th><th class="num">Total</th></tr></thead><tbody>
           ${o.items.map(it => `<tr><td><b>${esc(it.name)}</b>${it.product && it.product !== it.name ? ` <span class="muted">(${esc(it.product)})</span>` : ""}${it.taxable ? "" : ` <span class="tag">No tax</span>`}
-            ${it.description ? `<br><span class="muted" style="white-space:pre-wrap">${esc(it.description)}</span>` : ""}
+            ${it.description ? `<div class="desc">${esc(it.description)}</div>` : ""}
             ${it.fields.length ? `<br><span class="muted">${it.fields.map(f => `${esc(f.name)}: <b>${esc(f.value)}</b>`).join(" · ")}</span>` : ""}</td>
             <td class="num">${esc(it.qty)}${it.uom ? " " + esc(it.uom) : ""}</td><td class="num">${usd(it.price)}</td><td class="num">${usd(it.total)}</td></tr>`).join("")}
           ${o.noMoney ? "" : `${o.charges.map(c => `<tr><td>${esc(c.name)} charge</td><td></td><td></td><td class="num">${usd(c.amount)}</td></tr>`).join("")}
@@ -877,10 +930,10 @@
       ${o.related.length ? `<div class="group"><span class="label">Linked quotes and invoices</span><ul class="files-list">${o.related.map(t => `<li>${esc(t.kind)} <b>${esc(t.number)}</b>${t.state ? " · " + esc(t.state) : ""}${t.total != null ? " · " + usd(t.total) : ""}</li>`).join("")}</ul></div>` : ""}
       <div class="row"><button class="btn small" type="button" id="sv-invoice"${o.fullyInvoiced ? " disabled" : ""}>${o.fullyInvoiced ? "Already invoiced" : "Make Invoice"}</button>
         <span class="muted">${o.invoiced && !o.fullyInvoiced ? "Part of this order is already invoiced. A new invoice gets the rest." : ""}</span></div>
-      ${d.jobs.length ? `<div class="group"><span class="label">Jobs and proofs</span>${d.jobs.map((jb, i) => `<div class="date" style="display:grid;gap:6px">
+      ${d.jobs.length ? `<div class="group"><span class="label">Jobs and proofs</span>${d.jobs.map((jb, i) => `<div class="sv-job">
           <div class="row" style="justify-content:space-between"><b>${esc(jb.name || "Job " + (i + 1))}</b><span>${stateTag(jb.state)}${jb.active ? "" : ` <span class="tag">Voided</span>`}</span></div>
           <span class="muted">${[jb.stage && "Stage: " + esc(jb.stage), jb.step && "Step: " + esc(jb.step), jb.assigned && "Assigned: " + esc(jb.assigned), jb.designer && "Designer: " + esc(jb.designer), jb.due && "Due " + shortDate(jb.due), jb.priority && "Priority: " + esc(jb.priority)].filter(Boolean).join(" · ")}</span>
-          ${["design", "production", "bom", "shipping", "install"].filter(k => jb[k]).map(k => `<span style="white-space:pre-wrap"><small>${{ design: "Design", production: "Production", bom: "Materials", shipping: "Shipping", install: "Install" }[k]} details</small>${esc(jb[k])}</span>`).join("")}
+          ${["design", "production", "bom", "shipping", "install"].filter(k => jb[k]).map(k => `<span style="white-space:pre-wrap;overflow-wrap:anywhere"><small>${{ design: "Design", production: "Production", bom: "Materials", shipping: "Shipping", install: "Install" }[k]} details</small>${esc(jb[k])}</span>`).join("")}
           ${jb.proof ? `<a href="${esc(jb.proof)}" target="_blank" rel="noopener" class="plain">${jb.proofThumb ? `<img src="${esc(jb.proofThumb)}" alt="Current proof" style="max-width:160px;border-radius:8px;display:block">` : "Current proof"}</a>` : jb.proofing ? `<span class="muted">Needs a proof. None uploaded yet.</span>` : ""}
           <form class="row" data-proof="${esc(jb.id)}"><label class="sr-only" for="pf${i}">Proof file</label><input type="file" id="pf${i}"><button class="btn white small" type="submit">Upload Proof</button><span class="muted"></span></form>
         </div>`).join("")}<p class="muted" style="font-size:0.9rem">Uploading a proof keeps it in shopVOX. To send it to the customer for approval, use shopVOX.</p></div>` : ""}
@@ -930,6 +983,7 @@
     };
   }
   $("sv-refresh").onclick = () => loadSv(true);
+  $("sv-box").addEventListener("toggle", () => { if ($("sv-box").open && current && current.sv_id && /Loading/.test($("sv-body").textContent)) loadSv(); });
 
   // ---------- new order: items and customer lookup ----------
   let found = {};   // customer name -> shopVOX id, from the last lookups
@@ -1129,15 +1183,11 @@
   function tasks(all) {
     const out = [], horizon = all ? "9999" : nextWorkday(today);
     for (const j of jobs) {
-      if (j.stage === "done") continue;
+      if (j.stage === "done" || unsorted(j)) continue;
       const k = keyDates(j), name = `<b>${esc(j.customer || "Order")}</b>${j.so ? ` (SO ${esc(j.so)})` : ""}`;
       const add = (date, words, label, change, kind = "step", label2, change2) => { if (date && date <= horizon) out.push({ date, words, label, job: j, change, kind, label2, change2 }); };
       const owed = j.balance > 0 ? ` <span class="late-txt">Collect ${usd(j.balance)}.</span>` : "";
       if (j.remind_on) add(j.remind_on, `Reminder for ${name}: ${esc(j.remind_text || "check on this order")}`, "Done", { remind_on: "", remind_text: "" }, "remind");
-      if (j.stage === "quote") {
-        add(workdaysAfter(j.stage_at || today, LEAD.quoteFollow), `Follow up with ${name} about their quote${j.total ? ` (${usd(j.total)})` : ""}`, "They Said Yes", { stage: "new" }, "quote", "Ask Again Later", { stage: "quote" });
-        continue;
-      }
       if (j.stage === "ready") {
         if (!j.called_at) add(j.stage_at || today, `Call ${name}: their order is ready for pickup.${owed}`, "Called", { called_at: today }, "call");
         else add(workdaysAfter(j.called_at, LEAD.callAgain), `${name} hasn't picked up yet. Call again.${owed}`, "Called", { called_at: today }, "call");
@@ -1156,28 +1206,34 @@
     return out.sort((a, b) => a.date.localeCompare(b.date));
   }
   function isLate(j, list) {
-    if (j.stage === "ready" || j.stage === "done" || j.stage === "quote") return false;
+    if (j.stage === "ready" || j.stage === "done") return false;
+    if (unsorted(j)) return !!(j.due && j.due < today);
     return (j.due && j.due < today) || list.some(t => t.job === j && t.date < today);
   }
 
   // ---------- drawing ----------
+  let showAllTodo = false, showAllSort = false;
   function render() {
-    const hour = new Date().getHours();
-    $("hello").textContent = (hour < 12 ? "Good morning, " : hour < 17 ? "Good afternoon, " : "Good evening, ") + (me.name.split(" ")[0] || "") + "!";
     const open = jobs.filter(j => j.stage !== "done");
-    $("hello-sub").textContent = `${toDate(today).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} · ${open.length} open order${open.length === 1 ? "" : "s"}`;
     const list = tasks();
-    $("n-today").textContent = list.length || "";
+    $("hello-sub").textContent = `${toDate(today).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} · ${open.length} open order${open.length === 1 ? "" : "s"}`;
+    const toSort = open.filter(unsorted).sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
+    $("n-today").textContent = (list.length + web.length + toSort.length) || "";
     $("n-orders").textContent = open.length || "";
 
-    $("todo").innerHTML = list.length ? list.map((t, i) => {
+    // To do: late and today first; the rest behind "Show all"
+    $("todo-n").textContent = list.length || "";
+    const MAX = 10, todoShown = showAllTodo ? list : list.slice(0, MAX);
+    $("todo").innerHTML = list.length ? todoShown.map((t, i) => {
       const cls = t.date < today ? "late" : t.date === today ? "now" : "soon";
-      const when = t.date < today ? "Late" : t.date === today ? "Today" : "Up Next";
+      const when = t.date < today ? "Late" : t.date === today ? "Today" : "Next";
       return `<li><span class="when ${cls}">${when}</span><span class="words">${t.words}</span>
-        <button class="btn small" type="button" data-task="${i}">${esc(t.label)}</button>
+        <span class="acts"><button class="btn small" type="button" data-task="${i}">${esc(t.label)}</button>
         ${t.label2 ? `<button class="btn white small" type="button" data-task2="${i}">${esc(t.label2)}</button>` : ""}
-        <button class="btn white small" type="button" data-open="${t.job.id}">Open</button></li>`;
-    }).join("") : `<li class="all-clear">Nothing needs doing today. Nice work!</li>`;
+        <button class="btn white small" type="button" data-open="${t.job.id}">Open</button></span></li>`;
+    }).join("") + (list.length > MAX ? `<li class="more"><button class="linkbtn" type="button" id="todo-more">${showAllTodo ? "Show fewer" : `Show all ${list.length}`}</button></li>` : "")
+      : `<li class="all-clear">${toSort.length ? "Nothing yet. Tap where the orders above are, and their to-dos show up here." : "Nothing needs doing today. Nice work!"}</li>`;
+    if ($("todo-more")) $("todo-more").onclick = () => { showAllTodo = !showAllTodo; render(); };
     $("todo").querySelectorAll("[data-task]").forEach(b => b.onclick = async () => {
       const t = list[+b.dataset.task]; b.disabled = true;
       try { await saveJob(t.job.id, t.change); } catch (err) { alert(err.message); b.disabled = false; }
@@ -1188,22 +1244,13 @@
     });
     $("todo").querySelectorAll("[data-open]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.open)));
 
-    $("web").hidden = !web.length;
-    $("web-sum").textContent = `${web.length} new order${web.length === 1 ? "" : "s"} from the website, not on the board yet`;
-    $("web-list").innerHTML = web.map((w, i) => `<li><span><b>${esc(w.name || "Customer")}</b>: ${esc(w.type)}
-      <span class="muted">· ${esc(w.ref)}${w.needed_by ? " · needed by " + esc(w.needed_by) : ""}</span></span>
-      <button class="btn small" type="button" data-web="${i}">Add to Board</button></li>`).join("");
-    $("web-list").querySelectorAll("[data-web]").forEach(b => b.onclick = () => {
-      const w = web[+b.dataset.web];
-      openNew({ customer: w.name, what: w.type, phone: w.phone, email: w.email,
-        due: /^\d{4}-\d{2}-\d{2}$/.test(w.needed_by) ? w.needed_by : "", notes: `Website order ${w.ref}`, request_id: w.id });
-    });
-
+    renderWeb();
+    renderSort(toSort);
     const q = $("q").value.trim().toLowerCase();
     const shown = open.filter(j => !q || [j.customer, j.so, j.what, j.phone, j.email].join(" ").toLowerCase().includes(q));
     $("board").innerHTML = STAGES.map(([key, label]) => {
       const here = shown.filter(j => j.stage === key);
-      return `<div class="col"><h3>${label}<span>${here.length}</span></h3><p class="hint muted">${STAGE_HINT[key]}</p>
+      return `<div class="col"><h3>${label}<span>${here.length}</span></h3><p class="hint">${STAGE_HINT[key]}</p>
         ${here.map(j => card(j, list)).join("") || `<p class="empty-col">Nothing here</p>`}</div>`;
     }).join("");
     $("board").querySelectorAll("[data-id]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.id)));
@@ -1222,14 +1269,78 @@
     renderShopping();
   }
 
+  // ---------- Today: website orders ----------
+  function renderWeb() {
+    $("web").hidden = !web.length;
+    $("web-n").textContent = web.length;
+    const openJobs = jobs.filter(j => j.stage !== "done");
+    $("web-list").innerHTML = web.map((w, i) => `<div class="web-item">
+      <div class="head"><span><b>${esc(w.name || "Customer")}</b>${w.unit ? ` · ${esc(w.unit)}` : ""} <span class="muted">· ${esc(w.type || "Website order")}</span></span>
+        <span class="muted">${esc(w.ref)} · sent ${shortDate(String(w.created_at).slice(0, 10))}${w.needed_by ? ` · needed by ${/^\d{4}-\d{2}-\d{2}$/.test(w.needed_by) ? shortDate(w.needed_by) : esc(w.needed_by)}` : ""}</span></div>
+      <div class="muted" style="font-size:0.9rem">${[w.email, w.phone].filter(Boolean).map(esc).join(" · ")}${w.files ? ` · ${w.files} photo${w.files === 1 ? "" : "s"}` : ""} · <a href="${esc(w.url)}" target="_blank" rel="noopener">See everything they sent</a></div>
+      <div class="sum">${esc(w.summary)}</div>
+      ${(w.matches || []).map(m => `<div class="match"><span>Looks like <b>${esc(m.customer || "an order")}</b>${m.so ? ` (SO ${esc(m.so)})` : ""}${m.what ? ` · ${esc(m.what)}` : ""}<br><span style="font-size:0.85rem">${esc(m.why.join(", "))}</span></span>
+        <button class="btn small" type="button" data-wlink="${i}:${m.id}">Add to ${m.so ? "SO " + esc(m.so) : "this order"}</button></div>`).join("")}
+      <div class="acts">
+        <button class="btn${(w.matches || []).length ? " white" : ""} small" type="button" data-wnew="${i}">${shopvox && may("shopvox") ? "Make Sales Order" : "Add to Board"}</button>
+        <label class="inline"><span class="sr-only">Add to another order</span><select data-wpick="${i}" style="max-width:260px;padding:7px 10px"><option value="">Add to another order…</option>${openJobs.map(j => `<option value="${j.id}">${esc(j.customer || "Order")}${j.so ? " · SO " + esc(j.so) : ""}</option>`).join("")}</select></label>
+        <button class="linkbtn" type="button" data-wnot="${i}" style="margin-left:auto;color:var(--muted-c)">Not an order</button>
+      </div></div>`).join("");
+    const box = $("web-list");
+    const link = async (w, jobId, btn) => {
+      const j = jobs.find(x => x.id === jobId); if (!j) return;
+      if (!confirm(`Add ${w.ref} (${w.name || "website order"}) to ${j.customer || "this order"}${j.so ? " (SO " + j.so + ")" : ""}? What they sent goes in the order's notes${j.sv_id && shopvox ? ", and their note and photos go in shopVOX" : ""}.`)) return;
+      if (btn) btn.disabled = true;
+      try { await api(`/api/orders/web/${w.id}/link`, "POST", { job_id: jobId }); await load(false); }
+      catch (err) { alert(err.message); if (btn) btn.disabled = false; }
+    };
+    box.querySelectorAll("[data-wlink]").forEach(b => b.onclick = () => { const [i, id] = b.dataset.wlink.split(":"); link(web[+i], +id, b); });
+    box.querySelectorAll("[data-wpick]").forEach(sel => sel.onchange = () => { if (sel.value) link(web[+sel.dataset.wpick], +sel.value); sel.value = ""; });
+    box.querySelectorAll("[data-wnot]").forEach(b => b.onclick = async () => {
+      const w = web[+b.dataset.wnot];
+      if (!confirm(`Take ${w.ref} off this list? It stays in Shop Admin's Order Backup.`)) return;
+      try { await api(`/api/orders/web/${w.id}/dismiss`, "POST"); web = web.filter(x => x.id !== w.id); render(); } catch (err) { alert(err.message); }
+    });
+    box.querySelectorAll("[data-wnew]").forEach(b => b.onclick = () => {
+      const w = web[+b.dataset.wnew];
+      openNew({ customer: w.unit || w.name, what: w.type, phone: w.phone, email: w.email,
+        due: /^\d{4}-\d{2}-\d{2}$/.test(w.needed_by) ? w.needed_by : "", notes: `Website order ${w.ref}${w.name && w.unit ? ` from ${w.name}` : ""}\n${w.url}`, request_id: w.id,
+        description: `Website order ${w.ref}${w.name ? " from " + w.name : ""}\nEverything they sent (answers and photos): ${w.url}\n\n${w.summary}` });
+    });
+  }
+
+  // ---------- Today: shopVOX orders nobody has sorted yet ----------
+  const SORT_PICKS = [["Needs a proof", { stage: "new", proof: "" }], ["No proof needed", { stage: "new", proof: "not needed" }], ["Proof sent", { stage: "proof", proof: "sent" }],
+    ["Approved", { stage: "approved", proof: "approved" }], ["Making it", { stage: "production", proof: "approved" }], ["Ready for pickup", { stage: "ready" }], ["Picked up", { stage: "done" }]];
+  function renderSort(toSort) {
+    $("sort").hidden = !toSort.length;
+    $("sort-n").textContent = toSort.length;
+    const MAX = 8, shown = showAllSort ? toSort : toSort.slice(0, MAX);
+    $("sort-list").innerHTML = shown.map(j => `<div class="sort-item">
+      <div class="head"><span><b>${esc(j.customer || "Order")}</b>${j.so ? ` <span class="muted">· SO ${esc(j.so)}</span>` : ""}${j.what ? ` <span class="muted">· ${esc(j.what)}</span>` : ""}</span>
+        <span class="${j.due && j.due < today ? "late-txt" : "muted"}">${esc(dueWords(j.due))}${j.sv_state ? ` · ${esc(j.sv_state)} in shopVOX` : ""}</span></div>
+      <div class="acts">${SORT_PICKS.map(([l], n) => `<button class="btn white small" type="button" data-pick="${j.id}:${n}">${l}</button>`).join("")}
+        <button class="linkbtn" type="button" data-open="${j.id}">Open</button></div></div>`).join("") +
+      (toSort.length > MAX ? `<p class="more"><button class="linkbtn" type="button" id="sort-more">${showAllSort ? "Show fewer" : `Show all ${toSort.length}`}</button></p>` : "");
+    if ($("sort-more")) $("sort-more").onclick = () => { showAllSort = !showAllSort; render(); };
+    $("sort-list").querySelectorAll("[data-pick]").forEach(b => b.onclick = async () => {
+      const [id, n] = b.dataset.pick.split(":"); const j = jobs.find(x => x.id === +id);
+      const change = { ...SORT_PICKS[+n][1] };
+      if (change.stage === "done" && !confirm(`Has ${j.customer || "the customer"} picked up their order? It leaves the board (it stays open in shopVOX until you close it there).`)) return;
+      b.closest(".acts").querySelectorAll("button").forEach(x => x.disabled = true);
+      try { await saveJob(j.id, change); } catch (err) { alert(err.message); render(); }
+    });
+    $("sort-list").querySelectorAll("[data-open]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.open)));
+  }
+
   // ---------- Today: the next 2 weeks, by day ----------
   function renderWeek(open) {
     const end = toStr(new Date(toDate(today).getTime() + 14 * 864e5));
-    const due = open.filter(j => j.due && j.due <= end && j.stage !== "quote").sort((a, b) => a.due.localeCompare(b.due));
+    const due = open.filter(j => j.due && j.due <= end).sort((a, b) => a.due.localeCompare(b.due));
     const days = [...new Set(due.map(j => j.due < today ? "late" : j.due))];
     $("week").innerHTML = due.length ? days.map(d => `<h3${d === "late" ? ' class="late-txt"' : ""}>${d === "late" ? "Past due" : d === today ? "Today" : nice(d)}</h3>` +
       due.filter(j => (j.due < today ? "late" : j.due) === d).map(j => `<button class="row-btn" type="button" data-wk="${j.id}"><span><b>${esc(j.customer || "Order")}</b>${j.what ? ` · ${esc(j.what)}` : ""}</span>
-        <span class="muted">${STAGES.find(([k]) => k === j.stage)?.[1] || ""}${j.so ? " · SO " + esc(j.so) : ""}${j.balance > 0 ? " · " + usd(j.balance) + " owed" : ""}</span></button>`).join("")).join("")
+        <span class="muted">${unsorted(j) ? "Not sorted yet" : stageName(j.stage)}${j.so ? " · SO " + esc(j.so) : ""}${j.balance > 0 ? " · " + usd(j.balance) + " owed" : ""}</span></button>`).join("")).join("")
       : `<p class="muted">Nothing due in the next 2 weeks.</p>`;
     $("week").querySelectorAll("[data-wk]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.wk)));
   }
@@ -1257,7 +1368,7 @@
     const put = (d, html) => (items[d] = items[d] || []).push(html);
     const q = $("q").value.trim().toLowerCase();
     for (const j of jobs) {
-      if (j.stage === "done" || !j.due || j.stage === "quote") continue;
+      if (j.stage === "done" || !j.due) continue;
       if (q && ![j.customer, j.so, j.what].join(" ").toLowerCase().includes(q)) continue;
       put(j.due, `<button class="chip${j.due < today && j.stage !== "ready" ? " late" : ""}" type="button" data-cal="${j.id}" title="${esc((j.customer || "") + " · " + (j.what || ""))}">${esc(j.customer || "Order")}${j.so ? " · " + esc(j.so) : ""}</button>`);
     }
@@ -1267,7 +1378,7 @@
       if (t.kind === "step" && !showSteps) continue;
       const day = t.date < today ? today : t.date;
       const text = t.words.replace(/<[^>]+>/g, "");
-      put(day, `<button class="chip ${t.kind === "remind" ? "remind" : t.kind === "quote" ? "quote" : "step"}${t.date < today ? " late" : ""}" type="button" data-cal="${t.job.id}" title="${esc(text)}">${esc(text)}</button>`);
+      put(day, `<button class="chip ${t.kind === "remind" ? "remind" : "step"}${t.date < today ? " late" : ""}" type="button" data-cal="${t.job.id}" title="${esc(text)}">${esc(text)}</button>`);
     }
     let html = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => `<div class="dow">${d}</div>`).join("");
     const d = new Date(start);
@@ -1290,12 +1401,13 @@
     $("olist").innerHTML = `<thead><tr>${th("due", "Due")}${th("customer", "Customer")}${th("what", "What")}${th("so", "SO #")}${th("stage", "Where")}${th("balance", "Owed", "num")}<th>Needs</th></tr></thead><tbody>` +
       (rows.map(j => {
         const needs = [];
-        if (!j.proof && ["new"].includes(j.stage)) needs.push("proof");
+        if (unsorted(j)) needs.push("say where it is");
+        else if (!j.proof && j.stage === "new") needs.push("proof");
         const m = j.materials.filter(x => x.status === "need").length; if (m) needs.push(`${m} to order`);
         if (j.engraving === "to send") needs.push("engraving out");
         if (j.remind_on) needs.push("reminder " + shortDate(j.remind_on));
         return `<tr class="clickable" data-row="${j.id}"><td class="${isLate(j, list) ? "late-txt" : ""}">${j.due ? shortDate(j.due) : "—"}</td><td><b>${esc(j.customer)}</b></td><td>${esc(j.what)}</td><td>${esc(j.so)}</td>
-          <td>${STAGES.find(([k]) => k === j.stage)?.[1] || ""}</td><td class="num">${j.balance > 0 ? usd(j.balance) : ""}</td><td class="muted">${needs.join(", ")}</td></tr>`;
+          <td>${stageName(j.stage)}</td><td class="num">${j.balance > 0 ? usd(j.balance) : ""}</td><td class="muted">${needs.join(", ")}</td></tr>`;
       }).join("") || `<tr><td colspan="7" class="muted">No orders.</td></tr>`) + `</tbody>`;
     $("olist").querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { if (sortBy === b.dataset.sort) sortDir *= -1; else { sortBy = b.dataset.sort; sortDir = 1; } render(); });
     $("olist").querySelectorAll("[data-row]").forEach(r => r.onclick = () => openJob(jobs.find(j => j.id === +r.dataset.row)));
@@ -1303,8 +1415,9 @@
 
   function card(j, list) {
     const flags = [];
-    if (j.proof === "sent") flags.push(["yellow", "Waiting on proof OK"]);
-    if (!j.proof && j.stage === "new") flags.push(["", "Proof not sent"]);
+    if (unsorted(j)) flags.push(["yellow", "Where is it? Tap to say"]);
+    else if (j.proof === "sent") flags.push(["yellow", "Waiting on proof OK"]);
+    else if (!j.proof && j.stage === "new") flags.push(["", "Proof not sent"]);
     const need = j.materials.filter(m => m.status === "need").length, ordered = j.materials.filter(m => m.status === "ordered").length;
     if (need) flags.push(["red", `${need} to order`]);
     if (ordered) flags.push(["yellow", `${ordered} on the way`]);
@@ -1312,15 +1425,14 @@
     if (j.engraving === "to send") flags.push(["blue", "Engraving: send out"]);
     if (j.engraving === "at engraver") flags.push(["blue", "At engraver"]);
     if (j.engraving === "back") flags.push(["green", "Engraving back"]);
-    if (j.stage === "quote" && j.total) flags.push(["yellow", "Quote " + usd(j.total)]);
-    if (j.stage !== "quote" && j.balance > 0) flags.push([j.stage === "ready" ? "red" : "", usd(j.balance) + " owed"]);
+    if (j.balance > 0) flags.push([j.stage === "ready" ? "red" : "", usd(j.balance) + " owed"]);
     if (j.stage === "ready") flags.push(j.called_at ? ["green", "Called " + shortDate(j.called_at)] : ["red", "Not called yet"]);
     if (j.remind_on) flags.push(["blue", "Reminder " + shortDate(j.remind_on)]);
     const late = isLate(j, list);
     const at = STAGES.findIndex(([k]) => k === j.stage);
-    const next = at === STAGES.length - 1 ? ["done", "Picked Up ✓"] : j.stage === "quote" ? ["new", "They Said Yes →"] : at >= 0 ? [STAGES[at + 1][0], "Next: " + STAGES[at + 1][1] + " →"] : null;
+    const next = at === STAGES.length - 1 ? ["done", "Picked up ✓"] : at >= 0 ? [STAGES[at + 1][0], "Move to " + STAGES[at + 1][1] + " →"] : null;
     return `<div class="card-wrap${late ? " late" : ""}"><button class="job" type="button" data-id="${j.id}" aria-label="Open ${esc(j.customer || "order")}">
-      <span class="top"><span>${j.so ? "SO " + esc(j.so) : "&nbsp;"}</span><span class="${j.due && j.due < today ? "late-txt" : ""}">${esc(dueWords(j.due))}</span></span>
+      <span class="top"><span>${j.so ? "SO " + esc(j.so) : "&nbsp;"}</span><span class="${late ? "late-txt" : ""}">${esc(dueWords(j.due))}</span></span>
       <span class="who">${esc(j.customer || "No name")}</span>
       ${j.what ? `<span class="what">${esc(j.what)}</span>` : ""}
       ${flags.length ? `<span class="flags">${flags.map(([c, t]) => `<span class="flag ${c}">${esc(t)}</span>`).join("")}</span>` : ""}
@@ -1362,8 +1474,10 @@
   function openNew(pre = {}) {
     current = null;
     draft = { customer: "", due: "", what: "", so: "", phone: "", email: "", notes: "", stage: "new", proof: "", engraving: "", materials: [], ...pre };
-    $("dlg-title").textContent = "New Order";
+    $("dlg-title").textContent = "New Order"; $("dlg-sub").textContent = pre.request_id ? "From the website" : "";
     draft.items = [{ name: "", qty: 1, price: "" }];
+    $("details-fold").open = true; $("quick").hidden = true; $("from-web").hidden = true; $("sv-owns").hidden = true;
+    $("dates-box").hidden = true; $("remind-box").hidden = true;
     $("new-sv").hidden = !shopvox || !may("shopvox"); $("sv-box").hidden = true; $("mail-box").hidden = true; $("make-sv").checked = true; $("new-sv-parts").hidden = false;
     if (shopvox) drawItems();
     fillDialog(); $("saved").textContent = ""; $("hist-box").hidden = true;
@@ -1373,8 +1487,9 @@
     if (!j) return;
     current = j; draft = null;
     $("dlg-title").textContent = j.customer || "Order";
-    $("new-sv").hidden = true;
-    $("sv-box").hidden = !(j.sv_id && shopvox);
+    $("new-sv").hidden = true; $("dates-box").hidden = false; $("remind-box").hidden = false;
+    $("details-fold").open = !j.customer && !j.sv_id; $("sv-owns").hidden = !j.sv_id;
+    $("sv-box").hidden = !(j.sv_id && shopvox); $("sv-box").open = false;
     fillDialog(); $("saved").textContent = "Changes save by themselves.";
     dlgEl.showModal(); loadHistory();
     if (j.sv_id && shopvox) { $("sv-body").innerHTML = `<p class="muted">Loading…</p>`; loadSv(); }
@@ -1422,6 +1537,17 @@
       : `<p class="muted">Add a due date and the other dates fill in by themselves.</p>`;
     $("called-line").textContent = j.stage === "ready" ? (j.called_at ? `Customer was called ${nice(j.called_at)}.` : "The customer hasn't been called yet.") : "";
     $("create").hidden = !!current; $("del").hidden = !current || !may("edit");
+    if (current) {
+      const c = current;
+      $("dlg-sub").textContent = [c.so && "SO " + c.so, c.what].filter(Boolean).join(" · ");
+      $("quick").hidden = false;
+      $("quick").innerHTML = [`<span>${unsorted(c) ? `<b class="late-txt">Not sorted yet</b>: pick where it is below` : `<b>${esc(stageName(c.stage))}</b>`}</span>`,
+        `<span class="${c.due && c.due < today && !["ready", "done"].includes(c.stage) ? "late-txt" : ""}">${esc(dueWords(c.due))}</span>`,
+        c.balance > 0 ? `<span><b>${usd(c.balance)}</b> still owed</span>` : "", c.sv_state ? `<span>shopVOX: ${esc(c.sv_state)}</span>` : "",
+        c.phone ? `<span><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></span>` : ""].filter(Boolean).join("");
+      $("from-web").hidden = !(c.web || []).length;
+      $("from-web").innerHTML = `<span class="label">From the website</span>` + (c.web || []).map(w => `<span>${esc(w.ref)}: <a href="${esc(w.url)}" target="_blank" rel="noopener">see everything they sent (answers and photos)</a></span>`).join("");
+    }
   }
   let savedTimer;
   function flashSaved() { $("saved").textContent = "Saved ✓"; clearTimeout(savedTimer); savedTimer = setTimeout(() => $("saved").textContent = "", 2500); }
