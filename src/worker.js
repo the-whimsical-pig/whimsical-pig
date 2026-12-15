@@ -209,13 +209,21 @@ const MIGRATIONS = [
   `ALTER TABLE users ADD COLUMN perms TEXT NOT NULL DEFAULT ''`,
 ];
 
+// Tables are set up once per change to SCHEMA/MIGRATIONS, not every time the Worker wakes up:
+// the database remembers which version it has, so a normal start is one quick read.
 let schemaReady = false;
+const SCHEMA_VERSION = `${SCHEMA.length}.${MIGRATIONS.length}`;
 async function ensureSchema(db) {
   if (schemaReady) return;
+  try {
+    const row = await db.prepare(`SELECT value FROM kv WHERE key = 'schema_version'`).first();
+    if (row && JSON.parse(row.value) === SCHEMA_VERSION) { schemaReady = true; return; }
+  } catch (e) { /* new database: no kv table yet */ }
   await db.batch(SCHEMA.map(sql => db.prepare(sql)));
   for (const sql of MIGRATIONS) {
     try { await db.prepare(sql).run(); } catch (e) { /* already applied */ }
   }
+  await db.prepare(`INSERT OR REPLACE INTO kv (key, value, expires_at) VALUES ('schema_version', ?, 0)`).bind(JSON.stringify(SCHEMA_VERSION)).run();
   schemaReady = true;
 }
 
@@ -2218,7 +2226,7 @@ function isOrdersHost(url, env) {
   return want ? url.hostname === want : url.hostname.startsWith("orders.");
 }
 async function ordersApp(request, env, url, path) {
-  if (path !== "/") return Response.redirect(url.origin + "/", 302);
+  if (path !== "/") return Response.redirect(url.origin + "/", 302);   // (only "/" reaches here; see run_worker_first)
   const page = await env.ASSETS.fetch(new Request(url.origin + "/board", request));
   const res = new Response(page.body, page);
   res.headers.set("X-Robots-Tag", "noindex, nofollow");
@@ -3245,8 +3253,8 @@ async function serveSharedFile(env, id, key) {
 const PUBLIC_PAGES = ["", "story.html", "work.html", "design.html", "shop.html", "order.html", "help.html", "visit.html",
   "fort-drum.html", "guidons.html", "snowshoes.html", "plaques.html", "planner.html"];
 function robots(url, env) {
-  // The preview copy stays out of Google
-  if (env.PREVIEW) return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain" } });
+  // The preview copy and the Order app stay out of Google
+  if (env.PREVIEW || isOrdersHost(url, env)) return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain" } });
   return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /admin.html\nDisallow: /api/\nDisallow: /sign.html\n\nSitemap: ${url.origin}/sitemap.xml\n`,
     { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=86400" } });
 }
