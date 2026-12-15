@@ -78,6 +78,22 @@
   .col .hint { font-size: 0.85rem; padding: 0 6px; }
   .job { text-align: left; width: 100%; background: #fff; border: 2px solid #000; border-radius: 14px; padding: 14px; cursor: pointer; display: grid; gap: 6px; color: #1a0f13; font: inherit; transition: transform .12s ease; }
   .job:hover { transform: translateY(-2px); }
+  .card-wrap { display: grid; gap: 0; }
+  .card-wrap .job { border-radius: 14px 14px 0 0; }
+  .card-wrap.late .job { box-shadow: 0 0 0 2px #b3202e; }
+  .next { width: 100%; min-height: 44px; border: 2px solid #000; border-top: 0; border-radius: 0 0 14px 14px; background: var(--pink); color: #000; font: 700 0.74rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+  .next:hover { background: var(--brass-soft); }
+  .card-wrap.late .next { border-color: #b3202e; box-shadow: 0 0 0 2px #b3202e; }
+  .sv-status { font-size: 0.95rem; margin: -4px 0 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .sv-status .dot { width: 10px; height: 10px; border-radius: 50%; background: #0d5c2c; flex: none; }
+  .sv-status.bad .dot { background: #b3202e; }
+  .sv-status button { border: 0; background: none; text-decoration: underline; font-weight: 700; cursor: pointer; color: #1a0f13; padding: 8px 0; }
+  .help { display: grid; gap: 18px; }
+  .help h3 { font-size: 1.6rem; margin-bottom: 4px; }
+  .help ol, .help ul { padding-left: 22px; display: grid; gap: 6px; font-size: 1.02rem; }
+  .lead-form { display: grid; gap: 12px; max-width: 560px; }
+  .lead-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; border-top: 1px solid rgba(0,0,0,0.12); padding-top: 12px; flex-wrap: wrap; }
+  .lead-row input { width: 80px; padding: 10px; border: 2px solid #000; border-radius: 10px; font-size: 1.05rem; text-align: center; }
   .job.late { border-color: #b3202e; box-shadow: 0 0 0 2px #b3202e; }
   .job .top { display: flex; justify-content: space-between; gap: 8px; font: 700 0.74rem var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: #5b4148; min-height: 0; }
   .job .who { font: 600 1.35rem/1.15 var(--serif); }
@@ -182,6 +198,7 @@
       <div class="switch" role="group" aria-label="View">
         <button type="button" aria-pressed="true" data-view="board">Board</button>
         <button type="button" aria-pressed="false" data-view="shopping">Shopping List <span id="n-shop"></span></button>
+        <button type="button" aria-pressed="false" data-view="help">Settings &amp; Help</button>
       </div>
       <div class="tools">
         <label class="search"><span class="sr-only">Search orders</span>
@@ -191,6 +208,8 @@
         <button class="btn" type="button" id="new-btn">+ New Order</button>
       </div>
     </div>
+
+    <p class="sv-status" id="sv-status" hidden></p>
 
     <details class="web panel" id="web" hidden>
       <summary id="web-sum"></summary>
@@ -203,6 +222,37 @@
 
     <section id="view-shopping" hidden>
       <div class="shop-list" id="shopping"></div>
+    </section>
+
+    <section id="view-help" class="help" hidden>
+      <div class="panel">
+        <h3>How the board works</h3>
+        <ol>
+          <li><b>To do today</b> at the top is your list for the day. Press the pink button on a line when it's done (for example <b>Ordered</b> or <b>Proof Sent</b>) and it disappears.</li>
+          <li>Each order sits in a column for where it is: New, Proof Sent, Approved, Making It, Ready for Pickup.</li>
+          <li>Press the pink <b>Next</b> button under an order to move it to the next column. When the customer picks it up, press <b>Picked Up</b> and it leaves the board.</li>
+          <li>Press an order to see or change anything: due date, proof, engraving, materials, notes. Changes save by themselves.</li>
+          <li><b>+ New Order</b> adds an order by hand. Orders from shopVOX come in by themselves.</li>
+          <li><b>Shopping List</b> shows every material still to buy, for all orders, with the date to order it by.</li>
+          <li>A <span class="late-txt">red outline</span> means something on that order is late.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>Reminder days</h3>
+        <p class="muted">How many work days (Monday to Friday) before the due date each step should be done. The to-do list and the dates on every order follow these numbers.</p>
+        <form class="lead-form" id="lead-form">
+          <label class="lead-row"><span>Send the proof</span><span><input type="number" min="0" max="60" name="proof"> days before</span></label>
+          <label class="lead-row"><span>Order materials</span><span><input type="number" min="0" max="60" name="materials"> days before</span></label>
+          <label class="lead-row"><span>Send out for engraving</span><span><input type="number" min="0" max="60" name="engraveOut"> days before</span></label>
+          <label class="lead-row"><span>Engraving back in the shop</span><span><input type="number" min="0" max="60" name="engraveBack"> days before</span></label>
+          <label class="lead-row"><span>Order finished</span><span><input type="number" min="0" max="60" name="finish"> days before</span></label>
+          <div class="lead-row"><span class="saved" id="lead-saved" aria-live="polite"></span><button class="btn" type="submit">Save</button></div>
+        </form>
+      </div>
+      <div class="panel">
+        <h3>shopVOX</h3>
+        <p id="sv-help" class="muted"></p>
+      </div>
     </section>
   </div>
 </div>
@@ -252,14 +302,8 @@
 
 <script>
   // How far ahead of the due date each step should happen, in work days (Mon–Fri).
-  // Change these numbers to fit how the shop works.
-  const LEAD = {
-    proof: 5,         // proof sent to the customer
-    materials: 7,     // materials ordered
-    engraveOut: 7,    // job sent out to the engraver
-    engraveBack: 2,   // engraving back in the shop
-    finish: 1,        // finished, one day before it's due
-  };
+  // Set on the Settings & Help page (saved on the website); these are only the starting numbers.
+  let LEAD = { proof: 5, materials: 7, engraveOut: 7, engraveBack: 2, finish: 1 };
   const STAGES = [
     ["new", "New"], ["proof", "Proof Sent"], ["approved", "Approved"], ["production", "Making It"], ["ready", "Ready for Pickup"],
   ];
@@ -293,12 +337,59 @@
   };
   $("logout").onclick = async () => { await api("/api/admin/logout", "POST").catch(() => {}); showLogin(); };
 
-  async function load() {
+  let shopvox = null, syncing = false;
+  async function load(sync = true) {
     const d = await api("/api/admin/board");
-    jobs = d.jobs; web = d.web; today = d.today;
+    jobs = d.jobs; web = d.web; today = d.today; shopvox = d.shopvox; LEAD = { ...LEAD, ...(d.settings || {}) };
     $("login").hidden = true; $("app").hidden = false; $("nav").hidden = false;
-    render();
+    render(); fillSettings();
+    if (sync && shopvox) syncNow();
   }
+  // Ask the website to bring in anything new from shopVOX (it skips this if it checked in the last 2 minutes)
+  async function syncNow(now = false) {
+    if (syncing) return; syncing = true; showSync(true);
+    try {
+      const r = await api("/api/admin/board/sync", "POST", now ? { now: true } : undefined);
+      shopvox = r;
+      if (r.added || r.changed) await load(false);
+    } catch (e) { /* the status line shows the last result */ }
+    syncing = false; showSync();
+  }
+  function ago(ms) {
+    const m = Math.round((Date.now() - ms) / 60000);
+    return m < 1 ? "just now" : m === 1 ? "1 minute ago" : m < 60 ? `${m} minutes ago` : new Date(ms).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
+  }
+  function showSync(busy) {
+    const box = $("sv-status");
+    if (!shopvox) {
+      box.hidden = true;
+      $("sv-help").textContent = "shopVOX isn't connected to the board yet, so orders are added with + New Order. Once it's connected, shopVOX sales orders show up here by themselves.";
+      return;
+    }
+    box.hidden = false;
+    const bad = shopvox.at && !shopvox.ok;
+    box.className = "sv-status" + (bad ? " bad" : "");
+    box.innerHTML = busy ? `<span class="dot"></span>Checking shopVOX for new orders…`
+      : bad ? `<span class="dot"></span>Couldn't reach shopVOX (${esc(shopvox.error)}). The board still works; orders just won't update from shopVOX until this is fixed. <button type="button" id="sv-retry">Try again</button>`
+      : shopvox.at ? `<span class="dot"></span>Up to date with shopVOX · checked ${ago(shopvox.at)} <button type="button" id="sv-retry">Check now</button>`
+      : `<span class="dot"></span>shopVOX is connected. <button type="button" id="sv-retry">Bring in orders now</button>`;
+    const btn = $("sv-retry");
+    if (btn) btn.onclick = () => syncNow(true);
+    $("sv-help").textContent = `Sales orders from shopVOX come onto the board by themselves: whenever the board is opened, and every 30 minutes during shop hours. The SO #, customer, what it is and the due date come from shopVOX; change those in shopVOX. Everything else (proof, engraving, materials, notes) is kept here. An order closed in shopVOX leaves the board. shopVOX checks this month: ${shopvox.calls || 0}.`;
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && shopvox && !$("app").hidden) syncNow(); });
+
+  function fillSettings() {
+    const f = $("lead-form");
+    for (const k of Object.keys(LEAD)) if (f.elements[k] && document.activeElement !== f.elements[k]) f.elements[k].value = LEAD[k];
+  }
+  $("lead-form").onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, body = {};
+    for (const k of Object.keys(LEAD)) body[k] = Number(f.elements[k].value);
+    try { const r = await api("/api/admin/board/settings", "PUT", body); LEAD = r.settings; fillSettings(); render(); $("lead-saved").textContent = "Saved ✓"; }
+    catch (err) { $("lead-saved").textContent = err.message; }
+  };
 
   // ---------- dates ----------
   const toDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -398,6 +489,15 @@
         ${here.map(card).join("") || `<p class="empty-col">Nothing here</p>`}</div>`;
     }).join("");
     $("board").querySelectorAll("[data-id]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.id)));
+    $("board").querySelectorAll("[data-next]").forEach(b => b.onclick = async () => {
+      const [id, stage] = b.dataset.next.split(":"); const j = jobs.find(x => x.id === +id);
+      if (stage === "done" && !confirm(`Has ${j.customer || "the customer"} picked up their order? It will leave the board.`)) return;
+      const change = { stage };
+      if (stage === "proof" && !j.proof) change.proof = "sent";
+      if (stage === "approved" && ["", "sent"].includes(j.proof)) change.proof = "approved";
+      b.disabled = true;
+      try { await saveJob(j.id, change); } catch (err) { alert(err.message); b.disabled = false; }
+    });
 
     renderShopping();
   }
@@ -413,13 +513,16 @@
     if (j.engraving === "to send") flags.push(["blue", "Engraving: send out"]);
     if (j.engraving === "at engraver") flags.push(["blue", "At engraver"]);
     if (j.engraving === "back") flags.push(["green", "Engraving back"]);
+    if (j.sv_id) flags.push(["", "From shopVOX"]);
     const late = isLate(j);
-    return `<button class="job${late ? " late" : ""}" type="button" data-id="${j.id}">
+    const at = STAGES.findIndex(([k]) => k === j.stage);
+    const next = at === STAGES.length - 1 ? ["done", "Picked Up ✓"] : at >= 0 ? [STAGES[at + 1][0], "Next: " + STAGES[at + 1][1] + " →"] : null;
+    return `<div class="card-wrap${late ? " late" : ""}"><button class="job${late ? " late" : ""}" type="button" data-id="${j.id}" aria-label="Open ${esc(j.customer || "order")}">
       <span class="top"><span>${j.so ? "SO " + esc(j.so) : "&nbsp;"}</span><span class="${late || (j.due && j.due < today) ? "late-txt" : ""}">${esc(dueWords(j.due))}</span></span>
       <span class="who">${esc(j.customer || "No name")}</span>
       ${j.what ? `<span class="what">${esc(j.what)}</span>` : ""}
       ${flags.length ? `<span class="flags">${flags.map(([c, t]) => `<span class="flag ${c}">${esc(t)}</span>`).join("")}</span>` : ""}
-    </button>`;
+    </button>${next ? `<button class="next" type="button" data-next="${j.id}:${next[0]}">${esc(next[1])}</button>` : ""}</div>`;
   }
 
   function renderShopping() {
@@ -444,7 +547,7 @@
   document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => {
     view = b.dataset.view;
     document.querySelectorAll("[data-view]").forEach(o => o.setAttribute("aria-pressed", o === b));
-    $("view-board").hidden = view !== "board"; $("view-shopping").hidden = view !== "shopping";
+    $("view-board").hidden = view !== "board"; $("view-shopping").hidden = view !== "shopping"; $("view-help").hidden = view !== "help";
   });
   $("q").oninput = render;
 

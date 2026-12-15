@@ -171,6 +171,9 @@ const MIGRATIONS = [
   `ALTER TABLE requests ADD COLUMN shopvox_order TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE requests ADD COLUMN answers TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE requests ADD COLUMN promo TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE board_jobs ADD COLUMN sv_id TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE board_jobs ADD COLUMN sv_state TEXT NOT NULL DEFAULT ''`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS board_jobs_sv ON board_jobs (sv_id) WHERE sv_id != ''`,
 ];
 
 let schemaReady = false;
@@ -201,6 +204,16 @@ export default {
       console.error(err);
       return json({ error: "Something went wrong. Please try again." }, 500);
     }
+  },
+  // Every 30 minutes on weekdays (wrangler.jsonc "crons"): bring new and changed shopVOX
+  // sales orders onto the Order Board, during shop hours only
+  async scheduled(event, env, ctx) {
+    if (!shopvoxReady(env)) return;
+    const now = new Date(), day = now.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short" });
+    const hour = +now.toLocaleString("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" });
+    if (day === "Sat" || day === "Sun" || hour < 8 || hour > 17) return;
+    await ensureSchema(env.DB);
+    ctx.waitUntil(syncShopvox(env, { minGapSeconds: 60 }).catch(err => console.error("shopVOX sync", err)));
   },
 };
 
@@ -264,6 +277,9 @@ async function route(request, env, url, path, ctx) {
     if (path === "/api/admin/shopvox-peek" && m === "GET") return shopvoxPeek(env);
     if (path === "/api/admin/board" && m === "GET") return listBoard(env);
     if (path === "/api/admin/board" && m === "POST") return saveBoardJob(request, env, 0);
+    if (path === "/api/admin/board/settings" && m === "PUT") return saveBoardSettings(request, env);
+    // Opening the board checks unless someone did in the last 2 minutes; "Check now" waits only 15 seconds
+    if (path === "/api/admin/board/sync" && m === "POST") return json(await syncShopvox(env, { minGapSeconds: (await readJson(request)).now ? 15 : 120 }), 200, { "Cache-Control": "no-store" });
     const bm = path.match(/^\/api\/admin\/board\/(\d+)$/);
     if (bm && m === "PUT") return saveBoardJob(request, env, +bm[1]);
     if (bm && m === "DELETE") { await env.DB.prepare(`DELETE FROM board_jobs WHERE id = ?`).bind(+bm[1]).run(); return json({ ok: true }); }
@@ -2183,6 +2199,17 @@ const BOARD_STAGES = ["new", "proof", "approved", "production", "ready", "done"]
 const PROOF_STATES = ["", "not needed", "sent", "approved"];
 const ENGRAVING_STATES = ["", "to send", "at engraver", "back"];
 const MATERIAL_STATES = ["need", "ordered", "in"];
+// How many work days before the due date each step should happen (changed on the board's Settings page)
+const BOARD_DEFAULTS = { proof: 5, materials: 7, engraveOut: 7, engraveBack: 2, finish: 1 };
+async function saveBoardSettings(request, env) {
+  const b = await readJson(request), out = {};
+  for (const k of Object.keys(BOARD_DEFAULTS)) {
+    const n = Math.round(Number(b[k]));
+    out[k] = Number.isFinite(n) && n >= 0 && n <= 60 ? n : BOARD_DEFAULTS[k];
+  }
+  await kvPut(env, "board_settings", out, 0);
+  return json({ ok: true, settings: out });
+}
 const boardRow = r => ({ ...r, materials: (() => { try { return JSON.parse(r.materials); } catch { return []; } })() });
 
 async function listBoard(env) {
@@ -2196,7 +2223,9 @@ async function listBoard(env) {
                       AND id NOT IN (SELECT request_id FROM board_jobs WHERE request_id IS NOT NULL)
                     ORDER BY id DESC LIMIT 20`).all(),
   ]);
-  return json({ jobs: jobs.map(boardRow), web, today: todayNY() }, 200, { "Cache-Control": "no-store" });
+  const sync = shopvoxReady(env) ? ((await kvGet(env, "sv_sync")) || {}).value || {} : null;
+  const settings = { ...BOARD_DEFAULTS, ...(((await kvGet(env, "board_settings")) || {}).value || {}) };
+  return json({ jobs: jobs.map(boardRow), web, today: todayNY(), shopvox: sync && syncSummary(sync), settings }, 200, { "Cache-Control": "no-store" });
 }
 
 async function saveBoardJob(request, env, id) {
@@ -2239,6 +2268,116 @@ async function saveBoardJob(request, env, id) {
     .bind(...keys.map(k => fields[k]), id).first();
   if (!row) return json({ error: "That order isn't on the board any more." }, 404);
   return json({ ok: true, job: boardRow(row) });
+}
+
+// ---------------------------------------------------------------- shopVOX -> Order Board
+// Sales orders come onto the board by themselves (needs shopVOX's Advanced API add-on).
+// To keep calls low, nothing checks shopVOX on a timer all day:
+//   - opening the board (or coming back to it) checks, unless someone checked in the last 2 minutes
+//   - every 30 minutes in shop hours, a scheduled check (scheduled() above)
+//   - each check asks only for orders changed since the last one; a full list is the fallback
+// shopVOX owns the SO #, customer, title, due date and its status; the board owns its own
+// steps (proof, engraving, materials, notes). An order closed in shopVOX leaves the board.
+const SV_PAGE = 50, SV_MAX_PAGES = 6;
+const SV_CLOSED = /complete|closed|invoic|void|cancel|deliver|picked|paid in full|archiv/i;
+function svPick(o, ...keys) {
+  for (const k of keys) {
+    const v = k.split(".").reduce((x, p) => x && x[p], o);
+    if (v !== undefined && v !== null && v !== "" && typeof v !== "object") return String(v);
+  }
+  return "";
+}
+const svList = d => Array.isArray(d) ? d : Object.values(d || {}).find(v => Array.isArray(v)) || [];
+const svDate = v => { const m = String(v || "").match(/^(\d{4}-\d{2}-\d{2})/); return m ? m[1] : ""; };
+function svOrder(o) {
+  return {
+    sv_id: svPick(o, "id", "uuid", "salesOrderId"),
+    so: svPick(o, "txnNumber", "txn_number", "salesOrderNumber", "number", "documentNumber"),
+    customer: svPick(o, "customerName", "companyName", "company.name", "customer.name", "customer.companyName", "primaryContactName", "contact.name"),
+    what: svPick(o, "title", "name", "description", "jobName"),
+    due: svDate(svPick(o, "dueDate", "due_date", "inHandsDate", "in_hands_date", "inHandDate", "dueAt", "productionDueDate")),
+    email: svPick(o, "primaryContact.email", "contact.email", "customer.email", "email", "primaryContactEmail"),
+    phone: svPick(o, "primaryContact.phone", "contact.phone", "customer.phone", "phone", "primaryContactPhone"),
+    state: svPick(o, "workflowState", "workflow_state", "status", "state", "stage.name"),
+    updated: svPick(o, "updatedAt", "updated_at", "modifiedAt"),
+  };
+}
+function syncSummary(s) {
+  return { at: s.at || 0, ok: !!s.ok, error: s.error || "", added: s.added || 0, changed: s.changed || 0,
+    month: s.month || "", calls: s.calls || 0 };
+}
+
+async function syncShopvox(env, { minGapSeconds = 120 } = {}) {
+  if (!shopvoxReady(env)) return { connected: false };
+  const prev = ((await kvGet(env, "sv_sync")) || {}).value || {};
+  if (prev.at && Date.now() - prev.at < minGapSeconds * 1000) return { connected: true, skipped: true, ...syncSummary(prev) };
+  // Claim this check first, so two open screens don't both ask shopVOX
+  const month = todayNY().slice(0, 7);
+  const state = { ...prev, at: Date.now(), month, calls: prev.month === month ? prev.calls || 0 : 0 };
+  await kvPut(env, "sv_sync", state, 0);
+
+  let calls = 0, orders = [], error = "", usedSince = false;
+  const fetchAll = async base => {
+    const all = [];
+    for (let page = 1; page <= SV_MAX_PAGES; page++) {
+      const r = await shopvoxCall(env, "GET", `${base}${base.includes("?") ? "&" : "?"}page=${page}&per_page=${SV_PAGE}`);
+      calls++;
+      if (!r.ok) return { error: shopvoxError(r), status: r.status };
+      const list = svList(r.data);
+      all.push(...list);
+      if (list.length < SV_PAGE) break;
+    }
+    return { list: all };
+  };
+  // Changed since the last good check (a minute of overlap), else every open order
+  if (prev.since) {
+    const r = await fetchAll(`/sales_orders?active=true&updated_since=${encodeURIComponent(prev.since)}`);
+    if (!r.error) { orders = r.list; usedSince = true; }
+    else if (r.status === 401 || r.status === 403) error = r.error;
+  }
+  if (!usedSince && !error) {
+    const r = await fetchAll(`/sales_orders?active=true`);
+    if (r.error) error = r.error; else orders = r.list;
+  }
+
+  let added = 0, changed = 0;
+  if (!error) {
+    for (const raw of orders) {
+      const o = svOrder(raw);
+      if (!o.sv_id && !o.so) continue;
+      const closed = SV_CLOSED.test(o.state);
+      const have = await env.DB.prepare(`SELECT * FROM board_jobs WHERE (sv_id != '' AND sv_id = ?) OR (sv_id = '' AND so != '' AND so = ?) LIMIT 1`)
+        .bind(o.sv_id || "-", o.so || "-").first();
+      if (!have) {
+        if (closed) continue;
+        await env.DB.prepare(`INSERT INTO board_jobs (sv_id, sv_state, so, customer, what, due, email, phone) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+          .bind(o.sv_id, o.state, o.so, o.customer, o.what.slice(0, 300), o.due, o.email, o.phone).run();
+        added++;
+        continue;
+      }
+      // shopVOX's own fields win; a blank from shopVOX never wipes what someone typed
+      const next = {
+        sv_id: o.sv_id || have.sv_id, sv_state: o.state, so: o.so || have.so, customer: o.customer || have.customer,
+        what: (o.what || have.what).slice(0, 300), due: o.due || have.due, email: have.email || o.email, phone: have.phone || o.phone,
+        stage: closed && have.stage !== "done" ? "done" : have.stage,
+      };
+      const keys = Object.keys(next).filter(k => next[k] !== have[k]);
+      if (!keys.length) continue;
+      await env.DB.prepare(`UPDATE board_jobs SET ${keys.map(k => k + " = ?").join(", ")}, updated_at = datetime('now') WHERE id = ?`)
+        .bind(...keys.map(k => next[k]), have.id).run();
+      changed++;
+    }
+  }
+
+  const done = {
+    ...state, calls: state.calls + calls, ok: !error, error,
+    // Next time, ask only for what changed after this check started (less a minute)
+    since: error ? prev.since || "" : new Date(state.at - 60_000).toISOString(),
+    added, changed, lastCalls: calls, usedSince,
+    fields: !error && orders[0] && typeof orders[0] === "object" ? Object.keys(orders[0]).slice(0, 80) : prev.fields || [],
+  };
+  await kvPut(env, "sv_sync", done, 0);
+  return { connected: true, ...syncSummary(done) };
 }
 
 // ---------------------------------------------------------------- cleanup & backup
