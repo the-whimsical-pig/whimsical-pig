@@ -206,6 +206,7 @@ const MIGRATIONS = [
   `ALTER TABLE board_jobs ADD COLUMN remind_on TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE board_jobs ADD COLUMN remind_text TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE board_jobs ADD COLUMN sv_updated TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE users ADD COLUMN perms TEXT NOT NULL DEFAULT ''`,
 ];
 
 let schemaReady = false;
@@ -2230,7 +2231,37 @@ async function ordersApp(request, env, url, path) {
 // by someone who knows the shop's admin password, and is the Owner. Owners add and
 // remove people and change settings; Staff use the board.
 const ORDER_SESSION_DAYS = 30;
-const ROLES = ["owner", "staff"];
+const ROLES = ["owner", "manager", "staff", "production"];
+// What each person can do. A role sets the starting switches; an owner can change any
+// switch for one person (users.perms, JSON). Owners can do everything, always.
+//   money    see prices, totals, what's owed, and the Invoices page
+//   invoice  make invoices
+//   edit     add and remove orders, change customer details, due dates and notes
+//   shopvox  make and change sales orders in shopVOX, add shopVOX notes, files and proofs
+//   email    read and answer customer emails
+//   settings change the reminder days
+// Everyone who can log in can see the board, move orders along and tick off to-dos.
+const PERMS = ["money", "invoice", "edit", "shopvox", "email", "settings"];
+const ROLE_PERMS = {
+  owner: PERMS,
+  manager: PERMS,
+  staff: ["edit", "shopvox", "email"],
+  production: [],
+};
+function permsOf(u) {
+  if (!u || u.role === "owner") return [...PERMS];
+  if (u.perms) { try { const p = JSON.parse(u.perms); if (Array.isArray(p)) return p.filter(x => PERMS.includes(x)); } catch {} }
+  return [...(ROLE_PERMS[u.role] || [])];
+}
+const can = (u, perm) => permsOf(u).includes(perm);
+// An order card without prices, for people who don't see money
+const jobFor = (u, j) => !j || can(u, "money") ? j : { ...j, total: null, balance: null };
+// The last 40 changes to the team, shown on the Team page
+async function logTeam(env, user, what) {
+  const log = ((await kvGet(env, "team_log")) || {}).value || [];
+  log.unshift({ who: user.name, what: String(what).slice(0, 200), at: new Date().toISOString() });
+  await kvPut(env, "team_log", log.slice(0, 40), 0);
+}
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 async function hashPassword(password, saltB64) {
   const salt = saltB64 ? Uint8Array.from(atob(saltB64.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)) : crypto.getRandomValues(new Uint8Array(16));
@@ -2245,7 +2276,8 @@ async function checkPassword(password, stored) {
   return timingSafeEqual(again, hash);
 }
 const sha256 = async s => b64u(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
-const publicUser = u => ({ id: u.id, email: u.email, name: u.name, role: u.role, active: !!u.active, last_login: u.last_login });
+const publicUser = u => ({ id: u.id, email: u.email, name: u.name, role: u.role, active: !!u.active, last_login: u.last_login,
+  perms: permsOf(u), custom: !!u.perms && u.role !== "owner" });
 const cleanEmail = v => String(v || "").trim().toLowerCase().slice(0, 160);
 const passwordProblem = p => String(p || "").length < 8 ? "Passwords need at least 8 characters." : "";
 
@@ -2335,6 +2367,7 @@ async function ordersRoute(request, env, url, path, m) {
   if (!user) return json({ error: "Please log in." }, 401);
   const owner = user.role === "owner";
   const ownersOnly = () => json({ error: "Only an owner can do that." }, 403);
+  const notAllowed = () => json({ error: "Your account isn't set up to do that. Ask the owner." }, 403);
 
   if (path === "/api/orders/password" && m === "POST") {
     const b = await readJson(request);
@@ -2346,7 +2379,8 @@ async function ordersRoute(request, env, url, path, m) {
   if (path === "/api/orders/users" && m === "GET") {
     if (!owner) return ownersOnly();
     const { results } = await env.DB.prepare(`SELECT * FROM users ORDER BY active DESC, name`).all();
-    return json({ users: results.map(publicUser) });
+    const log = ((await kvGet(env, "team_log")) || {}).value || [];
+    return json({ users: results.map(publicUser), perms: PERMS, roles: ROLE_PERMS, log });
   }
   if (path === "/api/orders/users" && m === "POST") {
     if (!owner) return ownersOnly();
@@ -2356,6 +2390,7 @@ async function ordersRoute(request, env, url, path, m) {
     if (await env.DB.prepare(`SELECT id FROM users WHERE email = ?`).bind(email).first()) return json({ error: "Someone already has that email." }, 400);
     const u = await env.DB.prepare(`INSERT INTO users (email, name, role, pass) VALUES (?, ?, ?, ?) RETURNING *`)
       .bind(email, name, ROLES.includes(b.role) ? b.role : "staff", await hashPassword(String(b.password))).first();
+    await logTeam(env, user, `Added ${name} as ${u.role}`);
     return json({ ok: true, user: publicUser(u) });
   }
   const um = path.match(/^\/api\/orders\/users\/(\d+)$/);
@@ -2366,7 +2401,12 @@ async function ordersRoute(request, env, url, path, m) {
     if (!target) return json({ error: "That account doesn't exist." }, 404);
     const sets = [], vals = [];
     if (b.name !== undefined) { sets.push("name = ?"); vals.push(cleanText(b.name, 80) || target.name); }
-    if (b.role !== undefined && ROLES.includes(b.role)) { sets.push("role = ?"); vals.push(b.role); }
+    if (b.role !== undefined && ROLES.includes(b.role)) { sets.push("role = ?", "perms = ?"); vals.push(b.role, ""); }   // a new role starts from its own switches
+    if (b.perms !== undefined && b.role === undefined) {
+      // null = back to the role's switches
+      const list = Array.isArray(b.perms) ? PERMS.filter(x => b.perms.includes(x)) : null;
+      sets.push("perms = ?"); vals.push(list ? JSON.stringify(list) : "");
+    }
     if (b.active !== undefined) { sets.push("active = ?"); vals.push(b.active ? 1 : 0); }
     if (b.password) { if (passwordProblem(b.password)) return json({ error: passwordProblem(b.password) }, 400); sets.push("pass = ?"); vals.push(await hashPassword(String(b.password))); }
     if (!sets.length) return json({ error: "Nothing to change." }, 400);
@@ -2379,16 +2419,21 @@ async function ordersRoute(request, env, url, path, m) {
     const stmts = [env.DB.prepare(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`).bind(...vals, id)];
     if (b.active === false || b.password) stmts.push(env.DB.prepare(`DELETE FROM user_sessions WHERE user_id = ?`).bind(id));
     await env.DB.batch(stmts);
-    return json({ ok: true, user: publicUser(await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(id).first()) });
+    const after = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(id).first();
+    await logTeam(env, user, `Changed ${after.name}: ${[b.role !== undefined && "role " + after.role, b.perms !== undefined && "access " + (permsOf(after).join(", ") || "board only"),
+      b.active !== undefined && (b.active ? "turned on" : "turned off"), b.password && "new password"].filter(Boolean).join(", ")}`);
+    return json({ ok: true, user: publicUser(after) });
   }
 
+  // Outlook email
+  if (path.startsWith("/api/orders/mail/")) return mailRoute(request, env, url, path, m, user);
   // shopVOX: sales orders, notes, files, invoices, quotes
   if (path.startsWith("/api/orders/sv/")) return svRoute(request, env, url, path, m, user);
 
   // The board
   if (path === "/api/orders/board" && m === "GET") return listBoard(env, user);
-  if (path === "/api/orders/board" && m === "POST") return saveBoardJob(request, env, 0, user);
-  if (path === "/api/orders/board/settings" && m === "PUT") return owner ? saveBoardSettings(request, env) : ownersOnly();
+  if (path === "/api/orders/board" && m === "POST") return can(user, "edit") ? saveBoardJob(request, env, 0, user) : notAllowed();
+  if (path === "/api/orders/board/settings" && m === "PUT") return can(user, "settings") ? saveBoardSettings(request, env) : notAllowed();
   if (path === "/api/orders/board/sync" && m === "POST")
   {
     // With webhooks on, shopVOX tells us about changes, so opening the app doesn't need to ask
@@ -2403,6 +2448,7 @@ async function ordersRoute(request, env, url, path, m) {
   }
   if (bm && !bm[2] && m === "PUT") return saveBoardJob(request, env, +bm[1], user);
   if (bm && !bm[2] && m === "DELETE") {
+    if (!can(user, "edit")) return notAllowed();
     await env.DB.batch([env.DB.prepare(`DELETE FROM board_jobs WHERE id = ?`).bind(+bm[1]),
                         env.DB.prepare(`DELETE FROM board_activity WHERE job_id = ?`).bind(+bm[1])]);
     return json({ ok: true });
@@ -2444,11 +2490,17 @@ async function listBoard(env, user) {
   ]);
   const sync = shopvoxReady(env) ? ((await kvGet(env, "sv_sync")) || {}).value || {} : null;
   const settings = { ...BOARD_DEFAULTS, ...(((await kvGet(env, "board_settings")) || {}).value || {}) };
-  return json({ jobs: jobs.map(boardRow), web, today: todayNY(), shopvox: sync && (await svStatus(env, sync)), settings, me: publicUser(user) }, 200, { "Cache-Control": "no-store" });
+  const money = can(user, "money");
+  const rows = jobs.map(boardRow).map(j => money ? j : { ...j, total: null, balance: null });
+  return json({ jobs: rows, web: can(user, "edit") ? web : [], today: todayNY(), shopvox: sync && (await svStatus(env, sync)), settings, me: publicUser(user) }, 200, { "Cache-Control": "no-store" });
 }
 
+// Without the "edit" switch, a person can move orders along and tick things off, but not
+// change who it's for, what it is, when it's due or the notes.
+const STEP_FIELDS = ["stage", "proof", "engraving", "materials", "called_at", "remind_on", "remind_text"];
 async function saveBoardJob(request, env, id, user) {
   const b = await readJson(request);
+  if (!can(user, "edit") && Object.keys(b).some(k => !STEP_FIELDS.includes(k))) return json({ error: "Your account can move orders along but not change their details. Ask the owner." }, 403);
   const fields = {}, set = (k, v) => { if (b[k] !== undefined) fields[k] = v; };
   set("so", cleanText(b.so, 30));
   set("customer", cleanText(b.customer, 120));
@@ -2487,7 +2539,7 @@ async function saveBoardJob(request, env, id, user) {
     const row = await env.DB.prepare(`INSERT INTO board_jobs (${keys.join(", ")}) VALUES (${keys.map(() => "?").join(", ")}) RETURNING *`)
       .bind(...keys.map(k => fields[k])).first();
     await logActivity(env, row.id, user, "Added the order");
-    return json({ ok: true, job: boardRow(row) });
+    return json({ ok: true, job: jobFor(user, boardRow(row)) });
   }
   const keys = Object.keys(fields);
   if (!keys.length) return json({ error: "Nothing to change." }, 400);
@@ -2497,7 +2549,7 @@ async function saveBoardJob(request, env, id, user) {
   if (!row) return json({ error: "That order isn't on the board any more." }, 404);
   const said = describeChange(before, row);
   if (said) await logActivity(env, id, user, said);
-  return json({ ok: true, job: boardRow(row) });
+  return json({ ok: true, job: jobFor(user, boardRow(row)) });
 }
 
 // ---------------------------------------------------------------- shopVOX -> Order Board
@@ -2744,6 +2796,13 @@ function svOrderView(o) {
     signed: (o.signatures || []).length,
   };
 }
+// The same order with every price taken out, for people who don't see money
+function svNoMoney(o) {
+  const out = { ...o, subtotal: null, taxTotal: null, total: null, paid: null, balance: null, deposit: null, charges: [], payments: [],
+    terms: "", paymentMethod: "", items: o.items.map(it => ({ ...it, price: null, total: null })),
+    related: o.related.map(t => ({ ...t, total: null })), noMoney: true };
+  return out;
+}
 const svJobView = j => ({
   id: j.id, name: j.name || "", line: j.lineNumber || "", state: j.workflowState || "", stage: j.currentStageName || "", step: j.currentStepName || "",
   due: svDate(j.dueDate), priority: j.priority || "", assigned: svName(j.assignedTo), designer: svName(j.designer), active: j.active !== false,
@@ -2769,6 +2828,12 @@ async function svRoute(request, env, url, path, m, user) {
   if (!shopvoxReady(env)) return json({ error: "shopVOX isn't connected yet." }, 400);
   const fresh = url.searchParams.get("fresh") === "1";
   const fail = r => json({ error: shopvoxError(r) }, r.status === 422 || r.status === 404 ? 400 : 502);
+  // Who may do what (see PERMS)
+  const notAllowed = () => json({ error: "Your account isn't set up to do that. Ask the owner." }, 403);
+  const isRead = m === "GET" && /^\/api\/orders\/sv\/sales_orders\/[0-9a-f-]{36}$/i.test(path);
+  const isInvoice = /\/invoice$/.test(path) && m === "POST";
+  const isList = m === "GET" && /^\/api\/orders\/sv\/(quotes|invoices)$/.test(path);
+  if (isInvoice ? !can(user, "invoice") : isList ? !can(user, "money") : !isRead && !can(user, "shopvox")) return notAllowed();
 
   // Customers, for the "who is it for" box (kept a day per search)
   if (path === "/api/orders/sv/customers" && m === "GET") {
@@ -2806,7 +2871,7 @@ async function svRoute(request, env, url, path, m, user) {
     for (const k of ["stage", "proof", "engraving"]) if (b[k]) extra[k] = String(b[k]);
     if (b.request_id) extra.request_id = Number(b.request_id) || null;
     if (Object.keys(extra).length) await env.DB.prepare(`UPDATE board_jobs SET ${Object.keys(extra).map(k => k + " = ?").join(", ")} WHERE id = ?`).bind(...Object.values(extra), job.id).run();
-    return json({ ok: true, job: boardRow(await env.DB.prepare(`SELECT * FROM board_jobs WHERE id = ?`).bind(job.id).first()) });
+    return json({ ok: true, job: jobFor(user, boardRow(await env.DB.prepare(`SELECT * FROM board_jobs WHERE id = ?`).bind(job.id).first())) });
   }
 
   const sm = path.match(/^\/api\/orders\/sv\/sales_orders\/([0-9a-f-]{36})(?:\/(notes|files|invoice))?$/i);
@@ -2834,7 +2899,8 @@ async function svRoute(request, env, url, path, m, user) {
           at: Date.now(),
         };
       });
-      return v.error ? json(v, 502) : json(v);
+      if (v.error) return json(v, 502);
+      return json(can(user, "money") ? v : { ...v, order: svNoMoney(v.order) });
     }
     // Change the order's header (items can only be changed in shopVOX itself)
     if (!part && m === "PUT") {
@@ -2848,7 +2914,7 @@ async function svRoute(request, env, url, path, m, user) {
       if (!r.ok) return fail(r);
       await svForget(env, "so:" + id);
       const job = await svToBoard(env, r.data.salesOrder || r.data, user, "Changed the order in shopVOX");
-      return json({ ok: true, job });
+      return json({ ok: true, job: jobFor(user, job) });
     }
     if (part === "notes" && m === "POST") {
       const text = svLong((await readJson(request)).text, 8000);
@@ -2925,7 +2991,194 @@ async function svRoute(request, env, url, path, m, user) {
     if (qm[2] === "invoice") { const inv = r.data.invoice || r.data; return json({ ok: true, invoice: { id: inv.id, number: inv.txnNumber || "" } }); }
     const o = r.data.salesOrder || r.data;
     const job = await svToBoard(env, o, user, `Made sales order ${o.txnNumber || ""} from a quote`.trim());
-    return json({ ok: true, job });
+    return json({ ok: true, job: jobFor(user, job) });
+  }
+  return json({ error: "Not found" }, 404);
+}
+
+// ---------------------------------------------------------------- Outlook email (Microsoft Graph)
+// The shop's mailbox (WhimsicalPig@hotmail.com, or any Outlook / Microsoft 365 mailbox) is
+// connected once by an owner: Settings & Help → Email → Connect Outlook. That needs a free
+// Microsoft app registration: MS_CLIENT_ID (var) and MS_CLIENT_SECRET (Secret); see the README.
+// Email never goes through shopVOX, so it costs no shopVOX calls.
+const msReady = env => !!(env.MS_CLIENT_ID && env.MS_CLIENT_SECRET);
+const MS_SCOPES = "offline_access User.Read Mail.ReadWrite Mail.Send";
+const msAuthBase = env => env.MS_AUTH_BASE || `https://login.microsoftonline.com/${env.MS_TENANT || "common"}/oauth2/v2.0`;
+const msGraph = env => env.MS_GRAPH_BASE || "https://graph.microsoft.com/v1.0";
+const msRedirect = url => url.origin + "/api/orders/mail/callback";
+
+async function msTokenCall(env, params) {
+  const r = await fetch(msAuthBase(env) + "/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: env.MS_CLIENT_ID, client_secret: env.MS_CLIENT_SECRET, scope: MS_SCOPES, ...params }),
+  });
+  const d = await r.json().catch(() => ({}));
+  return r.ok && d.access_token ? d : { error: d.error_description || d.error || `Microsoft said ${r.status}` };
+}
+// A working access token, renewed when it's about to run out
+async function msToken(env) {
+  const st = ((await kvGet(env, "ms_mail")) || {}).value;
+  if (!st || !st.refresh) return { error: "Email isn't connected." };
+  if (st.access && st.exp > Date.now() + 60e3) return { token: st.access };
+  const t = await msTokenCall(env, { grant_type: "refresh_token", refresh_token: st.refresh });
+  if (t.error) { await kvPut(env, "ms_mail", { ...st, access: "", error: t.error }, 0); return { error: "The email connection stopped working. An owner needs to press Connect Outlook again." }; }
+  await kvPut(env, "ms_mail", { ...st, access: t.access_token, refresh: t.refresh_token || st.refresh, exp: Date.now() + (t.expires_in || 3600) * 1000, error: "" }, 0);
+  return { token: t.access_token };
+}
+async function msCall(env, method, path, body, headers = {}) {
+  const t = await msToken(env);
+  if (t.error) return { ok: false, status: 401, error: t.error, data: {} };
+  const r = await fetch(path.startsWith("http") ? path : msGraph(env) + path, {
+    method, headers: { Authorization: "Bearer " + t.token, ...(body ? { "Content-Type": "application/json" } : {}), ...headers },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (headers.raw) return r;
+  const text = await r.text();
+  let data = {}; try { data = text ? JSON.parse(text) : {}; } catch { data = {}; }
+  return { ok: r.ok, status: r.status, data, error: r.ok ? "" : (data.error && data.error.message) || `Microsoft said ${r.status}` };
+}
+const msAddr = a => a && a.emailAddress ? { name: a.emailAddress.name || "", email: (a.emailAddress.address || "").toLowerCase() } : { name: "", email: "" };
+const msLite = m => ({
+  id: m.id, subject: m.subject || "(no subject)", from: msAddr(m.from), to: (m.toRecipients || []).map(msAddr),
+  at: m.receivedDateTime || m.sentDateTime || "", read: m.isRead !== false, files: !!m.hasAttachments, preview: (m.bodyPreview || "").slice(0, 200),
+  sent: false,
+});
+const MS_SELECT = "id,subject,from,toRecipients,receivedDateTime,sentDateTime,isRead,hasAttachments,bodyPreview,conversationId";
+const msId = v => /^[A-Za-z0-9=+\/_\-]{1,400}$/.test(String(v || "")) ? String(v) : "";
+
+async function mailRoute(request, env, url, path, m, user) {
+  const owner = user.role === "owner";
+  if (path === "/api/orders/mail/status" && m === "GET") {
+    const st = ((await kvGet(env, "ms_mail")) || {}).value || {};
+    return json({ ready: msReady(env), connected: !!st.refresh, account: st.account || "", error: st.error || "", canConnect: owner });
+  }
+  // Connect: an owner is sent to Microsoft to sign in to the shop's mailbox, then comes back here
+  if (path === "/api/orders/mail/connect" && m === "GET") {
+    if (!owner) return json({ error: "Only an owner can connect email." }, 403);
+    if (!msReady(env)) return json({ error: "Email isn't set up on this site yet (MS_CLIENT_ID / MS_CLIENT_SECRET)." }, 400);
+    const state = randomKey(), back = /^\/[\w\/#-]*$/.test(url.searchParams.get("back") || "") ? url.searchParams.get("back") : "/";
+    await kvPut(env, "ms_state:" + state, { user: user.id, back }, 600);
+    const q = new URLSearchParams({ client_id: env.MS_CLIENT_ID, response_type: "code", redirect_uri: msRedirect(url), response_mode: "query",
+      scope: MS_SCOPES, state, prompt: "select_account" });
+    return Response.redirect(`${msAuthBase(env)}/authorize?${q}`, 302);
+  }
+  if (path === "/api/orders/mail/callback" && m === "GET") {
+    const state = url.searchParams.get("state") || "";
+    const saved = state && ((await kvGet(env, "ms_state:" + state)) || {});
+    if (!saved || !saved.value || saved.expires_at < Date.now() || saved.value.user !== user.id) return new Response("That sign-in link ran out. Go back and press Connect Outlook again.", { status: 400 });
+    await env.DB.prepare(`DELETE FROM kv WHERE key = ?`).bind("ms_state:" + state).run();
+    const back = saved.value.back + (saved.value.back.includes("#") ? "" : "#settings");
+    if (url.searchParams.get("error")) return Response.redirect(url.origin + back, 302);   // they pressed Cancel
+    const t = await msTokenCall(env, { grant_type: "authorization_code", code: url.searchParams.get("code") || "", redirect_uri: msRedirect(url) });
+    if (t.error) return new Response("Microsoft didn't connect: " + t.error, { status: 400 });
+    const me = await fetch(msGraph(env) + "/me", { headers: { Authorization: "Bearer " + t.access_token } }).then(r => r.json()).catch(() => ({}));
+    await kvPut(env, "ms_mail", { refresh: t.refresh_token, access: t.access_token, exp: Date.now() + (t.expires_in || 3600) * 1000,
+      account: me.mail || me.userPrincipalName || me.displayName || "", by: user.name, at: Date.now(), error: "" }, 0);
+    await logTeam(env, user, `Connected email ${me.mail || me.userPrincipalName || ""}`.trim());
+    return Response.redirect(url.origin + back, 302);
+  }
+  if (path === "/api/orders/mail/disconnect" && m === "POST") {
+    if (!owner) return json({ error: "Only an owner can disconnect email." }, 403);
+    await env.DB.prepare(`DELETE FROM kv WHERE key = 'ms_mail' OR key LIKE 'mailc:%'`).run();
+    await logTeam(env, user, "Disconnected email");
+    return json({ ok: true });
+  }
+
+  if (!can(user, "email")) return json({ error: "Your account isn't set up for email. Ask the owner." }, 403);
+  const cached = async (key, seconds, fresh, load) => {
+    if (!fresh) { const c = await kvGet(env, "mailc:" + key); if (c && c.expires_at > Date.now()) return c.value; }
+    const v = await load();
+    if (!v.error) await kvPut(env, "mailc:" + key, v, seconds);
+    return v;
+  };
+  const forget = () => env.DB.prepare(`DELETE FROM kv WHERE key LIKE 'mailc:%'`).run();
+  const fresh = url.searchParams.get("fresh") === "1";
+
+  // The newest inbox emails, each matched to the order(s) with that customer's email
+  if (path === "/api/orders/mail/inbox" && m === "GET") {
+    const v = await cached("inbox", 60, fresh, async () => {
+      const r = await msCall(env, "GET", `/me/mailFolders/inbox/messages?$top=40&$orderby=receivedDateTime desc&$select=${MS_SELECT}`);
+      return r.ok ? { list: (r.data.value || []).map(msLite), at: Date.now() } : { error: r.error };
+    });
+    if (v.error) return json(v, 502);
+    const { results } = await env.DB.prepare(`SELECT id, email, customer, so, stage FROM board_jobs WHERE email != '' AND (stage != 'done' OR updated_at > datetime('now', '-60 days'))`).all();
+    const byEmail = {};
+    for (const j of results) for (const e of j.email.toLowerCase().split(/[,;\s]+/).filter(Boolean)) (byEmail[e] = byEmail[e] || []).push({ id: j.id, customer: j.customer, so: j.so, done: j.stage === "done" });
+    return json({ ...v, list: v.list.map(x => ({ ...x, orders: byEmail[x.from.email] || [] })) });
+  }
+  // Every email to or from one customer (any folder), newest first
+  if (path === "/api/orders/mail/with" && m === "GET") {
+    const emails = String(url.searchParams.get("email") || "").toLowerCase().split(/[,;\s]+/).filter(e => /^[^@\s"]+@[^@\s"]+\.[^@\s"]+$/.test(e)).slice(0, 3);
+    if (!emails.length) return json({ list: [] });
+    const v = await cached("with:" + emails.join(","), 120, fresh, async () => {
+      const seen = new Map();
+      for (const e of emails) {
+        let r = await msCall(env, "GET", `/me/messages?$search=${encodeURIComponent(`"participants:${e}"`)}&$top=40&$select=${MS_SELECT},parentFolderId`);
+        if (!r.ok && r.status === 400) r = await msCall(env, "GET", `/me/messages?$search=${encodeURIComponent(`"${e}"`)}&$top=40&$select=${MS_SELECT},parentFolderId`);
+        if (!r.ok) return { error: r.error };
+        for (const x of r.data.value || []) if (!seen.has(x.id)) seen.set(x.id, { ...msLite(x), sent: msAddr(x.from).email !== e });
+      }
+      return { list: [...seen.values()].sort((a, b) => (b.at || "").localeCompare(a.at || "")).slice(0, 50), at: Date.now() };
+    });
+    return v.error ? json(v, 502) : json(v);
+  }
+  // One email in full (as plain text, so nothing in it can run), and its attachments
+  if (path === "/api/orders/mail/message" && m === "GET") {
+    const id = msId(url.searchParams.get("id"));
+    if (!id) return json({ error: "Unknown email." }, 400);
+    const [r, a] = await Promise.all([
+      msCall(env, "GET", `/me/messages/${encodeURIComponent(id)}?$select=${MS_SELECT},ccRecipients,body,replyTo`, null, { Prefer: 'outlook.body-content-type="text"' }),
+      msCall(env, "GET", `/me/messages/${encodeURIComponent(id)}/attachments?$select=id,name,contentType,size,isInline`),
+    ]);
+    if (!r.ok) return json({ error: r.error }, 502);
+    if (r.data.isRead === false) { await msCall(env, "PATCH", `/me/messages/${encodeURIComponent(id)}`, { isRead: true }); await forget(); }
+    return json({ ...msLite(r.data), cc: (r.data.ccRecipients || []).map(msAddr), text: (r.data.body && r.data.body.content) || "",
+      attachments: a.ok ? (a.data.value || []).filter(x => !x.isInline).map(x => ({ id: x.id, name: x.name, type: x.contentType, size: x.size })) : [] });
+  }
+  // An attachment: download it, or put it straight into the shopVOX order's files
+  if (path === "/api/orders/mail/attachment" && (m === "GET" || m === "POST")) {
+    const id = msId(url.searchParams.get("id")), aid = msId(url.searchParams.get("aid"));
+    if (!id || !aid) return json({ error: "Unknown attachment." }, 400);
+    const r = await msCall(env, "GET", `/me/messages/${encodeURIComponent(id)}/attachments/${encodeURIComponent(aid)}`);
+    if (!r.ok || !r.data.contentBytes) return json({ error: r.error || "That attachment can't be opened." }, 502);
+    const bytes = Uint8Array.from(atob(r.data.contentBytes), c => c.charCodeAt(0));
+    const name = cleanText(r.data.name, 200) || "attachment";
+    if (m === "GET") return new Response(bytes, { headers: { "Content-Type": r.data.contentType || "application/octet-stream",
+      "Content-Disposition": `attachment; filename="${name.replace(/["\\\r\n]/g, "_")}"`, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
+    if (!can(user, "shopvox")) return json({ error: "Your account can't add files to shopVOX. Ask the owner." }, 403);
+    const b = await readJson(request), so = svId(b.sv_id);
+    if (!so || !shopvoxReady(env)) return json({ error: "That order isn't in shopVOX." }, 400);
+    if (/\.(svg|html?)$/i.test(name)) return json({ error: "shopVOX doesn't take SVG or HTML files." }, 400);
+    const form = new FormData();
+    form.append("file", new File([bytes], name, { type: r.data.contentType || "application/octet-stream" }));
+    const up = await svCall(env, "POST", `/sales_orders/${so}/assets`, form);
+    if (!up.ok) return json({ error: shopvoxError(up) }, 502);
+    await svForget(env, "so:" + so);
+    const job = await env.DB.prepare(`SELECT id FROM board_jobs WHERE sv_id = ?`).bind(so).first();
+    if (job) await logActivity(env, job.id, user, `Saved ${name} from an email to shopVOX files`);
+    return json({ ok: true });
+  }
+  // Answer an email, or write a new one. It goes from the shop's mailbox and is kept in Sent.
+  if ((path === "/api/orders/mail/reply" || path === "/api/orders/mail/send") && m === "POST") {
+    const b = await readJson(request);
+    const text = String(b.text || "").replace(/\r/g, "").slice(0, 20000).trim();
+    if (!text) return json({ error: "Type the email first." }, 400);
+    let r;
+    if (path.endsWith("reply")) {
+      const id = msId(b.id);
+      if (!id) return json({ error: "Unknown email." }, 400);
+      r = await msCall(env, "POST", `/me/messages/${encodeURIComponent(id)}/reply`, { comment: text });
+    } else {
+      const to = String(b.to || "").toLowerCase().split(/[,;\s]+/).filter(e => /^[^@\s"]+@[^@\s"]+\.[^@\s"]+$/.test(e)).slice(0, 5);
+      if (!to.length) return json({ error: "Add who it goes to." }, 400);
+      r = await msCall(env, "POST", "/me/sendMail", { saveToSentItems: true, message: {
+        subject: cleanText(b.subject, 200) || "Your order", body: { contentType: "Text", content: text },
+        toRecipients: to.map(address => ({ emailAddress: { address } })) } });
+    }
+    if (!r.ok) return json({ error: r.error }, 502);
+    await forget();
+    if (b.job_id) await logActivity(env, Number(b.job_id) || 0, user, path.endsWith("reply") ? "Answered an email" : `Emailed the customer: ${cleanText(b.subject, 120)}`);
+    return json({ ok: true });
   }
   return json({ error: "Not found" }, 404);
 }

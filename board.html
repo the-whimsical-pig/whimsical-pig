@@ -235,6 +235,30 @@
     .cal .dow { padding: 6px 2px; font-size: 0.6rem; letter-spacing: 0.04em; }
   }
 
+  /* Team */
+  .person { border-top: 1px solid var(--soft); padding: 14px 0; display: grid; gap: 10px; }
+  .person:first-child { border-top: 0; }
+  .person .top { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+  .can-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; background: var(--chip); border-radius: 12px; padding: 12px; }
+  .switches label { display: flex; gap: 10px; align-items: flex-start; font-size: 0.95rem; }
+  .switches input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--pink-deep); flex: none; }
+  .yes { color: var(--ok); font-weight: 700; } .no { color: var(--muted-c); }
+  /* Email */
+  .mail-list { list-style: none; display: grid; }
+  .mail-list li { border-top: 1px solid var(--soft); }
+  .mail-list li:first-child { border-top: 0; }
+  .mail-row { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; align-items: start; width: 100%; text-align: left; background: none; border: 0; color: var(--text); padding: 12px 4px; cursor: pointer; font: inherit; }
+  .mail-row:hover { background: var(--hover); }
+  .mail-row .dot2 { width: 10px; height: 10px; border-radius: 50%; margin-top: 7px; }
+  .mail-row.unread .dot2 { background: var(--pink-deep); }
+  .mail-row.unread .subj { font-weight: 700; }
+  .mail-row .who { font-weight: 700; } .mail-row .prev { color: var(--muted-c); font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mail-row .when2 { font-size: 0.85rem; color: var(--muted-c); white-space: nowrap; }
+  .mail-extra { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 0 4px 12px 28px; }
+  .mail-body { white-space: pre-wrap; word-break: break-word; background: var(--chip); border-radius: 12px; padding: 14px; max-height: 45vh; overflow-y: auto; font-size: 0.98rem; }
+  .flag.out { background: var(--info-bg); color: var(--info); }
+
   /* Log in */
   .gate { max-width: 440px; margin: 50px auto; padding: 0 16px; }
   .gate .panel { display: grid; gap: 14px; }
@@ -291,7 +315,8 @@
     <a href="#today"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Today<span class="count" id="n-today"></span></a>
     <a href="#orders"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>Orders<span class="count" id="n-orders"></span></a>
     <a href="#shopping"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.8a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg>Shopping List<span class="count" id="n-shop"></span></a>
-    <a href="#invoices" class="sv-only" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Invoices</a>
+    <a href="#email" id="nav-email" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Email<span class="count" id="n-email"></span></a>
+    <a href="#invoices" class="sv-only" id="nav-invoices" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Invoices</a>
     <a href="#team" id="nav-team" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16.5 14.6c2.4.2 4.3 1.9 5 4.4"/></svg>Team</a>
     <a href="#settings"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings &amp; Help</a>
     <a href="#account"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/></svg>My Account</a>
@@ -317,6 +342,10 @@
       <div class="panel">
         <h2>To do today</h2>
         <ul class="todo" id="todo"></ul>
+      </div>
+      <div class="panel" id="today-mail" hidden>
+        <h2>New emails from customers</h2>
+        <ul class="mail-list" id="today-mail-list"></ul>
       </div>
       <div class="panel">
         <h2>Due in the next 2 weeks</h2>
@@ -364,6 +393,15 @@
       <div id="shopping"></div>
     </section>
 
+    <!-- EMAIL -->
+    <section id="view-email" hidden>
+      <div class="page-head"><h1>Email</h1><button class="btn white small" type="button" id="inbox-refresh">Refresh</button></div>
+      <div class="panel">
+        <p class="muted" id="mail-note"></p>
+        <ul class="mail-list" id="inbox"></ul>
+      </div>
+    </section>
+
     <!-- INVOICES -->
     <section id="view-invoices" hidden>
       <div class="page-head"><h1>Invoices</h1><button class="btn white small" type="button" data-reload="invoices">Refresh</button></div>
@@ -378,16 +416,21 @@
       <div class="page-head"><h1>Team</h1></div>
       <div class="panel">
         <h2>Everyone who can log in</h2>
-        <p class="muted">Owners can add people, change settings and see everything. Staff can use the board.</p>
-        <div class="table-scroll"><table class="list" id="team-table"></table></div>
+        <p class="muted">Everyone can see the board, move orders along and tick off their to-dos. Pick a role for each person, then press <b>Change</b> to turn single switches on or off for them.</p>
+        <div id="team-list"></div>
       </div>
+      <div class="panel">
+        <h2>What each role can do</h2>
+        <div class="table-scroll"><table class="list" id="role-table"></table></div>
+      </div>
+      <details class="panel web"><summary>Recent team changes</summary><ul class="history" id="team-log" style="margin-top:10px"></ul></details>
       <form class="panel" id="add-user">
         <h2>Add a person</h2>
         <div class="form-grid">
           <label class="field"><span>Name</span><input name="name" autocomplete="off" required></label>
           <label class="field"><span>Email</span><input name="email" type="email" autocomplete="off" required></label>
           <label class="field"><span>Starting password (8 or more characters)</span><input name="password" type="text" autocomplete="off" minlength="8" required></label>
-          <label class="field"><span>Role</span><select name="role"><option value="staff">Staff</option><option value="owner">Owner</option></select></label>
+          <label class="field"><span>Role</span><select name="role"><option value="staff">Staff</option><option value="production">Production</option><option value="manager">Manager</option><option value="owner">Owner</option></select></label>
         </div>
         <div class="form-foot"><span class="muted">Give them their email and starting password. They can change the password under My Account.</span><button class="btn" type="submit">Add Person</button></div>
         <p class="err" id="add-err"></p>
@@ -426,6 +469,11 @@
           <label class="lead-row"><span>Call again if not picked up</span><span><input type="number" min="0" max="60" name="callAgain"> days after calling</span></label>
           <div class="form-foot"><span class="saved" id="lead-saved" aria-live="polite"></span><button class="btn" type="submit" id="lead-save">Save</button></div>
         </form>
+      </div>
+      <div class="panel" id="email-settings" hidden>
+        <h2>Email</h2>
+        <p id="mail-status-text"></p>
+        <div class="row" style="margin-top:10px"><a class="btn" id="mail-connect" hidden>Connect Outlook</a><button class="btn white small" type="button" id="mail-disconnect" hidden>Disconnect</button></div>
       </div>
       <div class="panel">
         <h2>shopVOX</h2>
@@ -505,6 +553,10 @@
     </div>
     <div class="group"><span class="label">Key dates</span><div class="dates" id="dates"></div></div>
     <label class="field"><span>Notes</span><textarea id="f-notes" placeholder="Anything the team should know"></textarea></label>
+    <div class="group" id="mail-box" hidden>
+      <span class="label">Emails with this customer</span>
+      <div id="mail-in-order"></div>
+    </div>
     <div class="group">
       <span class="label">Remind me</span>
       <div class="form-grid">
@@ -522,6 +574,14 @@
   </div>
 </dialog>
 
+<dialog id="mail-dlg" aria-labelledby="mail-title">
+  <div class="dlg-head">
+    <h2 id="mail-title">Email</h2>
+    <button class="x" type="button" id="mail-close" aria-label="Close">×</button>
+  </div>
+  <div class="dlg-body" id="mail-body"></div>
+</dialog>
+
 <script>
   // How far ahead of the due date each step should happen, in work days (Mon–Fri).
   // Set on Settings & Help (saved on the website); these are only the starting numbers.
@@ -531,10 +591,11 @@
   const PROOF = [["", "Not sent yet"], ["sent", "Sent"], ["approved", "Approved"], ["not needed", "No proof needed"]];
   const ENGRAVING = [["", "No engraving"], ["to send", "Needs to go out"], ["at engraver", "At the engraver"], ["back", "Back in shop"]];
   const MAT = [["need", "Need to order"], ["ordered", "Ordered"], ["in", "In the shop"]];
-  const VIEWS = ["today", "orders", "shopping", "invoices", "team", "settings", "account"];
+  const VIEWS = ["today", "orders", "shopping", "email", "invoices", "team", "settings", "account"];
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const may = p => !!me && (me.role === "owner" || (me.perms || []).includes(p));
   let me = null, jobs = [], web = [], today = "", current = null, shopvox = null, syncing = false;
 
   // ---------- light / dark ----------
@@ -592,6 +653,11 @@
     $("me-name").textContent = me.name;
     $("nav-team").hidden = me.role !== "owner";
     document.querySelectorAll(".sv-only").forEach(a => a.hidden = !shopvox);
+    // What this person's account can do (the website checks it too)
+    $("nav-invoices").hidden = !shopvox || !may("money");
+    $("nav-email").hidden = !may("email");
+    document.querySelectorAll("[data-new]").forEach(b => b.hidden = !may("edit"));
+    if (first && may("email")) mailStatus();
     render(); fillSettings(); fillAccount();
     if (first) showView();   // a refresh keeps her place on the page
     if (sync && shopvox) syncNow();
@@ -600,11 +666,12 @@
   // ---------- menu ----------
   function showView() {
     let v = location.hash.slice(1);
-    if (!VIEWS.includes(v) || (v === "team" && me.role !== "owner") || (["quotes", "invoices"].includes(v) && !shopvox)) v = "today";
+    if (!VIEWS.includes(v) || (v === "team" && me.role !== "owner") || (v === "invoices" && (!shopvox || !may("money"))) || (v === "email" && !may("email"))) v = "today";
     for (const x of VIEWS) $("view-" + x).hidden = x !== v;
     document.querySelectorAll(".side a").forEach(a => { if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     if (v === "team") loadTeam();
     if (v === "quotes" || v === "invoices") loadList(v);
+    if (v === "email") loadInbox(true);
     window.scrollTo(0, 0);
   }
   addEventListener("hashchange", () => { if (me) showView(); });
@@ -654,15 +721,16 @@
   setInterval(async () => {
     if (document.visibilityState !== "visible" || !me) return;
     if (shopvox) await syncNow(false, true);
+    if (may("email") && mail && mail.connected) loadInbox();
     if (!(dlgEl && dlgEl.open)) load(false).catch(() => {});
   }, 60000);
 
   // ---------- settings & account ----------
   function fillSettings() {
-    const f = $("lead-form"), owner = me.role === "owner";
+    const f = $("lead-form"), owner = may("settings");
     for (const k of Object.keys(LEAD)) if (f.elements[k]) { if (document.activeElement !== f.elements[k]) f.elements[k].value = LEAD[k]; f.elements[k].disabled = !owner; }
     $("lead-save").hidden = !owner;
-    $("lead-owner-note").textContent = owner ? "" : " Only an owner can change them.";
+    $("lead-owner-note").textContent = owner ? "" : " Your account can't change them.";
   }
   $("lead-form").onsubmit = async e => {
     e.preventDefault();
@@ -682,21 +750,49 @@
   };
 
   // ---------- team ----------
+  const ROLE_NAMES = { owner: "Owner", manager: "Manager", staff: "Staff", production: "Production" };
+  const PERM_WORDS = {
+    money: ["See prices and money", "Prices, totals, what customers owe, and the Invoices page"],
+    invoice: ["Make invoices", "The Make Invoice button"],
+    edit: ["Add and change orders", "New orders, customer details, due dates, notes, removing orders"],
+    shopvox: ["Work in shopVOX", "Make sales orders in shopVOX, add shopVOX notes, files and proofs"],
+    email: ["Read and answer email", "Customer emails, in each order and on the Email page"],
+    settings: ["Change reminder days", "The numbers on Settings & Help"],
+  };
   async function loadTeam() {
     const d = await api("/api/orders/users");
-    $("team-table").innerHTML = `<thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Last log-in</th><th><span class="sr-only">Changes</span></th></tr></thead><tbody>` +
-      d.users.map(u => `<tr${u.active ? "" : ' class="muted"'}><td><b>${esc(u.name)}</b>${u.id === me.id ? " (you)" : ""}${u.active ? "" : " · turned off"}</td><td>${esc(u.email)}</td>
-        <td><label class="inline"><span class="sr-only">Role for ${esc(u.name)}</span><select data-role="${u.id}"><option value="staff"${u.role === "staff" ? " selected" : ""}>Staff</option><option value="owner"${u.role === "owner" ? " selected" : ""}>Owner</option></select></label></td>
-        <td>${u.last_login ? esc(new Date(u.last_login.replace(" ", "T") + "Z").toLocaleDateString("en-US", { month: "short", day: "numeric" })) : "Never"}</td>
-        <td style="text-align:right;white-space:nowrap"><button class="btn white small" type="button" data-reset="${u.id}">New Password</button>
-          ${u.id === me.id ? "" : `<button class="btn white small" type="button" data-active="${u.id}:${u.active ? 0 : 1}">${u.active ? "Turn Off" : "Turn On"}</button>`}</td></tr>`).join("") + `</tbody>`;
+    $("role-table").innerHTML = `<thead><tr><th></th>${Object.keys(ROLE_NAMES).map(r => `<th>${ROLE_NAMES[r]}</th>`).join("")}</tr></thead><tbody>
+      <tr><td>See the board, move orders along, tick off to-dos, set reminders</td>${Object.keys(ROLE_NAMES).map(() => `<td class="yes">Yes</td>`).join("")}</tr>
+      ${d.perms.map(p => `<tr><td><b>${PERM_WORDS[p][0]}</b><br><span class="muted" style="font-size:0.88rem">${PERM_WORDS[p][1]}</span></td>${Object.keys(ROLE_NAMES).map(r => d.roles[r].includes(p) ? `<td class="yes">Yes</td>` : `<td class="no">No</td>`).join("")}</tr>`).join("")}
+      <tr><td><b>Manage the team</b> and connect email</td>${Object.keys(ROLE_NAMES).map(r => r === "owner" ? `<td class="yes">Yes</td>` : `<td class="no">No</td>`).join("")}</tr></tbody>`;
+    $("team-list").innerHTML = d.users.map(u => `<div class="person${u.active ? "" : " muted"}">
+      <div class="top">
+        <span><b style="font-size:1.1rem">${esc(u.name)}</b>${u.id === me.id ? " (you)" : ""}${u.active ? "" : " · <b>turned off</b>"}<br><span class="muted">${esc(u.email)} · last log-in ${u.last_login ? esc(new Date(u.last_login.replace(" ", "T") + "Z").toLocaleDateString("en-US", { month: "short", day: "numeric" })) : "never"}</span></span>
+        <span class="row">
+          <label class="inline"><span class="sr-only">Role for ${esc(u.name)}</span><select data-role="${u.id}">${Object.keys(ROLE_NAMES).map(r => `<option value="${r}"${u.role === r ? " selected" : ""}>${ROLE_NAMES[r]}</option>`).join("")}</select></label>
+          ${u.role === "owner" ? "" : `<button class="btn white small" type="button" data-sw="${u.id}">Change</button>`}
+          <button class="btn white small" type="button" data-reset="${u.id}">New Password</button>
+          ${u.id === me.id ? "" : `<button class="btn white small" type="button" data-active="${u.id}:${u.active ? 0 : 1}">${u.active ? "Turn Off" : "Turn On"}</button>`}
+        </span>
+      </div>
+      <div class="can-list">${u.role === "owner" ? `<span class="flag green">Everything</span>` : (u.perms.length ? u.perms.map(p => `<span class="flag green">${PERM_WORDS[p][0]}</span>`).join("") : `<span class="flag">Board only</span>`)}${u.custom ? `<span class="flag yellow">Changed from ${ROLE_NAMES[u.role]}</span>` : ""}</div>
+      <form class="switches" data-swf="${u.id}" hidden>
+        ${d.perms.map(p => `<label><input type="checkbox" value="${p}"${u.perms.includes(p) ? " checked" : ""}><span><b>${PERM_WORDS[p][0]}</b><br><span class="muted">${PERM_WORDS[p][1]}</span></span></label>`).join("")}
+        <div class="row" style="grid-column:1/-1"><button class="btn small" type="submit">Save</button>${u.custom ? `<button class="btn white small" type="button" data-back="${u.id}">Back to ${ROLE_NAMES[u.role]}</button>` : ""}</div>
+      </form>
+    </div>`).join("");
+    $("team-log").innerHTML = (d.log || []).map(l => `<li><b>${esc(l.who)}</b> · ${esc(l.what)} <span class="muted">· ${esc(new Date(l.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}</span></li>`).join("") || `<li class="muted">Nothing yet.</li>`;
+    const box = $("team-list");
     const put = async (id, body, ok) => { try { await api(`/api/orders/users/${id}`, "PUT", body); if (ok) alert(ok); } catch (err) { alert(err.message); } loadTeam(); };
-    $("team-table").querySelectorAll("[data-role]").forEach(s => s.onchange = () => put(s.dataset.role, { role: s.value }));
-    $("team-table").querySelectorAll("[data-reset]").forEach(b => b.onclick = () => {
+    box.querySelectorAll("[data-role]").forEach(s => s.onchange = () => put(s.dataset.role, { role: s.value }));
+    box.querySelectorAll("[data-sw]").forEach(b => b.onclick = () => { const f = box.querySelector(`[data-swf="${b.dataset.sw}"]`); f.hidden = !f.hidden; });
+    box.querySelectorAll("[data-swf]").forEach(f => f.onsubmit = e => { e.preventDefault(); put(f.dataset.swf, { perms: [...f.querySelectorAll("input:checked")].map(i => i.value) }); });
+    box.querySelectorAll("[data-back]").forEach(b => b.onclick = () => put(b.dataset.back, { perms: null }));
+    box.querySelectorAll("[data-reset]").forEach(b => b.onclick = () => {
       const pw = prompt("Type a new password for them (8 or more characters). Give it to them; they can change it under My Account.");
       if (pw) put(b.dataset.reset, { password: pw }, "Password changed. They'll need to log in again with the new one.");
     });
-    $("team-table").querySelectorAll("[data-active]").forEach(b => b.onclick = () => {
+    box.querySelectorAll("[data-active]").forEach(b => b.onclick = () => {
       const [id, on] = b.dataset.active.split(":");
       if (on === "0" && !confirm("Turn off this account? They won't be able to log in until it's turned back on. Nothing they did is lost.")) return;
       put(id, { active: on === "1" });
@@ -760,7 +856,7 @@
       ["Made by", o.createdBy + (o.created ? " · " + when(o.created) : "")], ["Last changed", o.updatedBy + (o.updated ? " · " + when(o.updated) : "")]]
       .filter(([, v]) => v && String(v).trim() && v !== " · ");
     body.innerHTML = `
-      <div class="money"><span>SO <b>${esc(o.so)}</b></span><span>${stateTag(o.state)}</span><span>Total <b>${usd(o.total)}</b></span><span>Paid <b>${usd(o.paid)}</b></span><span>Still owed <b>${usd(o.balance)}</b></span></div>
+      <div class="money"><span>SO <b>${esc(o.so)}</b></span><span>${stateTag(o.state)}</span>${o.noMoney ? "" : `<span>Total <b>${usd(o.total)}</b></span><span>Paid <b>${usd(o.paid)}</b></span><span>Still owed <b>${usd(o.balance)}</b></span>`}</div>
       ${o.title || o.description ? `<div><b>${esc(o.title)}</b>${o.description ? `<p class="muted" style="white-space:pre-wrap">${esc(o.description)}</p>` : ""}</div>` : ""}
       <div class="dates">${facts.map(([l, v]) => `<div class="date"><small>${esc(l)}</small><b>${v}</b></div>`).join("")}</div>
       ${o.billing || o.shipping ? `<div class="dates">${o.billing ? `<div class="date"><small>Bill to</small><span style="white-space:pre-wrap">${esc(o.billing)}</span></div>` : ""}${o.shipping ? `<div class="date"><small>Ship to</small><span style="white-space:pre-wrap">${esc(o.shipping)}</span></div>` : ""}</div>` : ""}
@@ -770,10 +866,10 @@
             ${it.description ? `<br><span class="muted" style="white-space:pre-wrap">${esc(it.description)}</span>` : ""}
             ${it.fields.length ? `<br><span class="muted">${it.fields.map(f => `${esc(f.name)}: <b>${esc(f.value)}</b>`).join(" · ")}</span>` : ""}</td>
             <td class="num">${esc(it.qty)}${it.uom ? " " + esc(it.uom) : ""}</td><td class="num">${usd(it.price)}</td><td class="num">${usd(it.total)}</td></tr>`).join("")}
-          ${o.charges.map(c => `<tr><td>${esc(c.name)} charge</td><td></td><td></td><td class="num">${usd(c.amount)}</td></tr>`).join("")}
+          ${o.noMoney ? "" : `${o.charges.map(c => `<tr><td>${esc(c.name)} charge</td><td></td><td></td><td class="num">${usd(c.amount)}</td></tr>`).join("")}
           <tr><td colspan="3" class="num">Subtotal</td><td class="num">${usd(o.subtotal)}</td></tr>
           <tr><td colspan="3" class="num">Tax</td><td class="num">${usd(o.taxTotal)}</td></tr>
-          <tr><td colspan="3" class="num"><b>Total</b></td><td class="num"><b>${usd(o.total)}</b></td></tr>
+          <tr><td colspan="3" class="num"><b>Total</b></td><td class="num"><b>${usd(o.total)}</b></td></tr>`}
           </tbody></table></div>` : `<p class="muted">No items yet.</p>`}
         <p class="muted" style="font-size:0.9rem">To add or change items on this order, use shopVOX.</p>
       </div>
@@ -797,6 +893,11 @@
         <form class="row" id="sv-file"><label class="sr-only" for="sv-file-input">File to add</label><input type="file" id="sv-file-input"><button class="btn white small" type="submit">Upload</button><span class="muted" id="sv-file-msg"></span></form>
       </div>
       <p class="muted" style="font-size:0.85rem">${d.cached ? "Saved copy from " + ago(d.at) + ". Press Refresh to check shopVOX again." : "Just checked shopVOX."}</p>`;
+    // Only what this person's account can do
+    if (!may("shopvox")) body.querySelectorAll("#sv-note, #sv-file, [data-proof]").forEach(f => f.hidden = true);
+    if (!may("invoice")) $("sv-invoice").closest(".row").hidden = true;
+    // The customer's email from shopVOX, so their emails show up here
+    if (!j.email && o.contactEmail && may("edit")) saveJob(j.id, { email: o.contactEmail }).then(loadOrderMail).catch(() => {});
     body.querySelectorAll("[data-proof]").forEach(f => f.onsubmit = async e => {
       e.preventDefault(); const file = f.querySelector("input").files[0]; if (!file) return;
       const msg = f.querySelector("span"); msg.textContent = "Uploading…";
@@ -864,6 +965,142 @@
       } catch (err) {}
     }, 600);
   });
+
+  // ---------- email (the shop's Outlook) ----------
+  let mail = null, inbox = [];
+  const mailWhen = t => {
+    if (!t) return "";
+    const d = new Date(t), sameDay = d.toDateString() === new Date().toDateString();
+    return d.toLocaleString("en-US", sameDay ? { hour: "numeric", minute: "2-digit" } : { month: "short", day: "numeric" });
+  };
+  async function mailStatus() {
+    try { mail = await api("/api/orders/mail/status"); } catch (e) { mail = null; }
+    const box = $("email-settings");
+    box.hidden = !mail;
+    if (!mail) return;
+    $("mail-status-text").innerHTML = !mail.ready
+      ? `Email isn't set up on the website yet. It needs a free Microsoft app registration (the website's maintainer adds <code>MS_CLIENT_ID</code> and <code>MS_CLIENT_SECRET</code>; see the README).`
+      : mail.connected
+        ? `Connected to <b>${esc(mail.account)}</b>.${mail.error ? ` <span class="late-txt">${esc(mail.error)}. Press Connect Outlook again.</span>` : " Each order shows that customer's emails, and you can answer from the order."}`
+        : `Not connected yet.${mail.canConnect ? " Press Connect Outlook and sign in to the shop's email (WhimsicalPig@hotmail.com)." : " Ask the owner to connect the shop's email."}`;
+    const back = location.pathname + "#settings";
+    $("mail-connect").hidden = !mail.ready || !mail.canConnect;
+    $("mail-connect").textContent = mail.connected ? "Connect Again" : "Connect Outlook";
+    $("mail-connect").href = "/api/orders/mail/connect?back=" + encodeURIComponent(back);
+    $("mail-disconnect").hidden = !mail.connected || !mail.canConnect;
+    if (mail.connected) loadInbox();
+  }
+  $("mail-disconnect").onclick = async () => {
+    if (!confirm("Disconnect the shop's email from this app? Nobody here will see emails until it's connected again.")) return;
+    await api("/api/orders/mail/disconnect", "POST"); mailStatus();
+  };
+  function mailRows(list, withOrders) {
+    return list.map((m, i) => `<li><button class="mail-row${m.read ? "" : " unread"}" type="button" data-mail="${i}">
+      <span class="dot2"></span>
+      <span style="min-width:0"><span class="who">${m.sent ? "To " + esc((m.to[0] || {}).name || (m.to[0] || {}).email || "") : esc(m.from.name || m.from.email)}</span>${m.files ? " 📎" : ""}<br>
+        <span class="subj">${esc(m.subject)}</span><br><span class="prev">${esc(m.preview)}</span></span>
+      <span class="when2">${mailWhen(m.at)}</span></button>
+      ${withOrders ? `<div class="mail-extra">${m.orders.length ? m.orders.map(o => `<button class="flag green" type="button" data-oj="${o.id}" style="border:0;cursor:pointer">${esc(o.customer || "Order")}${o.so ? " · SO " + esc(o.so) : ""}${o.done ? " (picked up)" : ""}</button>`).join("")
+        : may("edit") ? `<label class="inline"><span class="sr-only">Add this sender to an order</span><select data-link="${i}"><option value="">Add ${esc(m.from.email)} to an order…</option>${jobs.filter(j => j.stage !== "done").map(j => `<option value="${j.id}">${esc(j.customer || "Order")}${j.so ? " · SO " + esc(j.so) : ""}</option>`).join("")}</select></label>` : `<span class="muted">Not on an order</span>`}</div>` : ""}
+    </li>`).join("");
+  }
+  function wireMail(box, list, job) {
+    box.querySelectorAll("[data-mail]").forEach(b => b.onclick = () => openMail(list[+b.dataset.mail], job || jobs.find(j => (list[+b.dataset.mail].orders || []).some(o => o.id === j.id))));
+    box.querySelectorAll("[data-oj]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.oj)));
+    box.querySelectorAll("[data-link]").forEach(sel => sel.onchange = async () => {
+      const m = list[+sel.dataset.link], j = jobs.find(x => x.id === +sel.value); if (!j) return;
+      const emails = [...new Set([...(j.email || "").split(/[,;\s]+/).filter(Boolean), m.from.email])].join(", ");
+      try { await saveJob(j.id, { email: emails }); loadInbox(true); } catch (err) { alert(err.message); }
+    });
+  }
+  async function loadInbox(fresh) {
+    if (!may("email") || !mail || !mail.connected) {
+      $("today-mail").hidden = true; $("n-email").textContent = "";
+      $("mail-note").textContent = mail && !mail.connected ? "The shop's email isn't connected yet. See Settings & Help → Email." : "";
+      $("inbox").innerHTML = ""; return;
+    }
+    try {
+      const d = await api("/api/orders/mail/inbox" + (fresh ? "?fresh=1" : ""));
+      inbox = d.list;
+    } catch (err) { $("mail-note").textContent = err.message; return; }
+    $("mail-note").innerHTML = `The newest emails in the shop's inbox. Emails from a customer on an order show that order; press it to open the order. Not on an order yet? Pick one to add that address to it, and their emails show in the order from then on.`;
+    $("inbox").innerHTML = mailRows(inbox, true) || `<li class="muted">No emails.</li>`;
+    wireMail($("inbox"), inbox);
+    const news = inbox.filter(m => !m.read && m.orders.length);
+    $("n-email").textContent = news.length || "";
+    $("today-mail").hidden = !news.length;
+    $("today-mail-list").innerHTML = mailRows(news, true);
+    wireMail($("today-mail-list"), news);
+  }
+  $("inbox-refresh").onclick = () => loadInbox(true);
+
+  // An order's emails
+  async function loadOrderMail(fresh) {
+    const j = current, box = $("mail-in-order");
+    $("mail-box").hidden = !j || !may("email") || !mail || !mail.connected;
+    if ($("mail-box").hidden) return;
+    if (!j.email) { box.innerHTML = `<p class="muted">Add the customer's email above and their emails show up here.</p>`; return; }
+    box.innerHTML = `<p class="muted">Looking for emails with ${esc(j.email)}…</p>`;
+    try {
+      const d = await api(`/api/orders/mail/with?email=${encodeURIComponent(j.email)}${fresh ? "&fresh=1" : ""}`);
+      if (!current || current.id !== j.id) return;
+      box.innerHTML = `<div class="row" style="margin-bottom:6px"><button class="btn small" type="button" id="mail-new">New Email</button><button class="linkbtn" type="button" id="mail-ref">Refresh</button></div>` +
+        (d.list.length ? `<ul class="mail-list">${mailRows(d.list, false)}</ul>` : `<p class="muted">No emails with ${esc(j.email)} yet.</p>`);
+      wireMail(box, d.list, j);
+      $("mail-new").onclick = () => compose(j);
+      $("mail-ref").onclick = () => loadOrderMail(true);
+    } catch (err) { box.innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+  }
+
+  // Read one email, answer it, save its attachments to the shopVOX order
+  const mailDlg = $("mail-dlg");
+  $("mail-close").onclick = () => mailDlg.close();
+  async function openMail(m, job) {
+    $("mail-title").textContent = m.subject;
+    $("mail-body").innerHTML = `<p class="muted">Opening…</p>`;
+    mailDlg.showModal();
+    let d;
+    try { d = await api(`/api/orders/mail/message?id=${encodeURIComponent(m.id)}`); }
+    catch (err) { $("mail-body").innerHTML = `<p class="err">${esc(err.message)}</p>`; return; }
+    const who = a => a.name ? `${esc(a.name)} &lt;${esc(a.email)}&gt;` : esc(a.email);
+    $("mail-body").innerHTML = `
+      <div><b>From:</b> ${who(d.from)}<br><b>To:</b> ${d.to.map(who).join(", ")}${d.cc.length ? `<br><b>Cc:</b> ${d.cc.map(who).join(", ")}` : ""}<br><span class="muted">${esc(new Date(d.at).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}</span>
+        ${job ? `<br><span class="flag green">${esc(job.customer || "Order")}${job.so ? " · SO " + esc(job.so) : ""}</span>` : ""}</div>
+      <div class="mail-body">${esc(d.text)}</div>
+      ${d.attachments.length ? `<div class="group"><span class="label">Attachments</span><ul class="files-list">${d.attachments.map((a, i) => `<li class="row">
+          <a href="/api/orders/mail/attachment?id=${encodeURIComponent(d.id)}&aid=${encodeURIComponent(a.id)}">${esc(a.name)}</a> <span class="muted">${Math.max(1, Math.round(a.size / 1024))} KB</span>
+          ${job && job.sv_id && shopvox && may("shopvox") ? `<button class="btn white small" type="button" data-att="${i}">Save to shopVOX order</button>` : ""}</li>`).join("")}</ul></div>` : ""}
+      <form class="group" id="reply-form"><span class="label">Answer</span>
+        <textarea id="reply-text" style="min-height:140px;padding:12px;border:2px solid var(--field);border-radius:12px;background:var(--card);color:var(--text);font-size:1rem" placeholder="Type your answer. It's sent from the shop's email and kept in Sent."></textarea>
+        <div class="row"><button class="btn" type="submit">Send Answer</button><span class="muted" id="reply-msg"></span></div></form>`;
+    $("mail-body").querySelectorAll("[data-att]").forEach(b => b.onclick = async () => {
+      const a = d.attachments[+b.dataset.att]; b.disabled = true; b.textContent = "Saving…";
+      try { await api(`/api/orders/mail/attachment?id=${encodeURIComponent(d.id)}&aid=${encodeURIComponent(a.id)}`, "POST", { sv_id: job.sv_id }); b.textContent = "Saved to shopVOX ✓"; }
+      catch (err) { b.textContent = "Save to shopVOX order"; b.disabled = false; alert(err.message); }
+    });
+    $("reply-form").onsubmit = async e => {
+      e.preventDefault(); const text = $("reply-text").value.trim(); if (!text) return;
+      $("reply-msg").textContent = "Sending…";
+      try { await api("/api/orders/mail/reply", "POST", { id: d.id, text, job_id: job ? job.id : 0 }); $("reply-msg").textContent = "Sent ✓"; $("reply-text").value = ""; if (current) { loadOrderMail(true); loadHistory(); } }
+      catch (err) { $("reply-msg").textContent = err.message; }
+    };
+    if (!m.read) { m.read = true; loadInbox(); }
+  }
+  function compose(job) {
+    $("mail-title").textContent = "New Email";
+    $("mail-body").innerHTML = `<form class="group" id="compose-form">
+      <label class="field"><span>To</span><input id="c-to" type="email" multiple value="${esc((job.email || "").split(/[,;\s]+/)[0] || "")}"></label>
+      <label class="field"><span>Subject</span><input id="c-subj" value="${esc("Your order" + (job.so ? " #" + job.so : "") + " from The Whimsical Pig")}"></label>
+      <label class="field"><span>Message</span><textarea id="c-text" style="min-height:180px">Hi ${esc((job.customer || "").split(" ")[0] || "there")},\n\n\n\nThank you!\nThe Whimsical Pig</textarea></label>
+      <div class="row"><button class="btn" type="submit">Send</button><span class="muted" id="c-msg"></span></div></form>`;
+    mailDlg.showModal();
+    $("compose-form").onsubmit = async e => {
+      e.preventDefault(); $("c-msg").textContent = "Sending…";
+      try { await api("/api/orders/mail/send", "POST", { to: $("c-to").value, subject: $("c-subj").value, text: $("c-text").value, job_id: job.id });
+        mailDlg.close(); loadOrderMail(true); loadHistory(); }
+      catch (err) { $("c-msg").textContent = err.message; }
+    };
+  }
 
   // ---------- dates ----------
   const toDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -1127,7 +1364,7 @@
     draft = { customer: "", due: "", what: "", so: "", phone: "", email: "", notes: "", stage: "new", proof: "", engraving: "", materials: [], ...pre };
     $("dlg-title").textContent = "New Order";
     draft.items = [{ name: "", qty: 1, price: "" }];
-    $("new-sv").hidden = !shopvox; $("sv-box").hidden = true; $("make-sv").checked = true; $("new-sv-parts").hidden = false;
+    $("new-sv").hidden = !shopvox || !may("shopvox"); $("sv-box").hidden = true; $("mail-box").hidden = true; $("make-sv").checked = true; $("new-sv-parts").hidden = false;
     if (shopvox) drawItems();
     fillDialog(); $("saved").textContent = ""; $("hist-box").hidden = true;
     dlgEl.showModal(); $("f-customer").focus();
@@ -1141,6 +1378,7 @@
     fillDialog(); $("saved").textContent = "Changes save by themselves.";
     dlgEl.showModal(); loadHistory();
     if (j.sv_id && shopvox) { $("sv-body").innerHTML = `<p class="muted">Loading…</p>`; loadSv(); }
+    loadOrderMail();
   }
   async function loadHistory() {
     if (!current) return;
@@ -1157,7 +1395,8 @@
     const j = data();
     for (const k of TEXT) { const el = $("f-" + k); if (document.activeElement !== el) el.value = j[k] || ""; }
     // shopVOX owns the customer and SO # of its orders
-    $("f-customer").disabled = $("f-so").disabled = !!(current && current.sv_id);
+    $("f-customer").disabled = $("f-so").disabled = !!(current && current.sv_id) || !may("edit");
+    for (const k of ["due", "what", "phone", "email", "notes"]) $("f-" + k).disabled = !!current && !may("edit");
     $("f-so").closest("label").hidden = !!(draft && shopvox && $("make-sv").checked);
     choiceButtons($("c-stage"), [...STAGES, ["done", "Picked Up"]], j.stage, v => change({ stage: v }));
     choiceButtons($("c-proof"), PROOF, j.proof, v => change({ proof: v, ...(v === "sent" && j.stage === "new" ? { stage: "proof" } : {}), ...(v === "approved" && ["new", "proof"].includes(j.stage) ? { stage: "approved" } : {}) }));
@@ -1182,7 +1421,7 @@
       `<div class="date ${ok ? "done" : d < today ? "late" : ""}"><small>${l}</small><b>${nice(d)}${ok ? " ✓" : d < today ? " (late)" : ""}</b></div>`).join("")
       : `<p class="muted">Add a due date and the other dates fill in by themselves.</p>`;
     $("called-line").textContent = j.stage === "ready" ? (j.called_at ? `Customer was called ${nice(j.called_at)}.` : "The customer hasn't been called yet.") : "";
-    $("create").hidden = !!current; $("del").hidden = !current;
+    $("create").hidden = !!current; $("del").hidden = !current || !may("edit");
   }
   let savedTimer;
   function flashSaved() { $("saved").textContent = "Saved ✓"; clearTimeout(savedTimer); savedTimer = setTimeout(() => $("saved").textContent = "", 2500); }
@@ -1200,7 +1439,8 @@
   }
   for (const k of TEXT) $("f-" + k).addEventListener("change", e => {
     if (k === "customer" && current) $("dlg-title").textContent = e.target.value || "Order";
-    change({ [k]: e.target.value });
+    const done = change({ [k]: e.target.value });
+    if (k === "email" && current) done.then(() => loadOrderMail(true));
   });
   $("add-mat").onsubmit = e => {
     e.preventDefault();
@@ -1211,7 +1451,7 @@
   $("create").onclick = async () => {
     for (const k of TEXT) draft[k] = $("f-" + k).value;
     try {
-      const toSv = shopvox && $("make-sv").checked;
+      const toSv = shopvox && may("shopvox") && $("make-sv").checked;
       if (toSv && !draft.customer.trim()) { $("saved").textContent = "Type the customer first."; return; }
       $("create").disabled = true;
       const d = toSv
