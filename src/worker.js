@@ -137,7 +137,26 @@ const SCHEMA = [
      max_uses INTEGER NOT NULL DEFAULT 0,
      created_at TEXT NOT NULL DEFAULT (datetime('now'))
    )`,
+  // Order Board (board.html): one row per job the shop is working on
+  `CREATE TABLE IF NOT EXISTS board_jobs (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     so TEXT NOT NULL DEFAULT '',
+     customer TEXT NOT NULL DEFAULT '',
+     phone TEXT NOT NULL DEFAULT '',
+     email TEXT NOT NULL DEFAULT '',
+     what TEXT NOT NULL DEFAULT '',
+     due TEXT NOT NULL DEFAULT '',
+     stage TEXT NOT NULL DEFAULT 'new',
+     proof TEXT NOT NULL DEFAULT '',
+     engraving TEXT NOT NULL DEFAULT '',
+     materials TEXT NOT NULL DEFAULT '[]',
+     notes TEXT NOT NULL DEFAULT '',
+     request_id INTEGER,
+     created_at TEXT NOT NULL DEFAULT (datetime('now')),
+     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+   )`,
 ];
+
 // Changes to tables that may already exist from an earlier version
 const MIGRATIONS = [
   `ALTER TABLE requests ADD COLUMN note TEXT NOT NULL DEFAULT ''`,
@@ -242,6 +261,11 @@ async function route(request, env, url, path, ctx) {
     if (rsv && m === "POST") return sendRequestToShopvox(env, +rsv[1], url.origin);
     if (path === "/api/admin/shopvox-test" && m === "POST") return shopvoxTest(env);
     if (path === "/api/admin/shopvox-peek" && m === "GET") return shopvoxPeek(env);
+    if (path === "/api/admin/board" && m === "GET") return listBoard(env);
+    if (path === "/api/admin/board" && m === "POST") return saveBoardJob(request, env, 0);
+    const bm = path.match(/^\/api\/admin\/board\/(\d+)$/);
+    if (bm && m === "PUT") return saveBoardJob(request, env, +bm[1]);
+    if (bm && m === "DELETE") { await env.DB.prepare(`DELETE FROM board_jobs WHERE id = ?`).bind(+bm[1]).run(); return json({ ok: true }); }
     if (path === "/api/admin/visits" && m === "GET") return visitStats(env);
     if (path === "/api/admin/test-orders" && m === "DELETE") return deleteTestOrders(env);
     if (path === "/api/admin/backup" && m === "GET") return backup(env);
@@ -2128,9 +2152,74 @@ async function resetPreviewData(env) {
   if (!env.PREVIEW) return json({ error: "Only the preview site can be reset." }, 403);
   await env.DB.batch([
     "DELETE FROM request_file_parts", "DELETE FROM request_files", "DELETE FROM requests", "DELETE FROM shop_orders",
-    "DELETE FROM site_photos", "DELETE FROM page_views", "DELETE FROM kv WHERE key NOT IN ('catalog')",
+    "DELETE FROM site_photos", "DELETE FROM page_views", "DELETE FROM board_jobs", "DELETE FROM kv WHERE key NOT IN ('catalog')",
   ].map(sql => env.DB.prepare(sql)));
   return json({ ok: true });
+}
+
+// ---------------------------------------------------------------- order board
+// board.html: every job on one screen, with its dates worked back from the due date.
+// The dates are worked out on the page; the database keeps only what a person enters.
+const BOARD_STAGES = ["new", "proof", "approved", "production", "ready", "done"];
+const PROOF_STATES = ["", "not needed", "sent", "approved"];
+const ENGRAVING_STATES = ["", "to send", "at engraver", "back"];
+const MATERIAL_STATES = ["need", "ordered", "in"];
+const boardRow = r => ({ ...r, materials: (() => { try { return JSON.parse(r.materials); } catch { return []; } })() });
+
+async function listBoard(env) {
+  const [{ results: jobs }, { results: web }] = await Promise.all([
+    env.DB.prepare(`SELECT * FROM board_jobs WHERE stage != 'done' OR updated_at > datetime('now', '-14 days')
+                    ORDER BY CASE WHEN due = '' THEN 1 ELSE 0 END, due, id`).all(),
+    // Website "Start an Order" requests from the last 60 days that aren't on the board yet
+    env.DB.prepare(`SELECT id, ref, type, name, email, phone, needed_by, created_at FROM requests
+                    WHERE status != 'done' AND created_at > datetime('now', '-60 days')
+                      AND ref NOT LIKE 'WP-TEST-%'
+                      AND id NOT IN (SELECT request_id FROM board_jobs WHERE request_id IS NOT NULL)
+                    ORDER BY id DESC LIMIT 20`).all(),
+  ]);
+  return json({ jobs: jobs.map(boardRow), web, today: todayNY() }, 200, { "Cache-Control": "no-store" });
+}
+
+async function saveBoardJob(request, env, id) {
+  const b = await readJson(request);
+  const fields = {}, set = (k, v) => { if (b[k] !== undefined) fields[k] = v; };
+  set("so", cleanText(b.so, 30));
+  set("customer", cleanText(b.customer, 120));
+  set("phone", cleanText(b.phone, 40));
+  set("email", cleanText(b.email, 160));
+  set("what", cleanText(b.what, 300));
+  set("notes", String(b.notes ?? "").slice(0, 4000));
+  if (b.due !== undefined) {
+    if (b.due && !/^\d{4}-\d{2}-\d{2}$/.test(b.due)) return json({ error: "Pick a due date." }, 400);
+    fields.due = b.due || "";
+  }
+  if (b.stage !== undefined) {
+    if (!BOARD_STAGES.includes(b.stage)) return json({ error: "Unknown step." }, 400);
+    fields.stage = b.stage;
+  }
+  if (b.proof !== undefined) fields.proof = PROOF_STATES.includes(b.proof) ? b.proof : "";
+  if (b.engraving !== undefined) fields.engraving = ENGRAVING_STATES.includes(b.engraving) ? b.engraving : "";
+  if (b.materials !== undefined) {
+    const list = (Array.isArray(b.materials) ? b.materials : []).slice(0, 30)
+      .map(x => ({ name: cleanText(x && x.name, 120), status: MATERIAL_STATES.includes(x && x.status) ? x.status : "need" }))
+      .filter(x => x.name);
+    fields.materials = JSON.stringify(list);
+  }
+  if (b.request_id !== undefined && id === 0) fields.request_id = Number.isInteger(b.request_id) ? b.request_id : null;
+
+  if (id === 0) {
+    if (!fields.customer && !fields.what) return json({ error: "Add a customer or what the order is." }, 400);
+    const keys = Object.keys(fields);
+    const row = await env.DB.prepare(`INSERT INTO board_jobs (${keys.join(", ")}) VALUES (${keys.map(() => "?").join(", ")}) RETURNING *`)
+      .bind(...keys.map(k => fields[k])).first();
+    return json({ ok: true, job: boardRow(row) });
+  }
+  const keys = Object.keys(fields);
+  if (!keys.length) return json({ error: "Nothing to change." }, 400);
+  const row = await env.DB.prepare(`UPDATE board_jobs SET ${keys.map(k => k + " = ?").join(", ")}, updated_at = datetime('now') WHERE id = ? RETURNING *`)
+    .bind(...keys.map(k => fields[k]), id).first();
+  if (!row) return json({ error: "That order isn't on the board any more." }, 404);
+  return json({ ok: true, job: boardRow(row) });
 }
 
 // ---------------------------------------------------------------- cleanup & backup
@@ -2151,14 +2240,15 @@ async function deleteTestOrders(env) {
 // Customers' photos aren't in it (they'd make it huge); they stay in Order Backup.
 async function backup(env) {
   const all = sql => env.DB.prepare(sql).all().then(r => r.results);
-  const [requests, files, orders, kv, codes] = await Promise.all([
+  const [requests, files, orders, kv, codes, board] = await Promise.all([
     all(`SELECT id, ref, type, name, email, phone, needed_by, fulfill, unit, summary, status, note, shopvox_id, promo, created_at FROM requests ORDER BY id`),
     all(`SELECT id, request_id, name, mime FROM request_files ORDER BY id`),
     all(`SELECT * FROM shop_orders ORDER BY id`),
     all(`SELECT key, value FROM kv WHERE key IN ('site', 'preorders', 'partners')`),
     all(`SELECT * FROM promo_codes ORDER BY id`),
+    all(`SELECT * FROM board_jobs ORDER BY id`),
   ]);
-  const body = JSON.stringify({ made: new Date().toISOString(), requests, request_files: files, shop_orders: orders, promo_codes: codes,
+  const body = JSON.stringify({ made: new Date().toISOString(), requests, request_files: files, shop_orders: orders, promo_codes: codes, board_jobs: board,
     settings: Object.fromEntries(kv.map(r => [r.key, JSON.parse(r.value)])) }, null, 2);
   return new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store",
     "Content-Disposition": `attachment; filename="whimsical-pig-backup-${todayNY()}.json"` } });

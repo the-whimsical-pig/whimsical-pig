@@ -286,6 +286,16 @@ Items are plain, common-size blanks, each with sizes to pick from; customers can
 
 The plan stays in the customer's browser. **Use This Plan in My Order** opens Start an Order (Military Framing → Shadow Box, or Framed Guidon or Flag for a frame) with the plan's picture added to their photos, the matching items ticked, and a "Shadow box plan" line (type, size, colors, mat, every item and size, the plate wording and their notes).
 
+## Order Board (board.html)
+One screen for every job the shop is working on, for the whole team. Log in with the Shop Admin password; Shop Admin has an **Order Board** button at the top.
+
+- **To do today** lists what needs doing now, worked out from each order's due date: send a proof, order a material, send a job out for engraving, chase engraving that isn't back, finish the order. Each line has a button that does it (Proof Sent, Ordered, Sent Out, It's Back, Ready for Pickup).
+- **Board**: columns New → Proof Sent → Approved → Making It → Ready for Pickup. Tap an order to change anything; changes save by themselves. **Picked Up** takes it off the board (kept for 14 days, and always in the backup).
+- **Shopping List**: every material still to order across all orders, with its order-by date, and what's on the way.
+- Website "Start an Order" requests from the last 60 days show at the top until they're added to the board.
+- How far ahead each step happens is set at the top of the script in `board.html` (`LEAD`, in work days): proof 5, materials 7, engraving out 7, engraving back 2, finished 1 day before it's due.
+- Stored in the `board_jobs` table (in the backup as `board_jobs`). shopVOX isn't read yet: that needs shopVOX's Advanced API add-on.
+
 ## Discount & referral codes (Admin → Codes)
 Codes for custom orders (Start an Order → shopVOX), not the online shop. Each code has what the customer gets (free text, like "10% off"), who it's for (an affiliate or partner, optional), an end date and a use limit (both optional), private notes, and an on/off switch.
 
