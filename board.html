@@ -200,6 +200,41 @@
   .sv-toggle input { width: 22px; height: 22px; accent-color: var(--pink-deep); }
   input:disabled { opacity: 0.65; }
 
+  /* Board / Calendar / List switch */
+  .views { display: flex; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; height: 48px; }
+  .views button { border: 0; background: var(--card); color: var(--text); font: 700 0.85rem var(--sans); padding: 0 18px; cursor: pointer; }
+  .views button[aria-pressed="true"] { background: var(--sel); color: var(--sel-ink); }
+  .board { grid-template-columns: repeat(6, minmax(200px, 1fr)); min-width: 1280px; }
+  /* Calendar */
+  .cal-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .cal-head h2 { font-size: 1.9rem; min-width: 240px; }
+  .cal-head .sv-toggle { margin-left: auto; font-weight: 400; }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 2px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--card); }
+  .cal .dow { font: 700 0.72rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-c); padding: 8px; border-bottom: 2px solid var(--line); }
+  .cal .day { min-height: 118px; padding: 6px; border-right: 1px solid var(--soft); border-bottom: 1px solid var(--soft); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .cal .day:nth-child(7n) { border-right: 0; }
+  .cal .day.other { opacity: 0.45; }
+  .cal .day.weekend { background: var(--col); }
+  .cal .day .n { font-weight: 700; font-size: 0.9rem; }
+  .cal .day.is-today .n { background: var(--sel); color: var(--sel-ink); border-radius: 999px; width: 28px; height: 28px; display: grid; place-items: center; }
+  .chip { display: block; width: 100%; text-align: left; border: 0; border-radius: 8px; padding: 4px 7px; font: 700 0.78rem/1.25 var(--sans); cursor: pointer; background: var(--pink); color: #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip.late { background: var(--late); color: #fff; }
+  .chip.step { background: var(--chip); color: var(--text2); font-weight: 400; }
+  .chip.step.late { background: var(--late-bg); color: var(--late); }
+  .chip.remind { background: var(--info-bg); color: var(--info); }
+  .chip.quote { background: var(--warn-bg); color: var(--warn); }
+  /* List view */
+  table.list th button { border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; padding: 0; }
+  table.list tr.clickable { cursor: pointer; } table.list tr.clickable:hover td { background: var(--hover); }
+  .week { display: grid; gap: 4px; }
+  .week h3 { font-size: 1.25rem; margin-top: 8px; }
+  .week button.row-btn { display: flex; gap: 12px; justify-content: space-between; align-items: center; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--soft); background: none; color: var(--text); padding: 10px 4px; font: inherit; cursor: pointer; flex-wrap: wrap; }
+  .week button.row-btn:hover { background: var(--hover); }
+  @media (max-width: 900px) {
+    .cal .day { min-height: 70px; padding: 3px; } .chip { font-size: 0.68rem; padding: 2px 4px; }
+    .cal .dow { padding: 6px 2px; font-size: 0.6rem; letter-spacing: 0.04em; }
+  }
+
   /* Log in */
   .gate { max-width: 440px; margin: 50px auto; padding: 0 16px; }
   .gate .panel { display: grid; gap: 14px; }
@@ -256,7 +291,6 @@
     <a href="#today"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Today<span class="count" id="n-today"></span></a>
     <a href="#orders"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>Orders<span class="count" id="n-orders"></span></a>
     <a href="#shopping"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.8a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg>Shopping List<span class="count" id="n-shop"></span></a>
-    <a href="#quotes" class="sv-only" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Quotes</a>
     <a href="#invoices" class="sv-only" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Invoices</a>
     <a href="#team" id="nav-team" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16.5 14.6c2.4.2 4.3 1.9 5 4.4"/></svg>Team</a>
     <a href="#settings"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings &amp; Help</a>
@@ -284,6 +318,10 @@
         <h2>To do today</h2>
         <ul class="todo" id="todo"></ul>
       </div>
+      <div class="panel">
+        <h2>Due in the next 2 weeks</h2>
+        <div class="week" id="week"></div>
+      </div>
       <details class="web panel" id="web" hidden>
         <summary id="web-sum"></summary>
         <ul id="web-list"></ul>
@@ -299,25 +337,31 @@
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
             <input id="q" type="search" placeholder="Find a customer or SO #">
           </label>
+          <div class="views" role="group" aria-label="How to show orders">
+            <button type="button" data-ov="board">Board</button><button type="button" data-ov="calendar">Calendar</button><button type="button" data-ov="list">List</button>
+          </div>
           <button class="btn" type="button" data-new>+ New Order</button>
         </div>
       </div>
-      <div class="board-scroll"><div class="board" id="board"></div></div>
+      <div id="ov-board" class="board-scroll"><div class="board" id="board"></div></div>
+      <div id="ov-calendar" hidden>
+        <div class="cal-head">
+          <button class="btn white small" type="button" id="cal-prev" aria-label="Last month">←</button>
+          <h2 id="cal-title"></h2>
+          <button class="btn white small" type="button" id="cal-next" aria-label="Next month">→</button>
+          <button class="btn white small" type="button" id="cal-today">This Month</button>
+          <label class="sv-toggle"><input type="checkbox" id="cal-steps" checked> Show steps (proofs, ordering, engraving)</label>
+        </div>
+        <div class="cal" id="cal"></div>
+        <p class="muted" style="margin-top:8px;font-size:0.9rem"><span class="chip" style="display:inline-block;width:auto">Pink</span> = due · <span class="chip quote" style="display:inline-block;width:auto">Yellow</span> = quote follow-up · <span class="chip remind" style="display:inline-block;width:auto">Blue</span> = reminder · <span class="chip step" style="display:inline-block;width:auto">Grey</span> = a step · <span class="chip late" style="display:inline-block;width:auto">Red</span> = late</p>
+      </div>
+      <div id="ov-list" class="panel" hidden><div class="table-scroll"><table class="list" id="olist"></table></div></div>
     </section>
 
     <!-- SHOPPING LIST -->
     <section id="view-shopping" hidden>
       <div class="page-head"><h1>Shopping List</h1></div>
       <div id="shopping"></div>
-    </section>
-
-    <!-- QUOTES -->
-    <section id="view-quotes" hidden>
-      <div class="page-head"><h1>Quotes</h1><button class="btn white small" type="button" data-reload="quotes">Refresh</button></div>
-      <div class="panel">
-        <p class="muted">The newest 50 quotes from shopVOX. When a customer says yes, press <b>Make Sales Order</b>: it copies every item into a new sales order and puts it on the board. New quotes are still started in shopVOX (shopVOX doesn't let other apps make quotes).</p>
-        <div class="table-scroll" id="quotes-list"><p class="muted">Loading…</p></div>
-      </div>
     </section>
 
     <!-- INVOICES -->
@@ -357,7 +401,10 @@
         <h2>How it works</h2>
         <ol>
           <li><b>Today</b> is your list for the day. Press the pink button on a line when it's done (like <b>Ordered</b> or <b>Proof Sent</b>) and it goes away.</li>
-          <li><b>Orders</b> shows every order in a column for where it is: New, Proof Sent, Approved, Making It, Ready for Pickup.</li>
+          <li><b>Orders</b> shows every order three ways: <b>Board</b> (a column for each step), <b>Calendar</b> (what's due each day, and when each step should happen) and <b>List</b> (press a heading to sort).</li>
+          <li><b>Quotes are sales orders.</b> Make the order with its items and pick <b>Quote Sent</b>. The to-do list reminds you to follow up; when they say yes, press <b>They Said Yes</b>.</li>
+          <li>When an order is <b>Ready for Pickup</b>, the to-do list reminds you to call, shows what they still owe, and reminds you again if they haven't picked up.</li>
+          <li>Need to remember something? Open the order and fill in <b>Remind me</b>. It shows on the to-do list that day.</li>
           <li>Press the pink <b>Next</b> button under an order to move it along. When the customer picks it up, press <b>Picked Up</b>.</li>
           <li>Press an order to see or change anything. Changes save by themselves, and each order shows who changed what.</li>
           <li><b>+ New Order</b> adds an order by hand. Orders from shopVOX come in by themselves.</li>
@@ -368,13 +415,15 @@
       </div>
       <div class="panel">
         <h2>Reminder days</h2>
-        <p class="muted">How many work days (Monday to Friday) before the due date each step should be done. The to-do list and every order's dates follow these numbers.<span id="lead-owner-note"></span></p>
+        <p class="muted">How many work days (Monday to Friday) before the due date each step should be done, and when to follow up. The to-do list and every order's dates follow these numbers.<span id="lead-owner-note"></span></p>
         <form id="lead-form">
           <label class="lead-row"><span>Send the proof</span><span><input type="number" min="0" max="60" name="proof"> days before</span></label>
           <label class="lead-row"><span>Order materials</span><span><input type="number" min="0" max="60" name="materials"> days before</span></label>
           <label class="lead-row"><span>Send out for engraving</span><span><input type="number" min="0" max="60" name="engraveOut"> days before</span></label>
           <label class="lead-row"><span>Engraving back in the shop</span><span><input type="number" min="0" max="60" name="engraveBack"> days before</span></label>
           <label class="lead-row"><span>Order finished</span><span><input type="number" min="0" max="60" name="finish"> days before</span></label>
+          <label class="lead-row"><span>Follow up on a quote</span><span><input type="number" min="0" max="60" name="quoteFollow"> days after it's sent</span></label>
+          <label class="lead-row"><span>Call again if not picked up</span><span><input type="number" min="0" max="60" name="callAgain"> days after calling</span></label>
           <div class="form-foot"><span class="saved" id="lead-saved" aria-live="polite"></span><button class="btn" type="submit" id="lead-save">Save</button></div>
         </form>
       </div>
@@ -441,7 +490,8 @@
       <h3><span>From shopVOX</span><button class="linkbtn" type="button" id="sv-refresh">Refresh</button></h3>
       <div id="sv-body"><p class="muted">Loading…</p></div>
     </div>
-    <div class="group"><span class="label">Where is it?</span><div class="choices" id="c-stage"></div></div>
+    <div class="group"><span class="label">Where is it?</span><div class="choices" id="c-stage"></div>
+      <p class="muted" style="font-size:0.9rem">Giving a price and waiting on their yes? Pick <b>Quote Sent</b>. It's made as a sales order in shopVOX, and the to-do list reminds you to follow up.</p></div>
     <div class="group"><span class="label">Proof</span><div class="choices" id="c-proof"></div></div>
     <div class="group"><span class="label">Engraving (sent out)</span><div class="choices" id="c-engraving"></div></div>
     <div class="group">
@@ -455,6 +505,14 @@
     </div>
     <div class="group"><span class="label">Key dates</span><div class="dates" id="dates"></div></div>
     <label class="field"><span>Notes</span><textarea id="f-notes" placeholder="Anything the team should know"></textarea></label>
+    <div class="group">
+      <span class="label">Remind me</span>
+      <div class="form-grid">
+        <label class="field"><span>On</span><input id="f-remind_on" type="date"></label>
+        <label class="field"><span>To</span><input id="f-remind_text" autocomplete="off" placeholder="e.g. Ask if they want a second plate"></label>
+      </div>
+      <p class="muted" id="called-line" style="font-size:0.9rem"></p>
+    </div>
     <div class="group" id="hist-box" hidden><span class="label">History</span><ul class="history" id="history"></ul></div>
     <div class="dlg-foot">
       <button class="link-del" type="button" id="del">Remove from board</button>
@@ -467,13 +525,13 @@
 <script>
   // How far ahead of the due date each step should happen, in work days (Mon–Fri).
   // Set on Settings & Help (saved on the website); these are only the starting numbers.
-  let LEAD = { proof: 5, materials: 7, engraveOut: 7, engraveBack: 2, finish: 1 };
-  const STAGES = [["new", "New"], ["proof", "Proof Sent"], ["approved", "Approved"], ["production", "Making It"], ["ready", "Ready for Pickup"]];
-  const STAGE_HINT = { new: "Just came in", proof: "Waiting on the customer", approved: "Get materials ready", production: "Being made now", ready: "Call the customer" };
+  let LEAD = { proof: 5, materials: 7, engraveOut: 7, engraveBack: 2, finish: 1, quoteFollow: 2, callAgain: 5 };
+  const STAGES = [["quote", "Quote Sent"], ["new", "New"], ["proof", "Proof Sent"], ["approved", "Approved"], ["production", "Making It"], ["ready", "Ready for Pickup"]];
+  const STAGE_HINT = { quote: "Waiting on their yes", new: "They said yes", proof: "Waiting on the customer", approved: "Get materials ready", production: "Being made now", ready: "Call the customer" };
   const PROOF = [["", "Not sent yet"], ["sent", "Sent"], ["approved", "Approved"], ["not needed", "No proof needed"]];
   const ENGRAVING = [["", "No engraving"], ["to send", "Needs to go out"], ["at engraver", "At the engraver"], ["back", "Back in shop"]];
   const MAT = [["need", "Need to order"], ["ordered", "Ordered"], ["in", "In the shop"]];
-  const VIEWS = ["today", "orders", "shopping", "quotes", "invoices", "team", "settings", "account"];
+  const VIEWS = ["today", "orders", "shopping", "invoices", "team", "settings", "account"];
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -575,11 +633,12 @@
     box.className = "sv-status" + (bad ? " bad" : "");
     box.innerHTML = busy ? `<span class="dot"></span>Checking shopVOX for new orders…`
       : bad ? `<span class="dot"></span>Couldn't reach shopVOX (${esc(shopvox.error)}). Everything here still works; orders just won't update from shopVOX until it's fixed. <button class="linkbtn" type="button" id="sv-retry">Try again</button>`
+      : shopvox.hooks ? `<span class="dot"></span>Live with shopVOX: changes there show up here within a minute. <button class="linkbtn" type="button" id="sv-retry">Check now</button>`
       : shopvox.at ? `<span class="dot"></span>Up to date with shopVOX · checked ${ago(shopvox.at)} <button class="linkbtn" type="button" id="sv-retry">Check now</button>`
       : `<span class="dot"></span>shopVOX is connected. <button class="linkbtn" type="button" id="sv-retry">Bring in orders now</button>`;
     const btn = $("sv-retry");
     if (btn) btn.onclick = () => syncNow(true);
-    $("sv-help").textContent = `Sales orders from shopVOX come in by themselves: when the app is opened, and every 30 minutes during shop hours. The SO #, customer, what it is and the due date come from shopVOX, so change those in shopVOX. Everything else (proof, engraving, materials, notes) is kept here. An order that's completed or voided in shopVOX leaves the board. shopVOX calls this month: ${shopvox.calls || 0}.`;
+    $("sv-help").textContent = `Sales orders from shopVOX come in by themselves. ${shopvox.hooks ? "shopVOX tells this app the moment something changes, so it only does one extra check a day." : "Right now this app checks when it's opened and every 30 minutes during shop hours. Turning on shopVOX webhooks makes changes show up right away and uses far fewer calls."} The SO #, customer, what it is and the due date come from shopVOX, so change those in shopVOX. Everything else (proof, engraving, materials, notes) is kept here. An order that's completed or voided in shopVOX leaves the board. shopVOX calls this month: ${shopvox.calls || 0}.`;
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && shopvox && me) syncNow(); });
 
@@ -813,12 +872,26 @@
   }
 
   // The to-do list: one line per thing someone needs to do, with the button that does it
-  function tasks() {
-    const out = [], horizon = nextWorkday(today);
+  const workdaysAfter = (s, n) => { let d = s; for (let i = 0; i < n; i++) d = nextWorkday(d); return d; };
+  // The to-do list: one line per thing someone needs to do, with the button(s) that do it
+  function tasks(all) {
+    const out = [], horizon = all ? "9999" : nextWorkday(today);
     for (const j of jobs) {
-      if (j.stage === "ready" || j.stage === "done" || !j.due) continue;
+      if (j.stage === "done") continue;
       const k = keyDates(j), name = `<b>${esc(j.customer || "Order")}</b>${j.so ? ` (SO ${esc(j.so)})` : ""}`;
-      const add = (date, words, label, change) => { if (date <= horizon) out.push({ date, words, label, job: j, change }); };
+      const add = (date, words, label, change, kind = "step", label2, change2) => { if (date && date <= horizon) out.push({ date, words, label, job: j, change, kind, label2, change2 }); };
+      const owed = j.balance > 0 ? ` <span class="late-txt">Collect ${usd(j.balance)}.</span>` : "";
+      if (j.remind_on) add(j.remind_on, `Reminder for ${name}: ${esc(j.remind_text || "check on this order")}`, "Done", { remind_on: "", remind_text: "" }, "remind");
+      if (j.stage === "quote") {
+        add(workdaysAfter(j.stage_at || today, LEAD.quoteFollow), `Follow up with ${name} about their quote${j.total ? ` (${usd(j.total)})` : ""}`, "They Said Yes", { stage: "new" }, "quote", "Ask Again Later", { stage: "quote" });
+        continue;
+      }
+      if (j.stage === "ready") {
+        if (!j.called_at) add(j.stage_at || today, `Call ${name}: their order is ready for pickup.${owed}`, "Called", { called_at: today }, "call");
+        else add(workdaysAfter(j.called_at, LEAD.callAgain), `${name} hasn't picked up yet. Call again.${owed}`, "Called", { called_at: today }, "call");
+        continue;
+      }
+      if (!j.due) continue;
       if (!j.proof && j.stage === "new") add(k.proof, `Send the proof to ${name}`, "Proof Sent", { proof: "sent", stage: "proof" });
       if (j.proof === "sent") add(nextWorkday(nextWorkday(k.proof)), `Check if ${name} approved the proof`, "Approved", { proof: "approved", stage: "approved" });
       j.materials.forEach((m, i) => {
@@ -831,7 +904,7 @@
     return out.sort((a, b) => a.date.localeCompare(b.date));
   }
   function isLate(j, list) {
-    if (j.stage === "ready" || j.stage === "done") return false;
+    if (j.stage === "ready" || j.stage === "done" || j.stage === "quote") return false;
     return (j.due && j.due < today) || list.some(t => t.job === j && t.date < today);
   }
 
@@ -850,11 +923,16 @@
       const when = t.date < today ? "Late" : t.date === today ? "Today" : "Up Next";
       return `<li><span class="when ${cls}">${when}</span><span class="words">${t.words}</span>
         <button class="btn small" type="button" data-task="${i}">${esc(t.label)}</button>
+        ${t.label2 ? `<button class="btn white small" type="button" data-task2="${i}">${esc(t.label2)}</button>` : ""}
         <button class="btn white small" type="button" data-open="${t.job.id}">Open</button></li>`;
     }).join("") : `<li class="all-clear">Nothing needs doing today. Nice work!</li>`;
     $("todo").querySelectorAll("[data-task]").forEach(b => b.onclick = async () => {
       const t = list[+b.dataset.task]; b.disabled = true;
       try { await saveJob(t.job.id, t.change); } catch (err) { alert(err.message); b.disabled = false; }
+    });
+    $("todo").querySelectorAll("[data-task2]").forEach(b => b.onclick = async () => {
+      const t = list[+b.dataset.task2]; b.disabled = true;
+      try { await saveJob(t.job.id, t.change2); } catch (err) { alert(err.message); b.disabled = false; }
     });
     $("todo").querySelectorAll("[data-open]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.open)));
 
@@ -886,7 +964,89 @@
       b.disabled = true;
       try { await saveJob(j.id, change); } catch (err) { alert(err.message); b.disabled = false; }
     });
+    renderWeek(open);
+    renderCalendar();
+    renderList(shown, list);
     renderShopping();
+  }
+
+  // ---------- Today: the next 2 weeks, by day ----------
+  function renderWeek(open) {
+    const end = toStr(new Date(toDate(today).getTime() + 14 * 864e5));
+    const due = open.filter(j => j.due && j.due <= end && j.stage !== "quote").sort((a, b) => a.due.localeCompare(b.due));
+    const days = [...new Set(due.map(j => j.due < today ? "late" : j.due))];
+    $("week").innerHTML = due.length ? days.map(d => `<h3${d === "late" ? ' class="late-txt"' : ""}>${d === "late" ? "Past due" : d === today ? "Today" : nice(d)}</h3>` +
+      due.filter(j => (j.due < today ? "late" : j.due) === d).map(j => `<button class="row-btn" type="button" data-wk="${j.id}"><span><b>${esc(j.customer || "Order")}</b>${j.what ? ` · ${esc(j.what)}` : ""}</span>
+        <span class="muted">${STAGES.find(([k]) => k === j.stage)?.[1] || ""}${j.so ? " · SO " + esc(j.so) : ""}${j.balance > 0 ? " · " + usd(j.balance) + " owed" : ""}</span></button>`).join("")).join("")
+      : `<p class="muted">Nothing due in the next 2 weeks.</p>`;
+    $("week").querySelectorAll("[data-wk]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.wk)));
+  }
+
+  // ---------- Orders: Board / Calendar / List ----------
+  let ov = localStorage.getItem("wp-ov") || "board";
+  function showOv() {
+    for (const v of ["board", "calendar", "list"]) $("ov-" + v).hidden = v !== ov;
+    document.querySelectorAll("[data-ov]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ov === ov));
+  }
+  document.querySelectorAll("[data-ov]").forEach(b => b.onclick = () => { ov = b.dataset.ov; localStorage.setItem("wp-ov", ov); showOv(); });
+  showOv();
+
+  let calMonth = null;   // first day of the month shown
+  $("cal-prev").onclick = () => { calMonth.setMonth(calMonth.getMonth() - 1); renderCalendar(); };
+  $("cal-next").onclick = () => { calMonth.setMonth(calMonth.getMonth() + 1); renderCalendar(); };
+  $("cal-today").onclick = () => { calMonth = null; renderCalendar(); };
+  $("cal-steps").checked = localStorage.getItem("wp-cal-steps") !== "0";
+  $("cal-steps").onchange = e => { localStorage.setItem("wp-cal-steps", e.target.checked ? "1" : "0"); renderCalendar(); };
+  function renderCalendar() {
+    if (!calMonth) { calMonth = toDate(today); calMonth.setDate(1); }
+    $("cal-title").textContent = calMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    const start = new Date(calMonth); start.setDate(1 - ((start.getDay() + 6) % 7));   // back to Monday
+    const items = {};
+    const put = (d, html) => (items[d] = items[d] || []).push(html);
+    const q = $("q").value.trim().toLowerCase();
+    for (const j of jobs) {
+      if (j.stage === "done" || !j.due || j.stage === "quote") continue;
+      if (q && ![j.customer, j.so, j.what].join(" ").toLowerCase().includes(q)) continue;
+      put(j.due, `<button class="chip${j.due < today && j.stage !== "ready" ? " late" : ""}" type="button" data-cal="${j.id}" title="${esc((j.customer || "") + " · " + (j.what || ""))}">${esc(j.customer || "Order")}${j.so ? " · " + esc(j.so) : ""}</button>`);
+    }
+    const showSteps = $("cal-steps").checked;
+    for (const t of tasks(true)) {
+      if (q && ![t.job.customer, t.job.so, t.job.what].join(" ").toLowerCase().includes(q)) continue;
+      if (t.kind === "step" && !showSteps) continue;
+      const day = t.date < today ? today : t.date;
+      const text = t.words.replace(/<[^>]+>/g, "");
+      put(day, `<button class="chip ${t.kind === "remind" ? "remind" : t.kind === "quote" ? "quote" : "step"}${t.date < today ? " late" : ""}" type="button" data-cal="${t.job.id}" title="${esc(text)}">${esc(text)}</button>`);
+    }
+    let html = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => `<div class="dow">${d}</div>`).join("");
+    const d = new Date(start);
+    for (let i = 0; i < 42; i++) {
+      const key = toStr(d);
+      if (i >= 35 && d.getMonth() !== calMonth.getMonth()) break;
+      html += `<div class="day${d.getMonth() !== calMonth.getMonth() ? " other" : ""}${d.getDay() === 0 || d.getDay() === 6 ? " weekend" : ""}${key === today ? " is-today" : ""}"><span class="n">${d.getDate()}</span>${(items[key] || []).join("")}</div>`;
+      d.setDate(d.getDate() + 1);
+    }
+    $("cal").innerHTML = html;
+    $("cal").querySelectorAll("[data-cal]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.cal)));
+  }
+
+  let sortBy = "due", sortDir = 1;
+  function renderList(shown, list) {
+    const stageAt = k => STAGES.findIndex(([s]) => s === k);
+    const val = { due: j => j.due || "9999", customer: j => (j.customer || "").toLowerCase(), so: j => +j.so || 0, stage: j => stageAt(j.stage), balance: j => j.balance || 0, what: j => (j.what || "").toLowerCase() };
+    const rows = [...shown].sort((a, b) => { const x = val[sortBy](a), y = val[sortBy](b); return (x < y ? -1 : x > y ? 1 : 0) * sortDir; });
+    const th = (k, l, cls = "") => `<th class="${cls}"><button type="button" data-sort="${k}">${l}${sortBy === k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
+    $("olist").innerHTML = `<thead><tr>${th("due", "Due")}${th("customer", "Customer")}${th("what", "What")}${th("so", "SO #")}${th("stage", "Where")}${th("balance", "Owed", "num")}<th>Needs</th></tr></thead><tbody>` +
+      (rows.map(j => {
+        const needs = [];
+        if (!j.proof && ["new"].includes(j.stage)) needs.push("proof");
+        const m = j.materials.filter(x => x.status === "need").length; if (m) needs.push(`${m} to order`);
+        if (j.engraving === "to send") needs.push("engraving out");
+        if (j.remind_on) needs.push("reminder " + shortDate(j.remind_on));
+        return `<tr class="clickable" data-row="${j.id}"><td class="${isLate(j, list) ? "late-txt" : ""}">${j.due ? shortDate(j.due) : "—"}</td><td><b>${esc(j.customer)}</b></td><td>${esc(j.what)}</td><td>${esc(j.so)}</td>
+          <td>${STAGES.find(([k]) => k === j.stage)?.[1] || ""}</td><td class="num">${j.balance > 0 ? usd(j.balance) : ""}</td><td class="muted">${needs.join(", ")}</td></tr>`;
+      }).join("") || `<tr><td colspan="7" class="muted">No orders.</td></tr>`) + `</tbody>`;
+    $("olist").querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { if (sortBy === b.dataset.sort) sortDir *= -1; else { sortBy = b.dataset.sort; sortDir = 1; } render(); });
+    $("olist").querySelectorAll("[data-row]").forEach(r => r.onclick = () => openJob(jobs.find(j => j.id === +r.dataset.row)));
   }
 
   function card(j, list) {
@@ -900,9 +1060,13 @@
     if (j.engraving === "to send") flags.push(["blue", "Engraving: send out"]);
     if (j.engraving === "at engraver") flags.push(["blue", "At engraver"]);
     if (j.engraving === "back") flags.push(["green", "Engraving back"]);
+    if (j.stage === "quote" && j.total) flags.push(["yellow", "Quote " + usd(j.total)]);
+    if (j.stage !== "quote" && j.balance > 0) flags.push([j.stage === "ready" ? "red" : "", usd(j.balance) + " owed"]);
+    if (j.stage === "ready") flags.push(j.called_at ? ["green", "Called " + shortDate(j.called_at)] : ["red", "Not called yet"]);
+    if (j.remind_on) flags.push(["blue", "Reminder " + shortDate(j.remind_on)]);
     const late = isLate(j, list);
     const at = STAGES.findIndex(([k]) => k === j.stage);
-    const next = at === STAGES.length - 1 ? ["done", "Picked Up ✓"] : at >= 0 ? [STAGES[at + 1][0], "Next: " + STAGES[at + 1][1] + " →"] : null;
+    const next = at === STAGES.length - 1 ? ["done", "Picked Up ✓"] : j.stage === "quote" ? ["new", "They Said Yes →"] : at >= 0 ? [STAGES[at + 1][0], "Next: " + STAGES[at + 1][1] + " →"] : null;
     return `<div class="card-wrap${late ? " late" : ""}"><button class="job" type="button" data-id="${j.id}" aria-label="Open ${esc(j.customer || "order")}">
       <span class="top"><span>${j.so ? "SO " + esc(j.so) : "&nbsp;"}</span><span class="${j.due && j.due < today ? "late-txt" : ""}">${esc(dueWords(j.due))}</span></span>
       <span class="who">${esc(j.customer || "No name")}</span>
@@ -941,7 +1105,7 @@
 
   // ---------- the order window ----------
   const dlgEl = $("dlg");
-  const TEXT = ["customer", "due", "what", "so", "phone", "email", "notes"];
+  const TEXT = ["customer", "due", "what", "so", "phone", "email", "notes", "remind_on", "remind_text"];
   let draft = null;   // a new order that isn't saved yet
   function openNew(pre = {}) {
     current = null;
@@ -1002,6 +1166,7 @@
     $("dates").innerHTML = rows.length ? rows.map(([l, d, ok]) =>
       `<div class="date ${ok ? "done" : d < today ? "late" : ""}"><small>${l}</small><b>${nice(d)}${ok ? " ✓" : d < today ? " (late)" : ""}</b></div>`).join("")
       : `<p class="muted">Add a due date and the other dates fill in by themselves.</p>`;
+    $("called-line").textContent = j.stage === "ready" ? (j.called_at ? `Customer was called ${nice(j.called_at)}.` : "The customer hasn't been called yet.") : "";
     $("create").hidden = !!current; $("del").hidden = !current;
   }
   let savedTimer;
