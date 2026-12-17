@@ -243,7 +243,7 @@ const APP_KEYS = {
 };
 let keysCache = null;
 async function savedKeys(env) {
-  if (keysCache && Date.now() - keysCache.at < 60000) return keysCache.v;
+  if (keysCache && Date.now() - keysCache.at < 5000) return keysCache.v;   // short: other copies of the app see a change within seconds
   const v = ((await kvGet(env, "app_keys").catch(() => null)) || {}).value || {};
   keysCache = { at: Date.now(), v };
   return v;
@@ -339,7 +339,7 @@ async function keysRoute(request, env, url, path, m, user) {
         const good = steps.every(x => x.ok);
         return json({ ok: good, msg: good ? "Everything previews need is working. If one design has no picture, that file may not be one that can be drawn." : "Found the problem: see the red line below.", steps });
       }
-      if (g === "email") return json(msReady(live) ? { ok: true, msg: "Saved. Now press Connect Outlook on the Email page to sign in." } : { ok: false, msg: "The Microsoft app ID or secret is missing." });
+      if (g === "email") return json(msReady(live) ? { ok: true, msg: "Saved. Now press Connect Outlook and sign in to the shop's email." } : { ok: false, msg: "The Microsoft app ID or secret is missing." });
     } catch (err) {
       return json({ ok: false, msg: err instanceof NasError ? err.message : g === "designs" ? "Couldn't reach Design Search. Is the shop computer on, with Design Search open?" : "It didn't connect. Check the address and try again in a minute." });
     }

@@ -1985,16 +1985,22 @@
       bad.slice(0, 4).map(o => `<li class="bad">✕ “${esc(o.x.title)}” ${esc(o.why)}</li>`).join("") };
   }
   function keysDraw(msgs = {}) {
-    const ok = { shopvox: !!shopvox && !(shopvox.at && !shopvox.ok), nas, designs, email: !!(mail && mail.ready) };
+    const ok = { shopvox: !!shopvox && !(shopvox.at && !shopvox.ok), nas, designs, email: !!(mail && mail.connected && !mail.error) };
+    // Email has a step in between: the keys are saved, then someone signs in with Connect Outlook
+    const mailHalf = !!(mail && mail.ready && !ok.email);
     $("keys-box").innerHTML = Object.entries(KEY_GROUPS).map(([g, d]) => {
-      const ks = keysData.filter(k => k.group === g), any = ks.some(k => k.from), st = ok[g] ? "ok" : any ? "bad" : "warn";
-      return `<div class="key-grp ${st}" data-kg="${g}"><h3><span class="dot"></span>${d.title} <span class="muted" style="font:400 0.9rem var(--sans)">${ok[g] ? "· working" : any ? "· not working" : "· not set up"}</span></h3>
+      const ks = keysData.filter(k => k.group === g), any = ks.some(k => k.from), half = g === "email" && mailHalf;
+      const st = ok[g] ? "ok" : half ? "warn" : any ? "bad" : "warn";
+      const word = ok[g] ? (g === "email" && mail.account ? `· connected to ${esc(mail.account)}` : "· working")
+        : half ? (mail.connected ? "· needs signing in again: press Connect Outlook" : "· keys saved, now press Connect Outlook") : any ? "· not working" : "· not set up";
+      const connect = g === "email" && mail && mail.ready && mail.canConnect ? `<a class="btn${ok.email ? " white" : ""}" href="/api/orders/mail/connect?back=${encodeURIComponent(location.pathname + "#settings")}">${mail.connected ? "Connect Outlook again" : "Connect Outlook"}</a>` : "";
+      return `<div class="key-grp ${st}" data-kg="${g}"><h3><span class="dot"></span>${d.title} <span class="muted" style="font:400 0.9rem var(--sans)">${word}</span></h3>
         <p class="muted">${d.what}</p>
         <details><summary>Where do I find these?</summary><ol>${d.how.map(x => `<li>${x}</li>`).join("")}</ol></details>
         <div class="key-fields">${ks.map(k => `<label class="field"><span>${esc(k.label)}</span>
           <input data-key="${k.key}" type="${k.secret ? "password" : "text"}" autocomplete="off" spellcheck="false" placeholder="${k.shown ? (k.secret ? "Saved " + esc(k.shown) + " · type to replace" : esc(k.shown)) : "Not set"}">
           <small>${k.from === "app" ? `Changed here · <button type="button" class="linkbtn" data-kclear="${k.key}" style="font-size:inherit;padding:0">Use the old one</button>` : k.from === "cloudflare" ? "Set up with the website" : ""}</small></label>`).join("")}</div>
-        <div class="key-foot"><button class="btn" type="button" data-ksave="${g}">Save &amp; test</button><span class="key-msg ${msgs[g] ? (msgs[g].ok ? "ok" : "bad") : ""}" role="status">${msgs[g] ? esc(msgs[g].msg) : ""}</span></div></div>`;
+        <div class="key-foot"><button class="btn${connect ? " white" : ""}" type="button" data-ksave="${g}">Save &amp; test</button>${connect}<span class="key-msg ${msgs[g] ? (msgs[g].ok ? "ok" : "bad") : ""}" role="status">${msgs[g] ? esc(msgs[g].msg) : ""}</span></div></div>`;
     }).join("");
     $("keys-box").querySelectorAll("[data-ksave]").forEach(b => b.onclick = () => keysSave(b.dataset.ksave));
     $("keys-box").querySelectorAll("[data-kclear]").forEach(b => b.onclick = async () => {
@@ -2011,6 +2017,7 @@
       if (!testOnly && Object.keys(values).length) keysData = (await api("/api/orders/keys", "PUT", { values })).keys;
       const r = await api("/api/orders/keys/test", "POST", { group: g });
       if (r.ok) { if (g === "nas") nas = true; if (g === "designs") designs = true; }
+      if (g === "email") await mailStatus();
       keysDraw({ [g]: r });
       if (r.ok && (g === "shopvox" || g === "nas" || g === "designs")) load(g === "shopvox").catch(() => {});
     } catch (err) { msg.className = "key-msg bad"; msg.textContent = err.message; b.disabled = false; }
@@ -2933,6 +2940,8 @@
     $("mail-disconnect").hidden = !mail.connected || !mail.canConnect;
     if (mail.connected) loadInbox();
     if (me) setTiles();
+    // The Keys & logins page may have been drawn before this answered
+    if (keysData && $("keys-box") && $("keys-box").children.length) keysDraw();
   }
   $("mail-disconnect").onclick = async () => {
     if (!confirm("Disconnect the shop's email from this app? Nobody here will see emails until it's connected again.")) return;
