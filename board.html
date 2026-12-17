@@ -72,6 +72,7 @@
   .side a svg { flex: none; opacity: 0.85; }
   .side .count { margin-left: auto; min-width: 24px; text-align: center; font-size: 0.75rem; border-radius: 999px; padding: 1px 7px; background: var(--pink); color: #000; }
   .side .count:empty { display: none; }
+  .side .count, .tabs .count { display: none !important; }
   .side .spacer { flex: 1; min-height: 20px; }
   .theme { display: grid; gap: 8px; padding: 12px 4px 4px; border-top: 1px solid var(--soft); }
   .theme span { font-size: 0.8rem; color: var(--muted-c); }
@@ -1234,6 +1235,9 @@
   .drop-done.drop-on { background: var(--ok-bg); color: var(--ok); outline: 0; }
   .page-lead { margin: -6px 0 14px; max-width: 760px; }
   .q-acts { text-align: right; white-space: nowrap; }
+  .wz-kind { margin: 0 0 16px; }
+  .wz-kind[hidden] { display: none; }
+  .wz-kind button { min-width: 120px; }
   #view-quotes .page-head .tools { flex-wrap: wrap; }
   .q-acts > * + * { margin-left: 6px; }
   .linkbtn.danger { color: var(--late); }
@@ -1284,7 +1288,6 @@
     <a href="#email" id="nav-email" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Email<span class="count" id="n-email"></span></a>
     <a href="#files" id="nav-files" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Files</a>
     <a href="#designs" id="nav-designs" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/><path d="M8.5 11h5M11 8.5v5"/></svg>Designs</a>
-    <a href="#invoices" class="sv-only" id="nav-invoices" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Invoices</a>
     <a href="#team" id="nav-team" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16.5 14.6c2.4.2 4.3 1.9 5 4.4"/></svg>Team</a>
     <a href="#settings"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings &amp; Help</a>
     <div class="spacer"></div>
@@ -1492,13 +1495,6 @@
     </section>
 
     <!-- INVOICES -->
-    <section id="view-invoices" hidden>
-      <div class="page-head"><h1>Invoices</h1><button class="btn white small" type="button" data-reload="invoices">Refresh</button></div>
-      <div class="panel">
-        <p class="muted">The newest 50 invoices from shopVOX. Make an invoice from an order with <b>Make Invoice</b> (open the order). <b>To email it to the customer, open the invoice in shopVOX and press Email</b> (shopVOX doesn't let other apps send its emails). "Emailed" shows when it was last sent.</p>
-        <div class="table-scroll" id="invoices-list"><p class="muted">Loading…</p></div>
-      </div>
-    </section>
 
     <!-- TEAM (owners) -->
     <section id="view-team" hidden>
@@ -1693,7 +1689,7 @@
     <div id="wz" class="wz" hidden>
       <ol class="wz-steps" id="wz-steps"></ol>
       <div class="wz-main">
-        <section class="wz-pane" data-wz="customer"><header class="wz-ph"><h3 class="wz-h">Who is it for?</h3><p class="wz-lead">Type a name or unit. shopVOX customers show up as you type.</p></header><div id="wz-customer" class="wz-stack"></div></section>
+        <section class="wz-pane" data-wz="customer"><div class="seg wz-kind" id="wz-kind" role="group" aria-label="Sales order or quote"><button type="button" data-kind="order">Sales order</button><button type="button" data-kind="quote">Quote</button></div><header class="wz-ph"><h3 class="wz-h">Who is it for?</h3><p class="wz-lead">Type a name or unit. shopVOX customers show up as you type.</p></header><div id="wz-customer" class="wz-stack"></div></section>
         <section class="wz-pane" data-wz="what" hidden><header class="wz-ph"><h3 class="wz-h">What are we making?</h3><p class="wz-lead">Tap one to keep going. You can change it later.</p></header><div id="wz-what"></div></section>
         <section class="wz-pane" data-wz="details" hidden><header class="wz-ph"><h3 class="wz-h" id="wz-details-h">The details</h3><p class="wz-lead" id="wz-details-lead">Fill in what you know. Anything left empty can be added later.</p></header><div id="wz-q" class="wz-q"></div><div class="wz-sec"><h4>Title on the order</h4><div id="wz-title" class="wz-stack"></div></div></section>
         <section class="wz-pane" data-wz="price" hidden><header class="wz-ph"><h3 class="wz-h">Items and prices</h3><p class="wz-lead">What goes on the shopVOX order. Check prices now: shopVOX won't let the app change them later.</p></header><div id="wz-sugg"></div><div id="wz-price"></div>
@@ -1819,7 +1815,7 @@
     <div class="pick-bar"><nav class="pick-crumbs" id="pick-crumbs" aria-label="Folder"></nav><input id="pick-q" type="search" placeholder="Search" autocomplete="off"></div>
     <div class="pick-list" id="pick-list"></div>
   </div>
-  <div class="pick-foot"><span class="muted" id="pick-msg"></span><button class="btn" type="button" id="pick-add" disabled>Add</button></div>
+  <div class="pick-foot"><span class="muted" id="pick-msg"></span><button class="btn white" type="button" id="pick-mkdir" hidden>+ New folder</button><button class="btn" type="button" id="pick-add" disabled>Add</button></div>
 </dialog>
 <dialog id="fx-dlg" class="fx-dlg" aria-labelledby="fx-title">
   <div class="fx-dlg-head"><b id="fx-title"></b><span class="fx-dlg-acts"><a class="btn white small" id="fx-full" href="#" target="_blank" rel="noopener" hidden>Full size</a><a class="btn white small" id="fx-dl" href="#">Download</a><button class="btn white small" type="button" id="fx-close">Close</button></span></div>
@@ -1853,7 +1849,7 @@
   const PROOF = [["", "Not sent yet"], ["sent", "Sent"], ["approved", "Approved"], ["not needed", "No proof needed"]];
   const ENGRAVING = [["", "No engraving"], ["to send", "Needs to go out"], ["at engraver", "At the engraver"], ["back", "Back in shop"]];
   const MAT = [["need", "Need to order"], ["ordered", "Ordered"], ["in", "In the shop"]];
-  const VIEWS = ["today", "orders", "quotes", "shopping", "new", "files", "designs", "email", "invoices", "team", "settings", "account"];
+  const VIEWS = ["today", "orders", "quotes", "shopping", "new", "files", "designs", "email", "team", "settings", "account"];
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1929,7 +1925,6 @@
     $("nav-team").hidden = me.role !== "owner";
     document.querySelectorAll(".sv-only").forEach(a => a.hidden = !shopvox);
     // What this person's account can do (the website checks it too)
-    $("nav-invoices").hidden = !shopvox || !may("money");
     $("nav-email").hidden = !may("email");
     $("nav-files").hidden = !nas;
     $("nav-designs").hidden = !designs;
@@ -1954,13 +1949,12 @@
     if (/^files(\/|$)/.test(v)) { try { fpath = "/" + v.slice(6).split("/").map(decodeURIComponent).join("/"); } catch {} v = "files"; }
     if (v === "files" && !nas) v = "today";
     if (v === "designs" && !designs) v = "today";
-    if (!VIEWS.includes(v) || (v === "team" && me.role !== "owner") || (v === "invoices" && (!shopvox || !may("money"))) || (v === "email" && !may("email"))) v = "today";
+    if (!VIEWS.includes(v) || (v === "team" && me.role !== "owner") || (v === "email" && !may("email"))) v = "today";
     for (const x of VIEWS) $("view-" + x).hidden = x !== v;
     document.querySelectorAll(".side a, .tabs a").forEach(a => { if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $("more-btn").style.color = ["today", "orders", "shopping"].includes(v) ? "" : "var(--accent)";
     closeMore();
     if (v === "team") loadTeam();
-    if (v === "invoices") loadList(v);
     if (v === "quotes") { renderQuotes(); if ($("svq-fold").open) loadList("quotes"); }
     if (v === "email") loadInbox(true);
     if (v === "files") { fxOpen(fpath.replace(/\/+$/, "") || "/"); return; }
@@ -2455,7 +2449,17 @@
   }
   // Called when a new order or an order opens, so the picker is ready before anyone presses it
   function pickWarm() { if (nas) nasFolder(localStorage.getItem("wp-pick-path") || "/").catch(() => {}); }
+  let pickFolder = null;
+  // Choose a NAS folder to save into (email attachments). Opens where it was last, or at the order's folder.
+  function openPickFolder(start, done) {
+    openPick("nas", null); pickFolder = done;
+    pickPath = start || localStorage.getItem("wp-pick-path") || "/";
+    pickDlg.querySelector('[data-pick-src="ds"]').hidden = true;
+    $("pick-title").textContent = "Save to the NAS"; $("pick-sub").textContent = "Open the folder to save in, then press Save here.";
+    $("pick-mkdir").hidden = false; pickLoad();
+  }
   function openPick(src, done) {
+    pickFolder = null; $("pick-title").textContent = "Add files"; $("pick-sub").textContent = "Tap files to pick them, then press Add."; $("pick-mkdir").hidden = true;
     pickDone = done; pickSel.clear(); $("pick-q").value = "";
     pickSrc = src === "ds" && designs ? "ds" : nas ? "nas" : "ds";
     pickPath = localStorage.getItem("wp-pick-path") || "/";
@@ -2469,8 +2473,18 @@
   }
   pickDlg.querySelectorAll("[data-pick-src]").forEach(b => b.onclick = () => { pickSrc = b.dataset.pickSrc; $("pick-q").value = ""; pickTabs(); pickLoad(); });
   $("pick-close").onclick = () => pickDlg.close();
+  $("pick-mkdir").onclick = async () => {
+    if (pickPath === "/") return alert("Open the folder it goes in first.");
+    const name = (prompt("Name for the new folder:", (pickFolderName || "").trim()) || "").trim(); if (!name) return;
+    try { const d = await api(`/api/orders/files/mkdir?path=${encodeURIComponent(pickPath)}`, "POST", { name }); pickCache.delete(pickPath); pickPath = d.path; $("pick-q").value = ""; pickLoad(); } catch (err) { alert(err.message); }
+  };
+  let pickFolderName = "";
   $("pick-q").oninput = () => { clearTimeout(pickTimer); pickTimer = setTimeout(pickLoad, 350); };
   function pickFoot() {
+    if (pickFolder) {
+      $("pick-add").disabled = pickPath === "/"; $("pick-add").textContent = "Save here";
+      $("pick-msg").textContent = pickPath === "/" ? "Open a folder first." : "Into " + pickPath.split("/").filter(Boolean).join(" / "); return;
+    }
     const n = pickSel.size; $("pick-add").disabled = !n;
     $("pick-add").textContent = n ? `Add ${n} file${n > 1 ? "s" : ""}` : "Add";
     $("pick-msg").textContent = n ? [...pickSel.values()].map(x => x.name).join(", ") : "";
@@ -2510,12 +2524,14 @@
       list.querySelectorAll("[data-pp]").forEach(b => b.onclick = () => { pickPath = b.dataset.pp; localStorage.setItem("wp-pick-path", pickPath); $("pick-q").value = ""; pickLoad(); });
       $("pick-crumbs").querySelectorAll("[data-pp]").forEach(b => b.onclick = () => { pickPath = b.dataset.pp; localStorage.setItem("wp-pick-path", pickPath); $("pick-q").value = ""; pickLoad(); });
       list.querySelectorAll("[data-pk]").forEach(b => b.onclick = () => {
+        if (pickFolder) return;
         const k = b.dataset.pk; if (pickSel.has(k)) pickSel.delete(k); else pickSel.set(k, { name: b.dataset.name, url: b.dataset.url, alt: (b.dataset.alt || "").split(" ").filter(Boolean) });
         b.classList.toggle("on", pickSel.has(k)); pickFoot();
       });
     } catch (err) { if (seq === pickSeq) list.innerHTML = `<p class="late-txt pick-empty">${esc(err.message)}</p>`; }
   }
   $("pick-add").onclick = async () => {
+    if (pickFolder) { const f = pickFolder, at = pickPath; localStorage.setItem("wp-pick-path", at); pickFolder = null; pickDlg.close(); f(at); return; }
     const b = $("pick-add"), want = [...pickSel.values()], got = [], bad = [];
     b.disabled = true;
     for (const [n, x] of want.entries()) {
@@ -2556,14 +2572,17 @@
   // shopVOX orders (products and the materials on them), materials on the board's orders, and what's picked here
   const usePicks = (() => { try { return JSON.parse(localStorage.getItem("wp-picks") || "{}"); } catch { return {}; } })();
   let useMap = null, useAt = 0;
+  // This year's use counts fully, last year's a bit over half, older years little
+  const useW = yr => { const d = (+String(today || "").slice(0, 4) || new Date().getFullYear()) - yr; return d <= 0 ? 1 : d === 1 ? 0.6 : d === 2 ? 0.25 : 0.08; };
+  const useCount = (n, y, last) => y && Object.keys(y).length ? Object.entries(y).reduce((a, [yr, c]) => a + c * useW(+yr), 0) : (n || 0) * (last ? useW(+String(last).slice(0, 4)) : 0.5);
   function useScore(n) {
     const sig = `${(svProducts || []).length}:${pb ? pb.mat.size : 0}:${(jobs || []).length}`;
     if (!useMap || useMap.sig !== sig || Date.now() - useAt > 20000) {
       const m = new Map(), add = (x, v) => { if (!x || !v) return; const k = String(x).toLowerCase(); m.set(k, (m.get(k) || 0) + v); };
-      for (const p of svProducts || []) add(p.product, p.n || 0);
-      if (pb) for (const x of pb.mat.values()) add(x.n, x.c || (x.seen ? 1 : 0));
+      for (const p of svProducts || []) add(p.product, useCount(p.n, p.y, p.last));
+      if (pb) for (const x of pb.mat.values()) add(x.n, x.c ? useCount(x.c, x.y, x.at) : x.seen ? 0.5 : 0);
       for (const j of jobs || []) for (const x of j.materials || []) add(x.name, 1);
-      for (const [k, v] of Object.entries(usePicks)) add(k, v * 3);
+      for (const [k, v] of Object.entries(usePicks)) add(k, Math.min(v, 5));
       useMap = m; m.sig = sig; useAt = Date.now();
     }
     return useMap.get(String(n).toLowerCase()) || 0;
@@ -2690,7 +2709,7 @@
     if (pbWait && !again) return pbWait;
     return pbWait = api("/api/orders/sv/pricebook").then(d => {
       const b = pbEmpty(), types = {};
-      const add = x => { const k = x.n.toLowerCase(), was = b.mat.get(k); if (was && was.c && !x.c) x.c = was.c; if (was && was.co && !x.co) x.co = was.co; if (was && was.seen) x.seen = 1; b.mat.set(k, x); (types[x.s || "Other"] = types[x.s || "Other"] || new Set()).add(x.n); };
+      const add = x => { const k = x.n.toLowerCase(), was = b.mat.get(k); if (was && was.c && !x.c) { x.c = was.c; x.y = was.y; x.at = x.at || was.at; } if (was && was.co && !x.co) x.co = was.co; if (was && was.seen) x.seen = 1; b.mat.set(k, x); (types[x.s || "Other"] = types[x.s || "Other"] || new Set()).add(x.n); };
       for (const v of Object.values(d.seen || {})) add({ ...v, seen: 1 });
       if (d.book) {
         for (const x of d.book.materials) add({ n: x[0], s: x[1], cat: x[2], pn: x[3], p: x[4], f: x[5], u: x[6], sw: x[7], sh: x[8], cw: x[9], oc: x[10], sc: x[11], lc: x[12], mc: x[13], co: x[14] || 0, m: 1 });
@@ -3259,7 +3278,9 @@
       <div class="mail-body">${esc(d.text)}</div>
       ${d.attachments.length ? `<div class="group"><span class="label">Attachments</span><ul class="files-list">${d.attachments.map((a, i) => `<li class="row">
           <a href="/api/orders/mail/attachment?id=${encodeURIComponent(d.id)}&aid=${encodeURIComponent(a.id)}">${esc(a.name)}</a> <span class="muted">${Math.max(1, Math.round(a.size / 1024))} KB</span>
-          ${job && job.sv_id && shopvox && may("shopvox") ? `<button class="btn white small" type="button" data-att="${i}">Save to shopVOX order</button>` : ""}</li>`).join("")}</ul></div>` : ""}
+          ${nas && may("edit") ? `<button class="btn white small" type="button" data-nas="${i}">Save to NAS</button>` : ""}
+          ${job && job.sv_id && shopvox && may("shopvox") ? `<button class="btn white small" type="button" data-att="${i}">Save to shopVOX order</button>` : ""}</li>`).join("")}</ul>
+          ${nas && may("edit") && d.attachments.length > 1 ? `<button class="btn white small" type="button" data-nas="all">Save all ${d.attachments.length} to NAS</button>` : ""}</div>` : ""}
       <form class="group" id="reply-form"><span class="label">Answer</span>
         <div class="tpl-chips" id="reply-tpls"></div>
         <textarea id="reply-text" style="min-height:140px;padding:12px;border:2px solid var(--field);border-radius:12px;background:var(--card);color:var(--text);font-size:1rem" placeholder="Type your answer. It's sent from the shop's email and kept in Sent."></textarea>
@@ -3268,6 +3289,28 @@
       const a = d.attachments[+b.dataset.att]; b.disabled = true; b.textContent = "Saving…";
       try { await api(`/api/orders/mail/attachment?id=${encodeURIComponent(d.id)}&aid=${encodeURIComponent(a.id)}`, "POST", { sv_id: job.sv_id }); b.textContent = "Saved to shopVOX ✓"; }
       catch (err) { b.textContent = "Save to shopVOX order"; b.disabled = false; alert(err.message); }
+    });
+    $("mail-body").querySelectorAll("[data-nas]").forEach(b => b.onclick = () => {
+      const list = b.dataset.nas === "all" ? d.attachments : [d.attachments[+b.dataset.nas]], was = b.textContent;
+      pickFolderName = job ? (job.customer || "") : (d.from.name || "");
+      openPickFolder(job && job.folder, async folder => {
+        b.disabled = true; b.textContent = "Saving…";
+        try {
+          const fd = new FormData();
+          for (const a of list) {
+            const r = await fetch(`/api/orders/mail/attachment?id=${encodeURIComponent(d.id)}&aid=${encodeURIComponent(a.id)}`, { credentials: "same-origin" });
+            if (!r.ok) throw new Error(`Couldn't get ${a.name} from the email.`);
+            fd.append("file", new File([await r.blob()], a.name, { type: a.type || "application/octet-stream" }));
+          }
+          const r = await fetch(`/api/orders/files/upload?path=${encodeURIComponent(folder)}`, { method: "POST", body: fd, credentials: "same-origin" });
+          const out = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(out.error || `The NAS said no (${r.status}).`);
+          b.textContent = "Saved to NAS ✓";
+          // The order had no folder yet: this one is it now
+          if (job && !job.folder && may("edit")) await saveJob(job.id, { folder }).catch(() => {});
+          toast(`✓ Saved ${(out.saved || []).join(", ")} in ${folder.split("/").filter(Boolean).join(" / ")}`);
+        } catch (err) { b.disabled = false; b.textContent = was; alert(err.message); }
+      });
     });
     if ($("mail-acts")) wireMail($("mail-acts"), [m], job);
     tplChips($("reply-tpls"), $("reply-text"), { name: d.from.name, job });
@@ -4717,11 +4760,12 @@
   }
 
   // ---------- Settings: learn products from shopVOX ----------
-  let learnAuto = false;
+  let learnAuto = false, learnFresh = false;
   async function prodStatus() {
     const d = await api("/api/orders/sv/products").catch(() => null); if (!d) return;
     svProducts = d.products; await pbLoad(); fillProducts(); pbStatus();
     // The first time, read every past order by itself (in the background) so the most-used things are on top
+    if (d.learned && d.learned.v !== 2 && !learnFresh) { learnFresh = true; localStorage.removeItem("wp-learn-page"); d.learned.done = false; }
     if (may("settings") && !(d.learned && d.learned.done) && !learnAuto && !$("prod-learn").disabled) { learnAuto = true; setTimeout(() => $("prod-learn").click(), 4000); }
     $("prod-status").textContent = d.products.length ? (d.learned ? `Read ${d.learned.orders ? d.learned.orders.toLocaleString() + " past orders" : "your orders"} from shopVOX, last on ` + new Date(d.learned.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ". The most-used products and materials go to the top of every list." : "Learned from the orders you've opened.") : "No products learned yet. Press the button to read your recent sales orders.";
     setTiles();
@@ -4733,7 +4777,8 @@
       let page = +(localStorage.getItem("wp-learn-page") || 1), last = null;
       while (page <= 150) {
         b.textContent = `Reading past orders… page ${page}`;
-        const r = await api("/api/orders/sv/products/learn", "POST", { page });
+        const r = await api("/api/orders/sv/products/learn", "POST", { page, fresh: learnFresh && page === 1 });
+        if (page === 1) learnFresh = false;
         if (r.slow) {
           // shopVOX asked us to slow down: wait, then try the same page again (orders already read are skipped)
           for (let s = r.wait; s > 0; s--) { $("prod-status").textContent = `shopVOX asked the app to slow down. Carrying on by itself in ${s} seconds… (${last ? last.read.toLocaleString() + " orders read so far" : "nothing lost"})`; await wait(1000); }
@@ -4856,6 +4901,7 @@
     wzMove($("make-sv").closest("label"), $("wz-review-top"));
     wzMove(dlgEl.querySelector(".dlg-foot"), $("wz-foot-host"));
     $("wz-draft").hidden = !(shopvox && may("shopvox") && may("edit"));
+    wzKind();
     $("wz-finish-a").appendChild($("wz-po").closest(".field"));
     $("wz-po").value = draft.po || "";
     $("f-what").dataset.auto = draft.what ? "" : "1";
@@ -5243,8 +5289,23 @@
   const qTotal = q => ((q.draft && q.draft.items) || []).reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0);
   const qState = q => (q.draft && q.draft.qstate) || "draft";
   const Q_TABS = { open: q => ["draft", "sent"].includes(qState(q)), declined: q => qState(q) === "declined", all: () => true };
+  // Is this a sales order (goes to shopVOX) or a quote (stays in the app)? Asked on the first screen of a new one.
+  function wzKind() {
+    if (!draft) return;
+    $("wz-kind").hidden = !(shopvox && may("shopvox")) || !!draft.jobId;
+    $("wz-kind").querySelectorAll("[data-kind]").forEach(b => b.setAttribute("aria-pressed", (b.dataset.kind === "quote") === (draft.kind === "quote")));
+  }
+  $("wz-kind").querySelectorAll("[data-kind]").forEach(b => b.onclick = () => {
+    if (!draft) return;
+    if (b.dataset.kind === "quote") { draft.kind = "quote"; quoteMode("New Quote"); $("dlg-sub").textContent = "Stays in the app until the customer says yes"; }
+    else {
+      delete draft.kind; $("dlg-title").textContent = "New Sales Order"; $("create").textContent = "Make Sales Order";
+      $("wz-draft").hidden = !(shopvox && may("shopvox") && may("edit")); $("dlg-sub").textContent = draft.request_id ? "From the website" : "Made in shopVOX and put on the board";
+    }
+    wzKind(); if (wzAt === "review") wzReview();
+  });
   function quoteMode(title) {
-    $("dlg-title").textContent = title; $("create").textContent = "Save quote"; $("wz-draft").hidden = true;
+    $("dlg-title").textContent = title; $("create").textContent = "Save quote"; $("wz-draft").hidden = true; wzKind();
     if (!$("make-sv").checked) { $("make-sv").checked = true; $("new-sv-parts").hidden = false; }
   }
   function newQuote(pre = {}) { openNew({ ...pre, kind: "quote" }); quoteMode("New Quote"); $("dlg-sub").textContent = "Stays in the app until the customer says yes"; }
