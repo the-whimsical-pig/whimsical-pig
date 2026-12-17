@@ -829,6 +829,72 @@
   .owed.due { color: var(--late); }
   .next { min-height: 34px; font-size: 0.8rem; }
   .empty-col { border: 1.5px dashed var(--field); border-radius: 10px; padding: 18px 8px; }
+  /* New sales order, screen by screen */
+  dialog.wizard .dlg-body > :not(#wz):not(.dlg-foot) { display: none !important; }
+  dialog.wizard .dlg-body { padding-top: 0; gap: 0; }
+  dialog.wizard .dlg-foot { position: sticky; bottom: 0; z-index: 3; background: var(--card); margin: 18px -20px -24px; padding: 12px 20px; border-top: 1px solid var(--line); flex-wrap: nowrap; }
+  dialog.wizard #del { display: none; }
+  dialog.wizard #wz-next, dialog.wizard #create { margin-left: auto; }
+  .wz-sum { font-weight: 700; color: var(--text2); white-space: nowrap; }
+  .wz { display: grid; gap: 0; }
+  .wz-steps { list-style: none; display: flex; gap: 4px; padding: 12px 0; margin: 0 0 6px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--soft); }
+  .wz-steps::-webkit-scrollbar { display: none; }
+  .wz-steps li { flex: 1 0 auto; }
+  .wz-steps button { width: 100%; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 8px 10px; border-radius: 10px; cursor: pointer; font: 700 0.88rem var(--sans); color: var(--muted-c); white-space: nowrap; }
+  .wz-steps button:hover { background: var(--hover); color: var(--text); }
+  .wz-steps i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--chip); color: var(--text2); font-size: 0.8rem; flex: none; }
+  .wz-steps button.done i { background: var(--ok-bg); color: var(--ok); }
+  .wz-steps button.on { background: var(--sel); color: var(--sel-ink); }
+  .wz-steps button.on i { background: var(--accent); color: #fff; }
+  .wz-pane { display: grid; gap: 16px; padding: 14px 0 4px; }
+  .wz-h { font-size: 1.5rem; }
+  .wz-stack { display: grid; gap: 14px; }
+  .wz-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .wz-type { display: grid; grid-template-rows: auto auto 1fr; gap: 3px; text-align: left; padding: 0 0 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); cursor: pointer; overflow: hidden; color: var(--text); font: inherit; }
+  .wz-type img { width: 100%; height: 96px; object-fit: cover; display: block; margin-bottom: 6px; background: var(--chip); }
+  .wz-type b, .wz-type span { padding: 0 12px; }
+  .wz-type span { font-size: 0.8rem; color: var(--muted-c); line-height: 1.3; }
+  .wz-type:hover { border-color: var(--accent); }
+  .wz-type.on { border-color: var(--accent); background: var(--sel); box-shadow: 0 0 0 3px var(--sel); }
+  .wz-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .wz-chip { min-height: 40px; padding: 7px 14px; border: 1px solid var(--field); border-radius: 999px; background: var(--card); font: 700 0.88rem var(--sans); cursor: pointer; color: var(--text2); text-align: left; }
+  .wz-chip:hover { border-color: var(--accent); }
+  .wz-chip.on { background: var(--sel); color: var(--sel-ink); border-color: var(--accent); }
+  .wz-or { display: flex; align-items: center; gap: 12px; color: var(--muted-c); font-size: 0.85rem; margin-top: 6px; }
+  .wz-or::before, .wz-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+  .wz-q { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 18px; }
+  .wz-q .wz-wide { grid-column: 1 / -1; }
+  .wz-q .field > span { font-size: 0.88rem; color: var(--text2); }
+  .wz-proof { font-style: normal; font-size: 0.72rem; background: var(--warn-bg); color: var(--warn); border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
+  .wz-sizes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .wz-sizes label { display: grid; gap: 3px; text-align: center; font: 700 0.78rem var(--sans); color: var(--muted-c); }
+  .wz-sizes input { width: 64px; text-align: center; }
+  .wz-dims { display: flex; align-items: center; gap: 8px; }
+  .wz-dims input { width: 110px; }
+  .wz-sugg { display: grid; gap: 8px; margin-bottom: 4px; }
+  .wz-rev { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; }
+  .wz-rev + .wz-rev { margin-top: 10px; }
+  .wz-rev-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 2px; }
+  .wz-pre { white-space: pre-line; font-size: 0.92rem; color: var(--text2); }
+  .wz-items td { padding: 6px 8px 6px 0; }
+  .wz-items td.num { white-space: nowrap; }
+  .wz-total { text-align: right; font-weight: 700; font-size: 1.1rem; }
+  #wz-review-top { margin-bottom: 6px; }
+  .it-f:empty { display: none; }
+  #wz-price #new-sv-parts > .label:first-child { display: none; }
+  @media (max-width: 600px) {
+    .wz-steps span { display: none; }
+    .wz-steps button.on span { display: inline; }
+    .wz-types { grid-template-columns: 1fr 1fr; }
+    .wz-type img { height: 72px; }
+    .wz-type span { display: none; }
+    dialog.wizard .dlg-foot { margin: 14px -14px -18px; padding: 10px 14px; }
+    dialog.wizard .dlg-foot .btn { padding-left: 14px; padding-right: 14px; }
+    dialog.wizard .dlg-foot #create { flex: 1 1 auto; order: 2; }
+    dialog.wizard .dlg-foot #wz-next { flex: 1 1 auto; }
+    dialog.wizard .dlg-foot #saved:empty { display: none; }
+    .wz-sum { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -1238,6 +1304,17 @@
     <button class="x" type="button" id="dlg-close" aria-label="Close">×</button>
   </div>
   <div class="dlg-body">
+    <div id="wz" class="wz" hidden>
+      <ol class="wz-steps" id="wz-steps"></ol>
+      <section class="wz-pane" data-wz="customer"><h3 class="wz-h">Who is it for?</h3><div id="wz-customer" class="wz-stack"></div></section>
+      <section class="wz-pane" data-wz="what" hidden><h3 class="wz-h">What are we making?</h3><div id="wz-what"></div></section>
+      <section class="wz-pane" data-wz="details" hidden><h3 class="wz-h" id="wz-details-h">The details</h3><div id="wz-q" class="wz-q"></div><div id="wz-title" class="wz-stack"></div></section>
+      <section class="wz-pane" data-wz="price" hidden><h3 class="wz-h">Items and prices</h3><div id="wz-sugg"></div><div id="wz-price"></div></section>
+      <section class="wz-pane" data-wz="finish" hidden><h3 class="wz-h">Due date, files and notes</h3>
+        <div class="form-grid" id="wz-finish-a"><label class="field"><span>Customer PO # (optional)</span><input id="wz-po" autocomplete="off"></label></div>
+        <div id="wz-files" class="wz-stack"></div><div id="wz-finish-b" class="wz-stack"></div></section>
+      <section class="wz-pane" data-wz="review" hidden><h3 class="wz-h">Look it over</h3><div id="wz-review-top"></div><div id="wz-review"></div></section>
+    </div>
     <div class="quick" id="quick" hidden></div>
     <details class="fold" id="details-fold">
       <summary>Customer and order details</summary>
@@ -1263,7 +1340,7 @@
         <div class="row"><button class="btn white small" type="button" id="add-item">+ Add an item</button><span class="muted" id="items-total"></span></div>
         <p class="note-warn" id="items-hint" hidden></p>
         <p class="muted" style="font-size:0.88rem">Tax is added by shopVOX. Check the prices now: shopVOX doesn't let other apps change items or prices once the order is made.</p>
-        <span class="label" style="margin-top:6px">Files (artwork, photos, proofs)</span>
+        <span class="label" style="margin-top:6px" id="new-files-label">Files (artwork, photos, proofs)</span>
         <label class="drop" id="new-drop"><input type="file" id="new-files" multiple class="sr-only"><b>+ Add files</b> <span class="muted">or drop them here. They go in the order's Assets in shopVOX.</span></label>
         <ul class="file-chips" id="new-file-list"></ul>
       </div>
@@ -1303,7 +1380,10 @@
     <details class="fold" id="hist-box" hidden><summary>History</summary><div class="in"><ul class="history" id="history"></ul></div></details>
     <div class="dlg-foot">
       <button class="link-del" type="button" id="del">Remove from board</button>
+      <button class="btn white" type="button" id="wz-back" hidden>← Back</button>
       <span class="saved" id="saved" aria-live="polite"></span>
+      <span class="wz-sum" id="wz-sum" hidden></span>
+      <button class="btn" type="button" id="wz-next" hidden>Next</button>
       <button class="btn" type="button" id="create">Make Sales Order</button>
     </div>
   </div>
@@ -1329,6 +1409,7 @@
   <div class="dlg-body" id="mail-body"></div>
 </dialog>
 
+<script src="/order-config.js"></script>
 <script>
   // How far ahead of the due date each step should happen, in work days (Mon–Fri).
   // Set on Settings & Help (saved on the website); these are only the starting numbers.
@@ -2242,7 +2323,7 @@
   }
   function itemsTotal() { const t = draft.items.reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0); $("items-total").textContent = t ? `Total before tax: ${usd(t)}` : ""; }
   $("add-item").onclick = () => { draft.items.push({ name: "", qty: 1, price: "" }); drawItems(); $("it-n" + (draft.items.length - 1)).focus(); };
-  $("make-sv").onchange = e => { $("new-sv-parts").hidden = !e.target.checked; $("create").textContent = e.target.checked ? "Make Sales Order" : "Add to Board"; $("cust-hits").hidden = true; fillDialog(); };
+  $("make-sv").onchange = e => { $("new-sv-parts").hidden = !e.target.checked; $("create").textContent = e.target.checked ? "Make Sales Order" : "Add to Board"; $("cust-hits").hidden = true; fillDialog(); if (draft && dlgEl.classList.contains("wizard")) wzGo(wzAt); };
   // Quick due dates for a new order
   function drawDueQuick() {
     const opts = [1, 2, 3, 4].map(w => { const d = toDate(today); d.setDate(d.getDate() + 7 * w); return [toStr(d), w === 1 ? "1 week" : w + " weeks"]; });
@@ -3712,7 +3793,181 @@
   const dlgEl = $("dlg");
   const TEXT = ["customer", "due", "what", "so", "phone", "email", "notes", "remind_on", "remind_text"];
   let draft = null;   // a new order that isn't saved yet
+  // ---------- New sales order, screen by screen ----------
+  // Same order types and questions as the website's order form (order-config.js), set out for the shop:
+  // every step can be opened at any time, so things are quick to change while on the phone.
+  const WZ = [["customer", "Customer"], ["what", "What"], ["details", "Details"], ["price", "Items & price"], ["finish", "Date & files"], ["review", "Review"]];
+  const SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"];
+  let wzAt = "customer", wzMoved = [];
+  const otypes = () => (window.ORDER && window.ORDER.types) || [];
+  const otype = () => otypes().find(t => t.id === (draft && draft.type)) || null;
+  function wzMove(node, host) { if (!node || !host || node.parentNode === host) return; const ph = document.createComment("wz"); node.parentNode.insertBefore(ph, node); wzMoved.push([node, ph]); host.appendChild(node); }
+  function wzRestore() {
+    for (const [n, ph] of wzMoved.reverse()) { ph.parentNode.insertBefore(n, ph); ph.remove(); }
+    wzMoved = []; dlgEl.classList.remove("wizard"); $("wz").hidden = true;
+    for (const id of ["wz-back", "wz-next", "wz-sum"]) $(id).hidden = true;
+  }
+  const wzSv = () => !!shopvox && may("shopvox") && $("make-sv").checked;
+  const wzSteps = () => WZ.filter(([k]) => k !== "price" || wzSv());
+  function wzStart() {
+    dlgEl.classList.add("wizard"); $("wz").hidden = false;
+    draft.answers = draft.answers || {}; draft.type = draft.type || ""; draft.example = draft.example || "";
+    wzMove($("f-customer").closest(".field"), $("wz-customer"));
+    wzMove($("f-phone").closest(".form-grid"), $("wz-customer"));
+    wzMove($("f-what").closest(".field"), $("wz-title"));
+    wzMove($("new-files-label"), $("wz-files")); wzMove($("new-drop"), $("wz-files")); wzMove($("new-file-list"), $("wz-files"));
+    wzMove($("new-sv-parts"), $("wz-price"));
+    wzMove($("f-due").closest(".field"), $("wz-finish-a"));
+    wzMove($("f-notes").closest(".field"), $("wz-finish-b"));
+    wzMove($("mats").closest(".group"), $("wz-finish-b"));
+    wzMove($("make-sv").closest("label"), $("wz-review-top"));
+    $("wz-po").value = draft.po || "";
+    $("f-what").dataset.auto = draft.what ? "" : "1";
+    wzGo("customer");
+  }
+  function wzDone(k) {
+    if (!draft) return false;
+    if (k === "customer") return !!$("f-customer").value.trim();
+    if (k === "what") return !!draft.type || draft.items.some(it => it.name.trim());
+    if (k === "details") return Object.keys(draft.answers).some(q => wzVal(draft.answers[q]));
+    if (k === "price") return draft.items.some(it => it.name.trim());
+    if (k === "finish") return !!$("f-due").value;
+    return false;
+  }
+  function wzGo(k) {
+    const steps = wzSteps(); if (!steps.some(x => x[0] === k)) k = steps[0][0];
+    wzAt = k; const at = steps.findIndex(x => x[0] === k);
+    for (const p of document.querySelectorAll(".wz-pane")) p.hidden = p.dataset.wz !== k;
+    $("wz-steps").innerHTML = steps.map(([key, label], n) => `<li><button type="button" data-wz-go="${key}" class="${key === k ? "on" : ""}${wzDone(key) ? " done" : ""}"${key === k ? ' aria-current="step"' : ""}><i>${wzDone(key) && key !== k ? "✓" : n + 1}</i><span>${label}</span></button></li>`).join("");
+    if (k === "what") wzWhat();
+    if (k === "details") wzDetails();
+    if (k === "price") wzSugg();
+    if (k === "review") wzReview();
+    $("wz-back").hidden = at === 0; $("wz-next").hidden = k === "review";
+    $("wz-next").textContent = at < steps.length - 1 ? `Next: ${steps[at + 1][1]} →` : "";
+    $("create").hidden = k !== "review";
+    $("dlg-sub").textContent = `Step ${at + 1} of ${steps.length}` + (draft.customer || $("f-customer").value ? " · " + ($("f-customer").value || draft.customer) : "");
+    wzFoot();
+    dlgEl.scrollTop = 0; const bd = dlgEl.querySelector(".dlg-body"); if (bd) bd.scrollTop = 0;
+    const first = document.querySelector(`.wz-pane[data-wz="${k}"] input:not([type=checkbox]):not([type=file]), .wz-pane[data-wz="${k}"] textarea`);
+    if (first && k !== "review" && matchMedia("(hover: hover)").matches && !first.value) setTimeout(() => first.focus({ preventScroll: true }), 30);
+  }
+  function wzFoot() {
+    const t = draft ? draft.items.reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0) : 0;
+    $("wz-sum").hidden = !t; $("wz-sum").textContent = t ? usd(t) + " before tax" : "";
+  }
+  function wzStep(d) { const steps = wzSteps(), at = steps.findIndex(x => x[0] === wzAt); const n = steps[at + d]; if (n) wzGo(n[0]); }
+  // Step 2: the kind of order and a starting point (pictures from the website)
+  function wzWhat() {
+    const t = otype();
+    $("wz-what").innerHTML = `<div class="wz-types">${otypes().map(x => `<button type="button" class="wz-type${x.id === draft.type ? " on" : ""}" data-wz-type="${esc(x.id)}">
+        ${x.photo ? `<img src="/images/work/${esc(x.photo)}-sm.webp" alt="" loading="lazy">` : ""}<b>${esc(x.title)}</b><span>${esc(x.blurb || "")}</span></button>`).join("")}</div>
+      ${t && (t.examples || []).length ? `<h4 class="calc-h">Starting point</h4><div class="wz-chips">${t.examples.map(e => `<button type="button" class="wz-chip${draft.example === e.title ? " on" : ""}" data-wz-ex="${esc(e.title)}">${esc(e.title)}</button>`).join("")}<button type="button" class="wz-chip${t && draft.example === "" && draft.exPicked ? " on" : ""}" data-wz-ex="">Something else</button></div>` : ""}
+      ${wzSv() ? `<div class="wz-or"><span>or go straight to a shopVOX product</span></div>
+      <label class="field"><span>shopVOX product</span><input id="wz-prod" data-sug="prods" autocomplete="off" placeholder="Type or pick: the most used are at the top"></label>` : ""}`;
+    $("wz-what").querySelectorAll("[data-wz-type]").forEach(b => b.onclick = () => {
+      if (draft.type !== b.dataset.wzType) { draft.type = b.dataset.wzType; draft.example = ""; draft.exPicked = false; }
+      wzAutoTitle(); const t2 = otype();
+      if (!(t2.examples || []).length) wzStep(1); else wzWhat();
+    });
+    $("wz-what").querySelectorAll("[data-wz-ex]").forEach(b => b.onclick = () => { draft.example = b.dataset.wzEx; draft.exPicked = true; wzAutoTitle(); wzStep(1); });
+    const pi = $("wz-prod");
+    if (pi) pi.addEventListener("change", () => {
+      const v = pi.value.trim(); if (!v || !prodNames.includes(v)) return;
+      wzAddProduct(v); wzGo("price");
+    });
+  }
+  // Step 3: the website's questions for that kind of order
+  const wzVal = v => Array.isArray(v) ? v.length : v && typeof v === "object" ? Object.values(v).some(x => String(x).trim()) : String(v ?? "").trim() !== "";
+  function wzShow(q) {
+    const c = q.showIf; if (!c) return true;
+    const v = c.q === "example" ? draft.example : draft.answers[c.q];
+    const has = x => Array.isArray(v) ? v.includes(x) : v === x;
+    if (c.not !== undefined) return !(Array.isArray(c.not) ? c.not.some(has) : has(c.not));
+    return Array.isArray(c.is) ? c.is.some(has) : has(c.is);
+  }
+  const qLabel = q => String(q.label || "").replace(/^\d+\.\s*/, "");
+  function wzDetails() {
+    const t = otype();
+    $("wz-details-h").textContent = t ? `${draft.example || t.title}: the details` : "The details";
+    if (!t) { $("wz-q").innerHTML = `<p class="muted">Pick what you're making first, or skip this and add notes later. <button type="button" class="linkbtn" data-wz-go="what">Pick what we're making</button></p>`; return; }
+    const A = draft.answers;
+    $("wz-q").innerHTML = (t.questions || []).filter(q => q.type !== "note" && wzShow(q)).map(q => {
+      const id = "wq-" + q.id, v = A[q.id], L = `<span>${esc(qLabel(q))}${q.proof ? ` <em class="wz-proof">check spelling</em>` : ""}</span>`;
+      if (q.type === "radio" || q.type === "select") return `<div class="field wz-wide">${L}<div class="wz-chips">${q.options.map(o => `<button type="button" class="wz-chip${v === o ? " on" : ""}" data-wq="${esc(q.id)}" data-one="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>`;
+      if (q.type === "checks") return `<div class="field wz-wide">${L}<div class="wz-chips">${q.options.map(o => `<button type="button" class="wz-chip${(v || []).includes(o) ? " on" : ""}" data-wq="${esc(q.id)}" data-many="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>`;
+      if (q.type === "textarea") return `<label class="field wz-wide">${L}<textarea id="${id}" data-wt="${esc(q.id)}" rows="2">${esc(v || "")}</textarea></label>`;
+      if (q.type === "sizes") return `<div class="field wz-wide">${L}<div class="wz-sizes">${SIZES.map(z => `<label><span>${z}</span><input type="number" min="0" inputmode="numeric" data-wsz="${esc(q.id)}:${z}" value="${esc((v || {})[z] || "")}"></label>`).join("")}</div></div>`;
+      if (q.type === "dims") return `<div class="field">${L}<div class="wz-dims"><input type="number" step="0.125" min="0" inputmode="decimal" placeholder="Width" data-wd="${esc(q.id)}:w" value="${esc((v || {}).w || "")}"><span>×</span><input type="number" step="0.125" min="0" inputmode="decimal" placeholder="Height" data-wd="${esc(q.id)}:h" value="${esc((v || {}).h || "")}"><span>in</span></div></div>`;
+      const ph = q.type === "rankname" ? "e.g. SFC John A. Smith" : q.type === "span" ? "e.g. June 2019 – Present" : "";
+      return `<label class="field">${L}<input id="${id}" data-wt="${esc(q.id)}" type="${q.type === "number" ? "number" : q.type === "date" ? "date" : "text"}" value="${esc(v || "")}" placeholder="${ph}" autocomplete="off"></label>`;
+    }).join("");
+    const Q = $("wz-q");
+    Q.querySelectorAll("[data-one]").forEach(b => b.onclick = () => { const k = b.dataset.wq; A[k] = A[k] === b.dataset.one ? "" : b.dataset.one; wzAutoTitle(); wzDetails(); });
+    Q.querySelectorAll("[data-many]").forEach(b => b.onclick = () => { const k = b.dataset.wq, o = b.dataset.many, l = A[k] = A[k] || []; const at = l.indexOf(o); at < 0 ? l.push(o) : l.splice(at, 1); wzDetails(); });
+    Q.querySelectorAll("[data-wt]").forEach(i => i.oninput = () => { A[i.dataset.wt] = i.value; wzAutoTitle(); });
+    Q.querySelectorAll("[data-wd]").forEach(i => i.oninput = () => { const [k, s] = i.dataset.wd.split(":"); (A[k] = A[k] || {})[s] = i.value; });
+    Q.querySelectorAll("[data-wsz]").forEach(i => i.oninput = () => {
+      const [k, z] = i.dataset.wsz.split(":"); (A[k] = A[k] || {})[z] = i.value;
+      const q = t.questions.find(x => x.id === k);
+      if (q && q.total) { const n = Object.values(A[k]).reduce((a, x) => a + (+x || 0), 0); A[q.total] = n ? String(n) : ""; const ti = $("wq-" + q.total); if (ti) ti.value = A[q.total]; }
+    });
+  }
+  // A short title for shopVOX, made from the answers until someone types their own
+  function wzAutoTitle() {
+    const w = $("f-what"); if (w.value.trim() && w.dataset.auto !== "1") return;
+    const t = otype(), A = draft.answers; if (!t) return;
+    const who = A.recipient || A.unit || A.occasion || A.piece || A.partner_name || A.design_name || "";
+    const n = +A.quantity > 1 ? ` (${A.quantity})` : "";
+    w.value = [draft.example || t.title, who].filter(Boolean).join(" · ") + n; w.dataset.auto = "1"; draft.what = w.value;
+  }
+  function wzDesc() {
+    const t = otype(); if (!t) return "";
+    const fmt = (q, v) => q.type === "sizes" ? Object.entries(v).filter(([, n]) => +n).map(([z, n]) => `${z} ${n}`).join(", ")
+      : q.type === "dims" ? [v.w, v.h].every(Boolean) ? `${v.w} × ${v.h} in` : "" : Array.isArray(v) ? v.join(", ") : String(v);
+    const lines = (t.questions || []).filter(q => q.type !== "note" && wzShow(q) && wzVal(draft.answers[q.id])).map(q => `${qLabel(q)}: ${fmt(q, draft.answers[q.id])}`).filter(l => !/: $/.test(l));
+    return [`${t.title}${draft.example ? " – " + draft.example : ""}`, ...lines].join("\n");
+  }
+  // Step 4: shopVOX products that fit what they picked, most used first
+  function wzAddProduct(name) {
+    let i = draft.items.findIndex(it => !it.name.trim());
+    if (i < 0) { draft.items.push({ name: "", qty: 1, price: "" }); i = draft.items.length - 1; }
+    const q = +draft.answers.quantity; if (q > 0 && (+draft.items[i].qty || 1) === 1) draft.items[i].qty = String(q);
+    drawItems(); const inp = document.querySelector(`[data-it="${i}:name"]`);
+    if (inp) { inp.value = name; draft.items[i].name = name; usePick(name); inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true })); }
+  }
+  function wzSugg() {
+    const t = otype(), stop = /^(and|or|with|the|for|your|custom|a|of|&)$/i;
+    const words = [...new Set(`${draft.example} ${draft.example ? "" : t ? t.title : ""}`.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && !stop.test(w)).map(w => w.replace(/s$/, "")))];
+    // Answers like "Medium (9 × 29 in)" put the matching product first
+    const hints = Object.values(draft.answers).filter(v => typeof v === "string").map(v => v.toLowerCase().split(/[^a-z0-9]+/)[0]).filter(w => w && w.length > 2 && !/^(not|yes|help|please|just|one)$/.test(w));
+    const fit = n => { const l = n.toLowerCase(); return hints.filter(h => l.includes(h)).length; };
+    const list = words.length ? prodNames.filter(n => { const l = n.toLowerCase(); return words.some(w => l.includes(w)); }).sort((a, b) => fit(b) - fit(a) || useScore(b) - useScore(a)).slice(0, 8) : [];
+    $("wz-sugg").innerHTML = list.length ? `<div class="wz-sugg"><span class="muted">Products that fit${draft.example ? " " + esc(draft.example) : ""}:</span><div class="wz-chips">${list.map(n => `<button type="button" class="wz-chip" data-wz-prod="${esc(n)}">${esc(n)}${useScore(n) > 1 ? ' <span class="sug-star">★</span>' : ""}</button>`).join("")}</div></div>` : "";
+    $("wz-sugg").querySelectorAll("[data-wz-prod]").forEach(b => b.onclick = () => wzAddProduct(b.dataset.wzProd));
+  }
+  // Step 6: everything on one screen, each part with a Change button
+  function wzReview() {
+    const row = (k, title, body) => `<div class="wz-rev"><div class="wz-rev-h"><b>${title}</b><button type="button" class="linkbtn" data-wz-go="${k}">Change</button></div>${body}</div>`;
+    const cust = $("f-customer").value.trim(), sel = $("cust-contact");
+    const items = draft.items.filter(it => it.name.trim());
+    const desc = wzDesc(), notes = $("f-notes").value.trim(), due = $("f-due").value, po = $("wz-po").value.trim();
+    const miss = [!cust && "the customer", wzSv() && !items.length && "an item"].filter(Boolean);
+    $("wz-review").innerHTML = (miss.length ? `<p class="note-warn">Still needs ${miss.join(" and ")}.</p>` : "") +
+      row("customer", "Customer", cust ? `<p>${esc(cust)}${sel && sel.value ? " · " + esc(sel.options[sel.selectedIndex].text.split(" · ")[0]) : ""}</p><p class="muted">${[$("f-phone").value, $("f-email").value].filter(Boolean).map(esc).join(" · ") || "No phone or email"}</p>` : `<p class="late-txt">Not picked yet</p>`) +
+      row("details", "What and the details", `<p><b>${esc($("f-what").value || "No title")}</b></p>${desc ? `<p class="wz-pre">${esc(desc.split("\n").slice(1).join("\n")) || '<span class="muted">No details filled in</span>'}</p>` : ""}`) +
+      (wzSv() ? row("price", "Items", items.length ? `<table class="list wz-items"><tbody>${items.map(it => `<tr><td>${esc(it.name)}${it.priceSet ? ' <span class="flag yellow">price changed</span>' : ""}</td><td class="num">${esc(it.qty)} ×</td><td class="num">${usd(+it.price || 0)}</td><td class="num"><b>${usd((+it.qty || 0) * (+it.price || 0))}</b></td></tr>`).join("")}</tbody></table><p class="wz-total">${usd(items.reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0))} <span class="muted">before tax</span></p>` : `<p class="late-txt">No items yet</p>`) : "") +
+      row("finish", "Date, files and notes", `<p>${due ? "Due " + new Date(due + "T12:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : '<span class="muted">No due date</span>'}${po ? " · PO " + esc(po) : ""}</p><p class="muted">${newFiles.length ? newFiles.length + " file" + (newFiles.length > 1 ? "s" : "") + ": " + newFiles.map(f => esc(f.name)).join(", ") : "No files"}${draft.materials.length ? " · " + draft.materials.length + " material" + (draft.materials.length > 1 ? "s" : "") + " to get" : ""}</p>${notes ? `<p class="wz-pre">${esc(notes)}</p>` : ""}`);
+    $("create").disabled = !!miss.length;
+  }
+  $("wz-back").onclick = () => wzStep(-1);
+  $("wz-next").onclick = () => wzStep(1);
+  $("wz-po").oninput = e => { if (draft) draft.po = e.target.value; };
+  dlgEl.addEventListener("click", e => { const b = e.target.closest("[data-wz-go]"); if (b && dlgEl.classList.contains("wizard")) wzGo(b.dataset.wzGo); });
+  $("f-what").addEventListener("input", e => { e.target.dataset.auto = ""; });
+  document.addEventListener("input", e => { if (draft && dlgEl.classList.contains("wizard") && e.target.closest && e.target.closest("#new-items")) setTimeout(wzFoot, 0); });
   function openNew(pre = {}) {
+    wzRestore();
     current = null;
     draft = { customer: "", due: "", what: "", so: "", phone: "", email: "", notes: "", stage: "new", proof: "", engraving: "", materials: [], ...pre };
     newFiles = []; drawNewFiles();
@@ -3728,10 +3983,11 @@
     $("new-sv").hidden = !shopvox || !may("shopvox"); $("sv-box").hidden = true; $("mail-box").hidden = true; $("make-sv").checked = true; $("new-sv-parts").hidden = false;
     if (shopvox) { drawItems(); if (!svProducts) loadProducts().then(() => draft && drawItems()); }
     fillDialog(); $("saved").textContent = ""; $("hist-box").hidden = true;
-    dlgEl.showModal(); $("f-customer").focus();
+    wzStart(); dlgEl.showModal(); $("f-customer").focus();
   }
   function openJob(j) {
     if (!j) return;
+    wzRestore(); $("create").hidden = false; $("create").disabled = false;
     current = j; draft = null;
     dlgEl.classList.remove("is-new"); $("due-quick").hidden = true; $("cust-hits").hidden = true;
     $("dlg-title").textContent = j.customer || "Order";
@@ -3838,6 +4094,11 @@
   };
   $("create").onclick = async () => {
     for (const k of TEXT) draft[k] = $("f-" + k).value;
+    if (dlgEl.classList.contains("wizard")) {
+      const desc = wzDesc(); draft.po = $("wz-po").value.trim();
+      if (shopvox && may("shopvox") && $("make-sv").checked) draft.description = desc;
+      else if (desc) draft.notes = [desc, draft.notes].filter(Boolean).join("\n\n");
+    }
     try {
       const toSv = shopvox && may("shopvox") && $("make-sv").checked;
       if (toSv && !draft.customer.trim()) { $("saved").textContent = "Type the customer first."; return; }
