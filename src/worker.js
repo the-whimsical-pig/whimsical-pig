@@ -2689,7 +2689,7 @@ async function filesRoute(request, env, url, path, m, user) {
       const size = NAS_THUMB_SIZES.find(n => n >= (Number(url.searchParams.get("size")) || 96)) || 1600;
       const ext = (p.match(/\.(\w+)$/) || [, ""])[1].toLowerCase();
       const inFile = /^(cdr|cdt|cmx|emb)$/.test(ext);
-      const key = new Request(`https://nas-thumb.cache/v2/${size}/${encodeURIComponent(url.searchParams.get("m") || "")}${p.split("/").map(encodeURIComponent).join("/")}`);
+      const key = new Request(`https://nas-thumb.cache/v3/${size}/${encodeURIComponent(url.searchParams.get("m") || "")}${p.split("/").map(encodeURIComponent).join("/")}`);
       const hit = await caches.default.match(key);
       if (hit) return hit;
       const send = async (body, type, status, keepFor) => {
@@ -2697,6 +2697,18 @@ async function filesRoute(request, env, url, path, m, user) {
         if (keepFor) { const keep = out.clone(); keep.headers.set("Cache-Control", `max-age=${keepFor}`); await caches.default.put(key, keep); }
         return out;
       };
+      const askHelper = async () => {
+        try {
+          return await fetch(`${env.NAS_PREVIEW_URL.replace(/\/+$/, "")}/thumb?path=${encodeURIComponent(p)}&size=${size}`,
+            { headers: nasHeaders(env), redirect: "manual", signal: AbortSignal.timeout(15000) });
+        } catch { return null; }
+      };
+      // Embroidery files: the shop computer's EMB Thumbnails add-on draws them best, so ask it first
+      let r = null;
+      if (env.NAS_PREVIEW_URL && /^(emb|cst)$/.test(ext)) {
+        r = await askHelper();
+        if (r && r.status === 200) return send(await r.arrayBuffer(), "image/jpeg", 200, 2592000);
+      }
       // 1. A picture saved inside the file itself (CorelDRAW, Wilcom)
       if (inFile) {
         const pic = await filePicture(env, p).catch(() => null);
@@ -2704,11 +2716,7 @@ async function filesRoute(request, env, url, path, m, user) {
       }
       // 2. The shop computer's preview (photos made small, and anything File Explorer can draw)
       if (env.NAS_PREVIEW_URL) {
-        let r = null;
-        try {
-          r = await fetch(`${env.NAS_PREVIEW_URL.replace(/\/+$/, "")}/thumb?path=${encodeURIComponent(p)}&size=${size}`,
-            { headers: nasHeaders(env), redirect: "manual", signal: AbortSignal.timeout(15000) });
-        } catch { r = null; }
+        if (!r) r = await askHelper();
         if (r && r.status === 200) return send(await r.arrayBuffer(), "image/jpeg", 200, 2592000);
         // "No preview for this kind of file" is kept an hour; "not on the NAS" (or the helper couldn't get in) isn't kept
         if (r && r.status === 404) { const why = await r.text(); return send("No preview", "text/plain", 404, /kind of file/i.test(why) ? 3600 : 0); }
