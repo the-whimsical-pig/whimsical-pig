@@ -3253,7 +3253,10 @@
   let dsRes = [], dsShown = 0, dsRoot = "/EMBROIDERY/Organized", dsFacets = null, dsSeq = 0, dsCur = -1, dsLastQ = "", dsCanEdit = false, dsColls = [];
   const dsF = { ext: "", top: "", item: "", fav: false, folder: "", coll: 0, collName: "" };
   const dsSel = new Set();
-  const dsThumb = id => `${DS}thumb/${id}`;
+  const dsThumb = id => `${DS}thumb/${id}?v=3`;
+  // A picture that doesn't load (or comes back empty) is taken away, so the file type shows instead of a blank square
+  document.addEventListener("error", e => { const im = e.target; if (im && im.tagName === "IMG" && im.closest(".ds-pic, .fx-ico, .pick-thumb")) im.remove(); }, true);
+  document.addEventListener("load", e => { const im = e.target; if (im && im.tagName === "IMG" && im.closest(".ds-pic") && im.naturalWidth < 4) im.remove(); }, true);
   // A Windows path like \\Nas\embroidery\Organized\x is the same place as /EMBROIDERY/Organized/x in Files
   function dsUnc(p) {
     const parts = String(p || "").replace(/^\\\\[^\\]+\\/, "").split("\\").filter(Boolean);
@@ -3775,7 +3778,7 @@
   let fxPath = "/", fxItems = [], fxMay = {}, fxFound = null, fxPick = null, fxBusy = false, fxThumbs = false;
   let fxMode = localStorage.getItem("wp-fx-mode") || "list";
   const fxUrl = (p, dl, m) => `/api/orders/files/get?path=${encodeURIComponent(p)}${dl ? "&dl=1" : ""}${m ? "&m=" + encodeURIComponent(m) : ""}`;
-  const fxThumb = (p, size, m) => `/api/orders/files/thumb?path=${encodeURIComponent(p)}&size=${size}&m=${encodeURIComponent(m || "")}&v=2`;
+  const fxThumb = (p, size, m) => `/api/orders/files/thumb?path=${encodeURIComponent(p)}&size=${size}&m=${encodeURIComponent(m || "")}&v=3`;
   const fxJoin = (dir, name) => (dir === "/" ? "" : dir) + "/" + name;
   const fxHash = p => "#files" + (p === "/" ? "" : p.split("/").map(encodeURIComponent).join("/"));
   const fxExt = n => (n.match(/\.(\w{1,5})$/) || [, ""])[1].toLowerCase();
