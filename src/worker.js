@@ -2505,6 +2505,9 @@ async function nasList(env, p, fresh = false) {
   return items;
 }
 const nasForget = async (...paths) => { for (const p of paths) await caches.default.delete(nasCacheKey(p)); };
+// Previews come from the helper on the shop desktop (tools/nas-preview.ps1): small JPEGs it makes the way
+// File Explorer makes thumbnails, so photos load fast and CorelDRAW / Wilcom files get a picture too
+const NAS_THUMB_SIZES = [96, 320, 1600];
 
 async function filesRoute(request, env, url, path, m, user) {
   if (!nasReady(env)) return json({ error: "The NAS isn't connected yet." }, 400);
@@ -2515,14 +2518,34 @@ async function filesRoute(request, env, url, path, m, user) {
   try {
     if (path === "/api/orders/files/list" && m === "GET") {
       const items = await nasList(env, p, url.searchParams.get("fresh") === "1");
-      return json({ path: p, items, may: { upload: can(user, "edit") && p !== "/", change: owner && p !== "/" } }, 200, { "Cache-Control": "no-store" });
+      return json({ path: p, items, thumbs: !!env.NAS_PREVIEW_URL, may: { upload: can(user, "edit") && p !== "/", change: owner && p !== "/" } }, 200, { "Cache-Control": "no-store" });
+    }
+    if (path === "/api/orders/files/thumb" && m === "GET") {
+      if (!env.NAS_PREVIEW_URL || p.split("/").length < 3) return new Response("No preview", { status: 404 });
+      const size = NAS_THUMB_SIZES.find(n => n >= (Number(url.searchParams.get("size")) || 96)) || 1600;
+      const key = new Request(`https://nas-thumb.cache/${size}/${encodeURIComponent(url.searchParams.get("m") || "")}${p.split("/").map(encodeURIComponent).join("/")}`);
+      const hit = await caches.default.match(key);
+      if (hit) return hit;
+      let r;
+      try {
+        r = await fetch(`${env.NAS_PREVIEW_URL.replace(/\/+$/, "")}/thumb?path=${encodeURIComponent(p)}&size=${size}`, { headers: nasHeaders(env), redirect: "manual" });
+      } catch { return new Response("Preview helper not reachable", { status: 502 }); }
+      if (r.status !== 200 && r.status !== 404) return new Response("Preview helper not reachable", { status: 502 });
+      const out = new Response(r.status === 200 ? await r.arrayBuffer() : "No preview", { status: r.status,
+        headers: { "Content-Type": r.status === 200 ? "image/jpeg" : "text/plain", "Cache-Control": `private, max-age=${r.status === 200 ? 604800 : 3600}`, "X-Content-Type-Options": "nosniff" } });
+      const keep = out.clone(); keep.headers.set("Cache-Control", `max-age=${r.status === 200 ? 2592000 : 21600}`);
+      await caches.default.put(key, keep);
+      return out;
     }
     if (path === "/api/orders/files/get" && m === "GET") {
       if (p === "/") return json({ error: "Pick a file." }, 400);
       const name = p.split("/").pop(), ext = (name.match(/\.(\w+)$/) || [, ""])[1].toLowerCase();
       const type = NAS_TYPES[ext] || "application/octet-stream";
-      const range = request.headers.get("Range");
-      const r = await nasFetch(env, "GET", p, { headers: range ? { Range: range } : {} });
+      const range = request.headers.get("Range"), ver = url.searchParams.get("m") || "";
+      // A file opened again (same version) comes from Cloudflare's copy instead of the shop's internet
+      const key = !range && ver ? new Request(`https://nas-file.cache/${encodeURIComponent(ver)}${p.split("/").map(encodeURIComponent).join("/")}`) : null;
+      const kept = key && await caches.default.match(key);
+      const r = kept || await nasFetch(env, "GET", p, { headers: range ? { Range: range } : {} });
       if (r.status === 404) return json({ error: "That file isn't on the NAS any more." }, 404);
       if (!r.ok) return json({ error: `The NAS said no (${r.status}).` }, 502);
       const inline = url.searchParams.get("dl") !== "1" && NAS_INLINE.test(type);
@@ -2530,6 +2553,11 @@ async function filesRoute(request, env, url, path, m, user) {
         "Content-Disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(name)}` });
       if (type !== "application/pdf") h.set("Content-Security-Policy", "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox");
       for (const k of ["Content-Length", "Content-Range", "Accept-Ranges", "Last-Modified"]) if (r.headers.get(k)) h.set(k, r.headers.get(k));
+      if (key && !kept && r.status === 200 && Number(r.headers.get("Content-Length")) > 0 && Number(r.headers.get("Content-Length")) <= 25 * 1048576) {
+        const body = await r.arrayBuffer();
+        await caches.default.put(key, new Response(body, { headers: { "Content-Type": "application/octet-stream", "Content-Length": String(body.byteLength), "Cache-Control": "max-age=604800" } }));
+        return new Response(body, { status: 200, headers: h });
+      }
       return new Response(r.body, { status: r.status, headers: h });
     }
     if (path === "/api/orders/files/search" && m === "GET") {

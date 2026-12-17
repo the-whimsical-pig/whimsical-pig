@@ -440,6 +440,36 @@
     .fx-actions > * { flex: 1; text-align: center; }
     .fx-dlg { width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; border-radius: 0; }
   }
+
+  /* Files: pictures */
+  .fx-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .seg.small button { padding: 6px 12px; font-size: 0.85rem; white-space: nowrap; flex: none; }
+  .fx-ico { position: relative; overflow: hidden; }
+  .fx-ico img.th { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; opacity: 0; transition: opacity 0.15s; }
+  .fx-ico.has-th img.th { opacity: 1; }
+  .fx-ico.has-th { color: transparent; }
+  .fx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding: 8px 4px; }
+  .fx-card { position: relative; border: 1px solid var(--soft); border-radius: 10px; overflow: hidden; background: var(--card); }
+  .fx-card:hover { border-color: var(--line); background: var(--hover); }
+  .fx-card .fx-main { flex-direction: column; align-items: stretch; gap: 0; padding: 0; width: 100%; }
+  .fx-card .fx-ico { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 0; font-size: 0.95rem; }
+  .fx-card .fx-ico img.th { object-fit: contain; padding: 4px; }
+  .fx-card .fx-ico.dir svg { width: 64px; height: 64px; }
+  .fx-card .fx-name { padding: 8px 10px; font-size: 0.85rem; }
+  .fx-card .fx-acts { position: absolute; top: 4px; right: 4px; background: var(--card); border-radius: 8px; opacity: 0; transition: opacity 0.15s; padding: 0; }
+  .fx-card:hover .fx-acts, .fx-card:focus-within .fx-acts { opacity: 1; }
+  .fx-view { position: relative; }
+  .fx-view img, .fx-view video { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); max-width: none; max-height: none; object-fit: contain; }
+  .fx-view iframe { position: absolute; inset: 0; }
+  .fx-loading { color: var(--muted-c); font-size: 0.9rem; }
+  .fx-none { text-align: center; padding: 24px; max-width: 420px; }
+  .fx-none p + p { margin-top: 6px; font-size: 0.9rem; }
+  @media (max-width: 640px) {
+    .fx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .fx-card .fx-acts { opacity: 1; }
+    .fx-tools { width: 100%; }
+    .fx-tools .fx-find { flex: 1; }
+  }
 </style>
 </head>
 <body>
@@ -545,7 +575,10 @@
       <div class="panel fx" id="fx-panel">
         <div class="fx-bar">
           <nav class="crumbs" id="fx-crumbs" aria-label="Folder"></nav>
-          <form class="fx-find" id="fx-find" role="search"><input type="search" id="fx-q" placeholder="Search this folder" aria-label="Search this folder"></form>
+          <div class="fx-tools">
+            <div class="seg small" id="fx-mode" role="group" aria-label="Show as"><button type="button" data-fxmode="list">List</button><button type="button" data-fxmode="grid">Pictures</button></div>
+            <form class="fx-find" id="fx-find" role="search"><input type="search" id="fx-q" placeholder="Search this folder" aria-label="Search this folder"></form>
+          </div>
         </div>
         <div class="fx-msg" id="fx-msg" hidden></div>
         <div class="fx-list" id="fx-list"></div>
@@ -780,7 +813,7 @@
 </dialog>
 
 <dialog id="fx-dlg" class="fx-dlg" aria-labelledby="fx-title">
-  <div class="fx-dlg-head"><b id="fx-title"></b><span class="fx-dlg-acts"><a class="btn white small" id="fx-dl" href="#">Download</a><button class="btn white small" type="button" id="fx-close">Close</button></span></div>
+  <div class="fx-dlg-head"><b id="fx-title"></b><span class="fx-dlg-acts"><a class="btn white small" id="fx-full" href="#" target="_blank" rel="noopener" hidden>Full size</a><a class="btn white small" id="fx-dl" href="#">Download</a><button class="btn white small" type="button" id="fx-close">Close</button></span></div>
   <div class="fx-view" id="fx-view"></div>
 </dialog>
 <dialog id="mail-dlg" aria-labelledby="mail-title">
@@ -1526,8 +1559,10 @@
   }
 
   // ---------- Files: the shop's NAS ----------
-  let fxPath = "/", fxItems = [], fxMay = {}, fxFound = null, fxPick = null, fxBusy = false;
-  const fxUrl = (p, dl) => `/api/orders/files/get?path=${encodeURIComponent(p)}${dl ? "&dl=1" : ""}`;
+  let fxPath = "/", fxItems = [], fxMay = {}, fxFound = null, fxPick = null, fxBusy = false, fxThumbs = false;
+  let fxMode = localStorage.getItem("wp-fx-mode") || "list";
+  const fxUrl = (p, dl, m) => `/api/orders/files/get?path=${encodeURIComponent(p)}${dl ? "&dl=1" : ""}${m ? "&m=" + encodeURIComponent(m) : ""}`;
+  const fxThumb = (p, size, m) => `/api/orders/files/thumb?path=${encodeURIComponent(p)}&size=${size}&m=${encodeURIComponent(m || "")}`;
   const fxJoin = (dir, name) => (dir === "/" ? "" : dir) + "/" + name;
   const fxHash = p => "#files" + (p === "/" ? "" : p.split("/").map(encodeURIComponent).join("/"));
   const fxExt = n => (n.match(/\.(\w{1,5})$/) || [, ""])[1].toLowerCase();
@@ -1537,8 +1572,8 @@
   const fxWhen = iso => { if (!iso) return ""; const d = new Date(iso);
     return d.toLocaleDateString("en-US", d.getFullYear() === new Date().getFullYear() ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" }); };
   const FX_FOLDER = `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7a2 2 0 0 1 2-2h4.2a1 1 0 0 1 .7.3L12 7.4h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`;
-  const fxIcon = it => it.dir ? `<span class="fx-ico dir">${FX_FOLDER}</span>`
-    : `<span class="fx-ico ${fxKind(it.name) || "file"}">${esc((fxExt(it.name) || "file").toUpperCase().slice(0, 4))}</span>`;
+  const fxIcon = (it, full, size = 96) => it.dir ? `<span class="fx-ico dir">${FX_FOLDER}</span>`
+    : `<span class="fx-ico ${fxKind(it.name) || "file"}">${esc((fxExt(it.name) || "file").toUpperCase().slice(0, 4))}${fxThumbs ? `<img class="th" loading="lazy" alt="" src="${esc(fxThumb(full, size, it.modified))}">` : ""}</span>`;
   function fxMsg(t, bad) { $("fx-msg").hidden = !t; $("fx-msg").className = "fx-msg" + (bad ? " bad" : ""); $("fx-msg").textContent = t || ""; }
 
   async function fxOpen(p, fresh) {
@@ -1549,7 +1584,7 @@
     try {
       const d = await api(`/api/orders/files/list?path=${encodeURIComponent(p)}${fresh ? "&fresh=1" : ""}`);
       if (fxPath !== p) return;
-      fxItems = d.items; fxMay = d.may || {};
+      fxItems = d.items; fxMay = d.may || {}; fxThumbs = !!d.thumbs;
     } catch (err) { fxItems = []; fxMay = {}; $("fx-list").innerHTML = ""; fxMsg(err.message, true); }
     $("fx-mkdir").hidden = $("fx-up-btn").hidden = !fxMay.upload;
     $("fx-hint").hidden = !fxMay.upload || matchMedia("(pointer: coarse)").matches;
@@ -1568,14 +1603,19 @@
     const rows = list.map((it, i) => {
       const full = it.path || fxJoin(fxPath, it.name);
       const where = it.path ? `<span class="fx-where">${esc(it.path.split("/").slice(1, -1).join(" / ") || "NAS")}</span>` : "";
-      const acts = [!it.dir ? `<a class="fx-act" href="${esc(fxUrl(full, true))}" title="Download" aria-label="Download ${esc(it.name)}">⤓</a>` : "",
+      const acts = [!it.dir ? `<a class="fx-act" href="${esc(fxUrl(full, true, it.modified))}" title="Download" aria-label="Download ${esc(it.name)}">⤓</a>` : "",
         fxMay.change && !it.path ? `<button class="fx-act" type="button" data-fren="${i}" title="Rename" aria-label="Rename ${esc(it.name)}">✎</button>
           <button class="fx-act" type="button" data-fdel="${i}" title="Delete" aria-label="Delete ${esc(it.name)}">🗑</button>` : ""].join("");
-      return `<div class="fx-row"><button class="fx-main" type="button" data-fx="${i}">${fxIcon(it)}<span class="fx-name"><span class="one-line">${esc(it.name)}</span>${where}</span></button>
+      if (fxMode === "grid") return `<div class="fx-card"><button class="fx-main" type="button" data-fx="${i}">${fxIcon(it, full, 320)}<span class="fx-name"><span class="one-line">${esc(it.name)}</span>${where}</span></button>${acts ? `<span class="fx-acts">${acts}</span>` : ""}</div>`;
+      return `<div class="fx-row"><button class="fx-main" type="button" data-fx="${i}">${fxIcon(it, full)}<span class="fx-name"><span class="one-line">${esc(it.name)}</span>${where}</span></button>
         <span class="fx-mod">${fxWhen(it.modified)}</span><span class="fx-size">${it.dir ? "" : fxSize(it.size)}</span><span class="fx-acts">${acts}</span></div>`;
     }).join("");
     const head = fxFound ? `<div class="fx-found">${fxFound.found.length ? `${fxFound.found.length}${fxFound.more ? "+" : ""} found for “${esc(fxFound.q)}”` : `Nothing named “${esc(fxFound.q)}” here`}${fxFound.more ? ` · looked through the first ${fxFound.folders} folders. Open a folder to look deeper.` : ""} <button class="linkbtn" type="button" id="fx-clear">Back to folder</button></div>` : "";
-    $("fx-list").innerHTML = head + (rows || (fxFound ? "" : `<p class="fx-empty">${$("fx-msg").hidden ? "This folder is empty." : ""}</p>`));
+    $("fx-list").className = "fx-list" + (fxMode === "grid" ? " grid" : "");
+    $("fx-list").innerHTML = head + (rows ? (fxMode === "grid" ? `<div class="fx-grid">${rows}</div>` : rows) : (fxFound ? "" : `<p class="fx-empty">${$("fx-msg").hidden ? "This folder is empty." : ""}</p>`));
+    // No picture for this file: show its type instead
+    $("fx-list").querySelectorAll("img.th").forEach(im => { im.onerror = () => im.remove(); im.onload = () => im.parentNode.classList.add("has-th"); if (im.complete && im.naturalWidth) im.onload(); });
+    document.querySelectorAll("[data-fxmode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.fxmode === fxMode));
     if ($("fx-clear")) $("fx-clear").onclick = () => { fxFound = null; $("fx-q").value = ""; fxRender(); };
     const L = $("fx-list");
     L.querySelectorAll("[data-fx]").forEach(b => b.onclick = () => {
@@ -1602,6 +1642,7 @@
     catch (err) { fxMsg(err.message, true); fxFound = null; }
     fxRender();
   };
+  document.querySelectorAll("[data-fxmode]").forEach(b => b.onclick = () => { fxMode = b.dataset.fxmode; localStorage.setItem("wp-fx-mode", fxMode); fxRender(); });
   $("fx-q").oninput = () => { if (!$("fx-q").value && fxFound) { fxFound = null; fxRender(); } };
 
   // Look at a file without leaving the app
@@ -1610,11 +1651,23 @@
   fxDlg.addEventListener("close", () => $("fx-view").innerHTML = "");
   fxDlg.addEventListener("click", e => { if (e.target === fxDlg) fxDlg.close(); });
   function fxPreview(it, full) {
-    const k = fxKind(it.name), src = esc(fxUrl(full));
-    if (!k) { location.href = fxUrl(full, true); return; }
-    $("fx-title").textContent = it.name; $("fx-dl").href = fxUrl(full, true);
-    $("fx-view").innerHTML = k === "img" ? `<img src="${src}" alt="${esc(it.name)}">` : k === "video" ? `<video src="${src}" controls playsinline></video>`
-      : `<iframe src="${src}" title="${esc(it.name)}"></iframe>`;
+    const k = fxKind(it.name), orig = fxUrl(full, false, it.modified);
+    if (!k && !fxThumbs) { location.href = fxUrl(full, true, it.modified); return; }
+    $("fx-title").textContent = it.name; $("fx-dl").href = fxUrl(full, true, it.modified);
+    $("fx-full").hidden = k !== "img"; $("fx-full").href = orig;
+    const none = `<div class="fx-none"><p><b>No preview for this file.</b></p><p class="muted">The shop computer can't draw a picture of ${esc((fxExt(it.name) || "this").toUpperCase())} files${/^(emb|cdr)$/.test(fxExt(it.name)) ? ` (it needs ${fxExt(it.name) === "cdr" ? "CorelDRAW" : "Wilcom or TrueSizer"} installed)` : ""}. Download it to open it.</p></div>`;
+    const loading = `<p class="fx-loading">Loading preview…</p>`;
+    if (k === "pdf") $("fx-view").innerHTML = `<iframe src="${esc(orig)}" title="${esc(it.name)}"></iframe>`;
+    else if (k === "video") $("fx-view").innerHTML = `<video src="${esc(orig)}" controls playsinline></video>`;
+    else if (k === "text") $("fx-view").innerHTML = `<iframe src="${esc(orig)}" title="${esc(it.name)}"></iframe>`;
+    else {
+      // Photos: the shop computer's quick preview first (falls back to the original); other files: its preview or a note
+      const src = fxThumbs ? fxThumb(full, 1600, it.modified) : orig;
+      $("fx-view").innerHTML = loading + `<img src="${esc(src)}" alt="${esc(it.name)}">`;
+      const im = $("fx-view").querySelector("img");
+      im.onload = () => { const l = $("fx-view").querySelector(".fx-loading"); if (l) l.remove(); };
+      im.onerror = () => { if (k === "img" && im.getAttribute("src") !== orig) im.src = orig; else $("fx-view").innerHTML = none; };
+    }
     fxDlg.showModal();
   }
 
