@@ -871,6 +871,16 @@
   .wz-sizes input { width: 64px; text-align: center; }
   .wz-dims { display: flex; align-items: center; gap: 8px; }
   .wz-dims input { width: 110px; }
+  .wz-top { display: grid; gap: 8px; }
+  .fin-hint { font-size: 0.8rem; }
+  .ok-txt { color: var(--ok); }
+  .parts-item { display: grid; gap: 4px; }
+  .parts-item + .parts-item { margin-top: 10px; }
+  .parts-t td { padding: 6px 8px 6px 0; font-size: 0.9rem; }
+  .parts-t td.num { white-space: nowrap; }
+  .parts-sum { margin-top: 8px; font-size: 0.95rem; }
+  .calc-profit { font-size: 0.92rem; margin-top: 4px; }
+  .calc-profit:empty { display: none; }
   .wz-sugg { display: grid; gap: 8px; margin-bottom: 4px; }
   .wz-rev { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; }
   .wz-rev + .wz-rev { margin-top: 10px; }
@@ -895,6 +905,83 @@
     dialog.wizard .dlg-foot #saved:empty { display: none; }
     .wz-sum { display: none; }
   }
+  .file-srcs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .pick-dlg { width: min(760px, 96vw); max-height: 90vh; padding: 0; border: 0; border-radius: 18px; background: var(--card); color: var(--text); box-shadow: 0 24px 80px rgba(0,0,0,.35); display: none; }
+  .pick-dlg[open] { display: flex; flex-direction: column; }
+  .pick-dlg::backdrop { background: rgba(20, 10, 15, 0.5); }
+  .pick-body { padding: 14px 20px; display: grid; gap: 10px; overflow: hidden; grid-template-rows: auto auto 1fr; min-height: 0; flex: 1; }
+  .pick-tabs { max-width: 320px; }
+  .pick-bar { display: grid; gap: 8px; }
+  .pick-bar input { padding: 10px 12px; border: 1px solid var(--field); border-radius: 10px; font-size: 1rem; background: var(--card); color: var(--text); }
+  .pick-crumbs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 0.88rem; color: var(--muted-c); }
+  .pick-crumbs button { border: 0; background: none; color: var(--accent); font: 700 0.88rem var(--sans); cursor: pointer; padding: 2px 4px; border-radius: 6px; }
+  .pick-crumbs button:hover { background: var(--hover); }
+  .pick-list { overflow-y: auto; min-height: 240px; max-height: 56vh; display: grid; align-content: start; gap: 4px; border: 1px solid var(--line); border-radius: 12px; padding: 6px; }
+  .pick-row { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; text-align: left; border: 1px solid transparent; background: none; border-radius: 10px; padding: 6px 10px 6px 6px; cursor: pointer; color: var(--text); font: inherit; }
+  .pick-row:hover { background: var(--hover); }
+  .pick-row.on { background: var(--sel); border-color: var(--accent); }
+  .pick-thumb { width: 48px; height: 48px; border-radius: 8px; background: var(--chip); display: grid; place-items: center; overflow: hidden; font-size: 1.3rem; }
+  .pick-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .pick-nm { display: grid; min-width: 0; } .pick-nm b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick-nm small { color: var(--muted-c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick-tick { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--field); display: grid; place-items: center; color: transparent; font-size: 0.8rem; }
+  .pick-row.on .pick-tick { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pick-empty { padding: 30px 10px; text-align: center; }
+  .pick-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--line); }
+  .pick-foot .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 0.85rem; }
+  /* ---------- Depth: layered surfaces, soft light, a little color ---------- */
+  :root, [data-theme="light"] {
+    --page: #f4eef1; --col: #ece2e7;
+    --line: rgba(60, 30, 42, 0.11);
+    --shadow: 0 1px 1px rgba(60, 25, 40, 0.04), 0 2px 6px rgba(60, 25, 40, 0.05), 0 10px 24px -8px rgba(60, 25, 40, 0.10);
+    --shadow-lift: 0 2px 4px rgba(60, 25, 40, 0.06), 0 14px 32px -8px rgba(60, 25, 40, 0.20);
+    --grad-pink: linear-gradient(135deg, #f6b6cb 0%, #e994b2 100%);
+  }
+  [data-theme="dark"] {
+    --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -10px rgba(0, 0, 0, 0.6);
+    --shadow-lift: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 16px 36px -10px rgba(0, 0, 0, 0.75);
+    --grad-pink: linear-gradient(135deg, #f2a9c1 0%, #d97b9c 100%);
+  }
+  body { background: radial-gradient(1200px 500px at 85% -10%, rgba(233, 148, 178, 0.16), transparent 60%), radial-gradient(900px 400px at -10% 110%, rgba(233, 148, 178, 0.10), transparent 60%), var(--page); background-attachment: fixed; }
+  .bar { background: linear-gradient(180deg, #1b1216 0%, #0f0a0c 100%); box-shadow: 0 1px 0 rgba(233, 148, 178, 0.35), 0 6px 18px rgba(0, 0, 0, 0.18); }
+  .side { background: color-mix(in srgb, var(--side) 88%, transparent); backdrop-filter: blur(8px); box-shadow: 1px 0 0 var(--line), 6px 0 24px -18px rgba(60, 25, 40, 0.25); border-right: 0; }
+  .side a { position: relative; transition: background 0.15s, color 0.15s; }
+  .side a[aria-current="page"] { background: linear-gradient(90deg, var(--sel), color-mix(in srgb, var(--sel) 40%, transparent)); }
+  .side a[aria-current="page"]::before { content: ""; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 4px; border-radius: 0 4px 4px 0; background: var(--accent); }
+  .btn:not(.white) { background: var(--grad-pink); color: #2a0f19; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset, 0 2px 6px rgba(196, 87, 122, 0.30); transition: transform 0.12s, box-shadow 0.12s, filter 0.12s; }
+  .btn:not(.white):hover { transform: translateY(-1px); filter: brightness(1.03); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset, 0 6px 16px rgba(196, 87, 122, 0.35); background: var(--grad-pink); }
+  .btn:not(.white):disabled { filter: grayscale(0.4) opacity(0.6); transform: none; box-shadow: none; }
+  .btn.white { box-shadow: 0 1px 2px rgba(60, 25, 40, 0.06); transition: transform 0.12s, box-shadow 0.12s; }
+  .btn.white:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(60, 25, 40, 0.10); }
+  .panel { border-color: var(--line); box-shadow: var(--shadow); border-radius: 16px; }
+  .page-head h1 { letter-spacing: -0.01em; }
+  .page-head h1::after { content: ""; display: block; width: 44px; height: 3px; border-radius: 3px; margin-top: 8px; background: var(--grad-pink); }
+  .col { background: linear-gradient(180deg, color-mix(in srgb, var(--col) 100%, transparent), color-mix(in srgb, var(--col) 70%, transparent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+  [data-theme="dark"] .col { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03); }
+  .col h3::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 8px; flex: none; }
+  .col h3 { justify-content: flex-start; } .col h3 span { margin-left: auto; }
+  .card-wrap { box-shadow: var(--shadow); border-color: transparent; }
+  .card-wrap:hover { box-shadow: var(--shadow-lift); transform: translateY(-2px); }
+  .card-wrap.late { box-shadow: inset 4px 0 0 var(--late), var(--shadow); }
+  .card-wrap.late:hover { box-shadow: inset 4px 0 0 var(--late), var(--shadow-lift); }
+  .set-tile, .wz-type, .wz-rev { box-shadow: var(--shadow); }
+  .set-tile { transition: transform 0.12s, box-shadow 0.12s; }
+  .set-tile:hover, .wz-type:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+  .wz-type { transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s; }
+  dialog#dlg, .pick-dlg { box-shadow: 0 30px 90px -20px rgba(30, 10, 18, 0.55), 0 0 0 1px var(--line); }
+  .dlg-head { background: linear-gradient(135deg, color-mix(in srgb, var(--sel) 100%, transparent), color-mix(in srgb, var(--sel) 55%, var(--card))); }
+  /* The step-by-step form: one clear card per screen */
+  dialog.wizard .wz-pane { background: var(--card); }
+  .wz-steps { gap: 2px; padding: 14px 0 12px; }
+  .wz-steps li { position: relative; }
+  .wz-steps li + li::before { content: ""; position: absolute; left: -6px; top: 50%; width: 10px; height: 2px; background: var(--line); }
+  .wz-h { font-size: 1.6rem; margin-bottom: -4px; }
+  .wz-chip { transition: background 0.12s, border-color 0.12s, transform 0.12s; }
+  .wz-chip:hover { transform: translateY(-1px); }
+  .wz-chip.on { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .tab-new { background: var(--grad-pink) !important; box-shadow: 0 6px 18px rgba(196, 87, 122, 0.45) !important; }
+  .tabs { box-shadow: 0 -6px 24px -12px rgba(60, 25, 40, 0.35); }
+  @media (prefers-reduced-motion: reduce) { .card-wrap, .btn, .set-tile, .wz-type, .wz-chip { transition: none !important; transform: none !important; } }
 </style>
 </head>
 <body>
@@ -1312,7 +1399,7 @@
       <section class="wz-pane" data-wz="price" hidden><h3 class="wz-h">Items and prices</h3><div id="wz-sugg"></div><div id="wz-price"></div></section>
       <section class="wz-pane" data-wz="finish" hidden><h3 class="wz-h">Due date, files and notes</h3>
         <div class="form-grid" id="wz-finish-a"><label class="field"><span>Customer PO # (optional)</span><input id="wz-po" autocomplete="off"></label></div>
-        <div id="wz-files" class="wz-stack"></div><div id="wz-finish-b" class="wz-stack"></div></section>
+        <div id="wz-files" class="wz-stack"></div><div id="wz-parts"></div><div id="wz-finish-b" class="wz-stack"></div></section>
       <section class="wz-pane" data-wz="review" hidden><h3 class="wz-h">Look it over</h3><div id="wz-review-top"></div><div id="wz-review"></div></section>
     </div>
     <div class="quick" id="quick" hidden></div>
@@ -1321,7 +1408,8 @@
       <div class="in">
         <div class="form-grid">
           <div class="field"><label for="f-customer">Customer</label><input id="f-customer" autocomplete="off" placeholder="Type a name or unit"><datalist id="customers"></datalist><div class="cust-hits" id="cust-hits" hidden></div></div>
-          <label class="field"><span>Due date</span><input id="f-due" type="date"><span class="choices due-quick" id="due-quick" hidden></span></label>
+          <label class="field"><span>Due date (customer gets it)</span><input id="f-due" type="date"><span class="choices due-quick" id="due-quick" hidden></span></label>
+          <label class="field"><span>Completion date (we finish by)</span><input id="f-finish_on" type="date"><span class="muted fin-hint" id="fin-hint"></span></label>
         </div>
         <label class="field"><span>What are we making?</span><input id="f-what" autocomplete="off" placeholder="e.g. Shadow box with flag and 8 medals"></label>
         <div class="form-grid">
@@ -1341,7 +1429,8 @@
         <p class="note-warn" id="items-hint" hidden></p>
         <p class="muted" style="font-size:0.88rem">Tax is added by shopVOX. Check the prices now: shopVOX doesn't let other apps change items or prices once the order is made.</p>
         <span class="label" style="margin-top:6px" id="new-files-label">Files (artwork, photos, proofs)</span>
-        <label class="drop" id="new-drop"><input type="file" id="new-files" multiple class="sr-only"><b>+ Add files</b> <span class="muted">or drop them here. They go in the order's Assets in shopVOX.</span></label>
+        <label class="drop" id="new-drop"><input type="file" id="new-files" multiple class="sr-only"><b>+ Add files from this computer</b> <span class="muted">or drop them here. They go in the order's Assets in shopVOX.</span></label>
+        <div class="file-srcs" id="new-srcs"><button type="button" class="btn white small" data-pick="nas">📁 From the NAS</button><button type="button" class="btn white small" data-pick="ds">🔍 From Design Search</button></div>
         <ul class="file-chips" id="new-file-list"></ul>
       </div>
     </div>
@@ -1357,6 +1446,7 @@
         <button class="btn white small" type="submit">Add</button>
       </form>
     </div>
+    <div class="group only-open" id="parts-box" hidden><span class="label">What it's made of</span><div id="parts-list"></div></div>
     <div class="group" id="dates-box"><span class="label">Key dates</span><div class="dates" id="dates"></div></div>
     <label class="field"><span>Notes</span><textarea id="f-notes" placeholder="Anything the team should know"></textarea></label>
     <div class="group from-web" id="from-web" hidden></div>
@@ -1389,6 +1479,15 @@
   </div>
 </dialog>
 
+<dialog id="pick-dlg" class="pick-dlg" aria-labelledby="pick-title">
+  <div class="dlg-head"><div style="min-width:0"><h2 id="pick-title">Add files</h2><p class="sub" id="pick-sub">Tap files to pick them, then press Add.</p></div><button class="x" type="button" id="pick-close" aria-label="Close">×</button></div>
+  <div class="pick-body">
+    <div class="seg pick-tabs"><button type="button" data-pick-src="nas">NAS</button><button type="button" data-pick-src="ds">Design Search</button></div>
+    <div class="pick-bar"><nav class="pick-crumbs" id="pick-crumbs" aria-label="Folder"></nav><input id="pick-q" type="search" placeholder="Search" autocomplete="off"></div>
+    <div class="pick-list" id="pick-list"></div>
+  </div>
+  <div class="pick-foot"><span class="muted" id="pick-msg"></span><button class="btn" type="button" id="pick-add" disabled>Add</button></div>
+</dialog>
 <dialog id="fx-dlg" class="fx-dlg" aria-labelledby="fx-title">
   <div class="fx-dlg-head"><b id="fx-title"></b><span class="fx-dlg-acts"><a class="btn white small" id="fx-full" href="#" target="_blank" rel="noopener" hidden>Full size</a><a class="btn white small" id="fx-dl" href="#">Download</a><button class="btn white small" type="button" id="fx-close">Close</button></span></div>
   <div class="fx-view" id="fx-view"></div>
@@ -1797,7 +1896,8 @@
       </div>
       <div class="group"><span class="label">Files (shopVOX Assets)</span>
         ${d.files.length ? `<ul class="files-list">${d.files.map(f => `<li>${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>` : esc(f.name)}</li>`).join("")}</ul>` : `<p class="muted">No files yet.</p>`}
-        <form id="sv-file"><label class="drop" id="sv-drop"><input type="file" id="sv-file-input" multiple class="sr-only"><b>+ Add files</b> <span class="muted">or drop them here. They go in this order's Assets in shopVOX.</span></label><span class="muted" id="sv-file-msg"></span></form>
+        <form id="sv-file"><label class="drop" id="sv-drop"><input type="file" id="sv-file-input" multiple class="sr-only"><b>+ Add files from this computer</b> <span class="muted">or drop them here. They go in this order's Assets in shopVOX.</span></label>
+          <div class="file-srcs"><button type="button" class="btn white small" data-pick-sv="nas">📁 From the NAS</button><button type="button" class="btn white small" data-pick-sv="ds">🔍 From Design Search</button></div><span class="muted" id="sv-file-msg"></span></form>
       </div>
       <p class="muted" style="font-size:0.85rem">${d.cached ? "Saved copy from " + ago(d.at) + ". Press Refresh to check shopVOX again." : "Just checked shopVOX."}</p>`;
     // Only what this person's account can do
@@ -1837,6 +1937,7 @@
       if (ok) { toast(`✓ ${ok} file${ok > 1 ? "s" : ""} added to shopVOX`); loadSv(true); loadHistory(); }
     };
     $("sv-file-input").onchange = e => upAll(e.target.files);
+    body.querySelectorAll("[data-pick-sv]").forEach(b => b.onclick = () => openPick(b.dataset.pickSv, upAll));
     dropZone($("sv-drop"), upAll);
   }
   // One file into a sales order's Assets in shopVOX
@@ -1860,6 +1961,79 @@
   }
   const addNewFiles = fs => { for (const f of fs) if (!/\.(svg|html?)$/i.test(f.name)) newFiles.push(f); else alert(`shopVOX doesn't take ${f.name} (SVG or HTML).`); drawNewFiles(); };
   $("new-files").onchange = e => { addNewFiles(e.target.files); e.target.value = ""; };
+  document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => openPick(b.dataset.pick, addNewFiles));
+  // ---------- Pick files from the NAS or Design Search (the browser fetches them, then they're added like any file) ----------
+  let pickSrc = "nas", pickPath = "/", pickSel = new Map(), pickDone = null, pickSeq = 0, pickTimer;
+  const pickDlg = $("pick-dlg");
+  function openPick(src, done) {
+    pickDone = done; pickSel.clear(); $("pick-q").value = "";
+    pickSrc = src === "ds" && designs ? "ds" : nas ? "nas" : "ds";
+    pickPath = localStorage.getItem("wp-pick-path") || "/";
+    pickDlg.querySelector('[data-pick-src="nas"]').hidden = !nas; pickDlg.querySelector('[data-pick-src="ds"]').hidden = !designs;
+    pickTabs(); pickDlg.showModal(); pickLoad();
+  }
+  function pickTabs() {
+    pickDlg.querySelectorAll("[data-pick-src]").forEach(b => b.setAttribute("aria-pressed", b.dataset.pickSrc === pickSrc ? "true" : "false"));
+    $("pick-q").placeholder = pickSrc === "ds" ? "Search designs, e.g. eagle crest" : "Search this folder and the ones in it";
+    $("pick-crumbs").hidden = pickSrc !== "nas";
+  }
+  pickDlg.querySelectorAll("[data-pick-src]").forEach(b => b.onclick = () => { pickSrc = b.dataset.pickSrc; $("pick-q").value = ""; pickTabs(); pickLoad(); });
+  $("pick-close").onclick = () => pickDlg.close();
+  $("pick-q").oninput = () => { clearTimeout(pickTimer); pickTimer = setTimeout(pickLoad, 350); };
+  function pickFoot() {
+    const n = pickSel.size; $("pick-add").disabled = !n;
+    $("pick-add").textContent = n ? `Add ${n} file${n > 1 ? "s" : ""}` : "Add";
+    $("pick-msg").textContent = n ? [...pickSel.values()].map(x => x.name).join(", ") : "";
+  }
+  async function pickLoad() {
+    const seq = ++pickSeq, list = $("pick-list"), q = $("pick-q").value.trim();
+    list.innerHTML = `<p class="muted pick-empty">Loading…</p>`; pickFoot();
+    const row = (key, name, url, thumb, sub) => `<button type="button" class="pick-row${pickSel.has(key) ? " on" : ""}" data-pk="${esc(key)}" data-url="${esc(url)}" data-name="${esc(name)}">
+      <span class="pick-thumb">${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy">` : "📄"}</span><span class="pick-nm"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="pick-tick" aria-hidden="true">✓</span></button>`;
+    try {
+      let html = "";
+      if (pickSrc === "nas") {
+        const parts = pickPath.split("/").filter(Boolean);
+        $("pick-crumbs").innerHTML = `<button type="button" data-pp="/">NAS</button>` + parts.map((x, k) => `<span>›</span><button type="button" data-pp="/${esc(parts.slice(0, k + 1).join("/"))}">${esc(x)}</button>`).join("");
+        const d = q.length > 1 ? await api(`/api/orders/files/search?path=${encodeURIComponent(pickPath)}&q=${encodeURIComponent(q)}`) : await api(`/api/orders/files/list?path=${encodeURIComponent(pickPath)}`);
+        if (seq !== pickSeq) return;
+        const items = q.length > 1 ? d.found : d.items.map(it => ({ ...it, path: (pickPath === "/" ? "" : pickPath) + "/" + it.name }));
+        const dirs = items.filter(it => it.dir), files = items.filter(it => !it.dir);
+        html = dirs.map(it => `<button type="button" class="pick-row dir" data-pp="${esc(it.path)}"><span class="pick-thumb">📁</span><span class="pick-nm"><b>${esc(it.name)}</b>${q ? `<small>${esc(it.path)}</small>` : ""}</span><span>›</span></button>`).join("") +
+          files.map(it => row("n:" + it.path, it.name, `/api/orders/files/get?path=${encodeURIComponent(it.path)}&dl=1`, fxThumb(it.path, 96, it.modified), q ? it.path.split("/").slice(0, -1).join("/") : (it.size ? Math.max(1, Math.round(it.size / 1024)).toLocaleString() + " KB" : ""))).join("");
+        if (!items.length) html = `<p class="muted pick-empty">${q ? "Nothing found here." : "This folder is empty."}</p>`;
+      } else {
+        if (q.length < 2) { list.innerHTML = `<p class="muted pick-empty">Type what you're looking for, like a unit, crest or name.</p>`; return; }
+        const d = await api(`${DS}api/search?q=${encodeURIComponent(q)}&limit=60`);
+        if (seq !== pickSeq) return;
+        const res = d.results || d.items || [];
+        html = res.flatMap(r => (r.paths || []).slice(0, 4).map((p, k) => row(`d:${r.id}:${k}`, dsName(p), `${DS}download/${r.id}/${k}`, dsPicUrl(r, 96), r.title))).join("") || `<p class="muted pick-empty">No designs found.</p>`;
+      }
+      list.innerHTML = html;
+      list.querySelectorAll("img").forEach(im => im.onerror = () => { im.replaceWith("📄"); });
+      list.querySelectorAll("[data-pp]").forEach(b => b.onclick = () => { pickPath = b.dataset.pp; localStorage.setItem("wp-pick-path", pickPath); $("pick-q").value = ""; pickLoad(); });
+      $("pick-crumbs").querySelectorAll("[data-pp]").forEach(b => b.onclick = () => { pickPath = b.dataset.pp; localStorage.setItem("wp-pick-path", pickPath); $("pick-q").value = ""; pickLoad(); });
+      list.querySelectorAll("[data-pk]").forEach(b => b.onclick = () => {
+        const k = b.dataset.pk; if (pickSel.has(k)) pickSel.delete(k); else pickSel.set(k, { name: b.dataset.name, url: b.dataset.url });
+        b.classList.toggle("on", pickSel.has(k)); pickFoot();
+      });
+    } catch (err) { if (seq === pickSeq) list.innerHTML = `<p class="late-txt pick-empty">${esc(err.message)}</p>`; }
+  }
+  $("pick-add").onclick = async () => {
+    const b = $("pick-add"), want = [...pickSel.values()], got = [], bad = [];
+    b.disabled = true;
+    for (const [n, x] of want.entries()) {
+      b.textContent = `Getting ${n + 1} of ${want.length}…`;
+      try {
+        const r = await fetch(x.url, { credentials: "same-origin" });
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `couldn't get it (${r.status})`);
+        const blob = await r.blob(); got.push(new File([blob], x.name, { type: blob.type || "application/octet-stream" }));
+      } catch (err) { bad.push(`${x.name}: ${err.message}`); }
+    }
+    pickDlg.close(); pickFoot();
+    if (bad.length) alert("Some files couldn't be added:\n" + bad.join("\n"));
+    if (got.length && pickDone) pickDone(got);
+  };
   dropZone($("new-drop"), addNewFiles);
   $("sv-refresh").onclick = () => loadSv(true);
   $("sv-box").addEventListener("toggle", () => { if ($("sv-box").open && current && current.sv_id && /Loading/.test($("sv-body").textContent)) loadSv(); });
@@ -1875,13 +2049,14 @@
   const usePicks = (() => { try { return JSON.parse(localStorage.getItem("wp-picks") || "{}"); } catch { return {}; } })();
   let useMap = null, useAt = 0;
   function useScore(n) {
-    if (!useMap || Date.now() - useAt > 20000) {
+    const sig = `${(svProducts || []).length}:${pb ? pb.mat.size : 0}:${(jobs || []).length}`;
+    if (!useMap || useMap.sig !== sig || Date.now() - useAt > 20000) {
       const m = new Map(), add = (x, v) => { if (!x || !v) return; const k = String(x).toLowerCase(); m.set(k, (m.get(k) || 0) + v); };
       for (const p of svProducts || []) add(p.product, p.n || 0);
       if (pb) for (const x of pb.mat.values()) add(x.n, x.c || (x.seen ? 1 : 0));
       for (const j of jobs || []) for (const x of j.materials || []) add(x.name, 1);
       for (const [k, v] of Object.entries(usePicks)) add(k, v * 3);
-      useMap = m; useAt = Date.now();
+      useMap = m; m.sig = sig; useAt = Date.now();
     }
     return useMap.get(String(n).toLowerCase()) || 0;
   }
@@ -1973,7 +2148,7 @@
   // Add it up: c = { pt: "basic" | "formula", base: price of a package, A: sizes and options, rows: parts }
   function figure(c, qty) {
     const A = c.A || {}, Q = Math.max(1, +qty || 1), W = +A.Width || 0, H = +A.Height || 0;
-    const out = c.rows.map(() => 0); let base = 0, parts = 0, extras = 0;
+    const out = c.rows.map(() => 0), cost = c.rows.map(() => 0), qn = c.rows.map(() => 0); let base = 0, parts = 0, extras = 0;
     c.rows.forEach((r, i) => {
       if (!r.n || r.off || (r.flt && !A[r.flt]) || /pbase/i.test(r.f || "")) return;
       const each = r.pu !== 0;
@@ -1984,7 +2159,7 @@
         if (per >= 1) units = Math.ceil(Q / per) * r.sw * r.sh / (inSqIn(r) ? 1 : 144);
       }
       const t = units * (+r.p || 0) * (+r.m || 1) + (+r.sc || 0) + ((+r.oc || 0) + (+r.lc || 0) + (+r.mc || 0)) * (each ? Q : 1);
-      out[i] = t;
+      out[i] = t; qn[i] = units; cost[i] = units * (+r.co || 0);
       if (r.flt) extras += t; else parts += t;
       if (r.b) base += t;
     });
@@ -1996,7 +2171,7 @@
     });
     const basic = c.pt === "basic" && +c.base > 0;
     const total = basic ? +c.base * Q + extras : parts + extras;
-    return { total, each: Math.round(total / Q * 100) / 100, out, basic };
+    return { total, each: Math.round(total / Q * 100) / 100, out, basic, cost: cost.reduce((a, x) => a + x, 0), costs: cost, qty: qn };
   }
   // PRICING-END
   // The price lists (loaded in Settings) plus every material seen on an order
@@ -2007,10 +2182,10 @@
     if (pbWait && !again) return pbWait;
     return pbWait = api("/api/orders/sv/pricebook").then(d => {
       const b = pbEmpty(), types = {};
-      const add = x => { const k = x.n.toLowerCase(), was = b.mat.get(k); if (was && was.c && !x.c) x.c = was.c; if (was && was.seen) x.seen = 1; b.mat.set(k, x); (types[x.s || "Other"] = types[x.s || "Other"] || new Set()).add(x.n); };
+      const add = x => { const k = x.n.toLowerCase(), was = b.mat.get(k); if (was && was.c && !x.c) x.c = was.c; if (was && was.co && !x.co) x.co = was.co; if (was && was.seen) x.seen = 1; b.mat.set(k, x); (types[x.s || "Other"] = types[x.s || "Other"] || new Set()).add(x.n); };
       for (const v of Object.values(d.seen || {})) add({ ...v, seen: 1 });
       if (d.book) {
-        for (const x of d.book.materials) add({ n: x[0], s: x[1], cat: x[2], pn: x[3], p: x[4], f: x[5], u: x[6], sw: x[7], sh: x[8], cw: x[9], oc: x[10], sc: x[11], lc: x[12], mc: x[13], m: 1 });
+        for (const x of d.book.materials) add({ n: x[0], s: x[1], cat: x[2], pn: x[3], p: x[4], f: x[5], u: x[6], sw: x[7], sh: x[8], cw: x[9], oc: x[10], sc: x[11], lc: x[12], mc: x[13], co: x[14] || 0, m: 1 });
         for (const x of d.book.products) b.prod.set(x[0].toLowerCase(), { product: x[0], ptype: x[1], cat: x[2], pricing: String(x[3]).toLowerCase(), price: x[4] > 0 ? x[4] : null,
           formula: x[5], uom: x[6] || "Each", taxable: !!x[7], saleType: x[8] || "In House", type: "Product", fields: {}, n: 0, listed: 1 });
         for (const x of d.book.mods) b.mods.set(x[0], { n: x[0], l: x[1], t: x[2], u: x[3] });
@@ -2082,7 +2257,7 @@
   function calcMat(r, name, keepRecipe) {
     r.n = name; const m = pb && pb.mat.get(String(name).trim().toLowerCase());
     if (!m) return false;
-    for (const k of ["p", "f", "u", "sw", "sh", "cw", "oc", "sc", "lc", "mc", "pn"]) if (m[k] !== undefined && !(k === "f" && r.r && r.f)) r[k] = m[k];
+    for (const k of ["p", "co", "f", "u", "sw", "sh", "cw", "oc", "sc", "lc", "mc", "pn"]) if (m[k] !== undefined && !(k === "f" && r.r && r.f)) r[k] = m[k];
     if (!keepRecipe || !r.s) r.s = m.s; r.k = "Material"; r.m = m.m || 1; r.cat = m.cat || r.cat;
     return true;
   }
@@ -2111,7 +2286,7 @@
       <div class="row calc-foot"><span><button class="btn white small" type="button" data-cadd="${i}">+ Add a part</button>
         <select class="sup-sel" data-ctype="${i}" aria-label="Kind of part">${Object.keys((pb && pb.byType) || {}).sort().map(t => `<option${t === "Hanging Hardware" ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></span>
         <b id="calc-sum-${i}"></b></div>
-      <p class="muted it-note" id="calc-note-${i}"></p><div class="calc-adj" id="calc-adj-${i}"></div></section></div>`;
+      <p class="muted it-note" id="calc-note-${i}"></p><p class="calc-profit" id="calc-profit-${i}"></p><div class="calc-adj" id="calc-adj-${i}"></div></section></div>`;
   }
   function calcUpdate(it, i) {
     const c = it.calc; if (!c) return;
@@ -2129,6 +2304,9 @@
       $("calc-sum-" + i).textContent = f.total ? `${usd(f.each)} each` : "";
       $("calc-note-" + i).textContent = (f.basic ? `Package price ${usd(c.base)} (from shopVOX), parts listed for the order` : "Added up from today's prices in the price lists") +
         (extras.length ? ` · ${extras.join(", ")}` : "") + (missing ? ` · ${missing} part${missing > 1 ? "s have" : " has"} no price yet` : "") + ".";
+      const pr = $("calc-profit-" + i);
+      if (pr) { const sale = (it.priceSet ? +it.price || 0 : f.each) * Math.max(1, +it.qty || 1), gain = sale - f.cost;
+        pr.innerHTML = f.total && f.cost > 0 ? `Cost about <b>${usd(f.cost)}</b> · profit <b class="${gain < 0 ? "late-txt" : "ok-txt"}">${usd(gain)}</b>${sale ? ` (${Math.round(gain / sale * 100)}%)` : ""}` : f.total ? `<span class="muted">No costs in the price lists for these parts yet.</span>` : ""; }
       const own = it.priceSet && f.total && Math.abs((+it.price || 0) - f.each) >= 0.005;
       const adj = $("calc-adj-" + i);
       if (adj) {
@@ -2238,7 +2416,7 @@
       const rows = parseCsv(t); if (!rows.length) continue; const h = rows[0];
       if ("Sheet Cost" in h && "Name" in h) {
         out.kinds.push(`${rows.length} materials`);
-        for (const x of rows) if (x.Name && !/^no$/i.test(x.Active)) out.materials.push([x.Name, x.Type, x.Category, x["Part Number"], n(x.Price), x.Formula, x["Selling Units"], n(x.Width), n(x.Height), yes(x["Calculate Wastage"]) ? 1 : 0, n(x["Other Charge"]), n(x["Setup Charge"]), n(x["Labor Charge"]), n(x["Machine Charge"])]);
+        for (const x of rows) if (x.Name && !/^no$/i.test(x.Active)) out.materials.push([x.Name, x.Type, x.Category, x["Part Number"], n(x.Price), x.Formula, x["Selling Units"], n(x.Width), n(x.Height), yes(x["Calculate Wastage"]) ? 1 : 0, n(x["Other Charge"]), n(x["Setup Charge"]), n(x["Labor Charge"]), n(x["Machine Charge"]), n(x.Cost)]);
       } else if ("Product Name" in h) {
         out.kinds.push(`${rows.length} products`);
         for (const x of rows) if (x["Product Name"] && !/^no$/i.test(x.Active)) out.products.push([x["Product Name"], x.Type, x.Category, x["Pricing Type"], n(x["Price ($)"]), x.Formula, x.Units, yes(x.Taxable) ? 1 : 0, x["Default Sale Type"]]);
@@ -2327,9 +2505,16 @@
   // Quick due dates for a new order
   function drawDueQuick() {
     const opts = [1, 2, 3, 4].map(w => { const d = toDate(today); d.setDate(d.getDate() + 7 * w); return [toStr(d), w === 1 ? "1 week" : w + " weeks"]; });
-    choiceButtons($("due-quick"), opts, draft ? draft.due : "", v => { $("f-due").value = v; change({ due: v }); drawDueQuick(); });
+    choiceButtons($("due-quick"), opts, draft ? draft.due : "", v => { $("f-due").value = v; change({ due: v }); drawDueQuick(); finHint(); });
   }
-  $("f-due").addEventListener("change", () => { if (draft) drawDueQuick(); });
+  $("f-due").addEventListener("change", () => { if (draft) drawDueQuick(); finHint(); });
+  $("f-finish_on").addEventListener("change", finHint);
+  // Left blank, the completion date follows the due date and Settings → Reminders ("Order finished")
+  function finHint() {
+    const due = $("f-due").value, fin = $("f-finish_on").value, h = $("fin-hint"); if (!h) return;
+    h.textContent = fin ? (due && fin > due ? "That's after the due date." : "") : due ? `Blank means ${nice(workdaysBefore(due, LEAD.finish))} (${LEAD.finish} work day${LEAD.finish === 1 ? "" : "s"} before due).` : "";
+    h.classList.toggle("late-txt", !!(fin && due && fin > due));
+  }
   let lookTimer, lookSeq = 0;
   $("f-customer").addEventListener("input", e => {
     if (!draft || !shopvox || !$("make-sv").checked) return;
@@ -2557,7 +2742,7 @@
   function keyDates(j) {
     if (!j.due) return {};
     return { proof: workdaysBefore(j.due, LEAD.proof), materials: workdaysBefore(j.due, LEAD.materials),
-      engraveOut: workdaysBefore(j.due, LEAD.engraveOut), engraveBack: workdaysBefore(j.due, LEAD.engraveBack), finish: workdaysBefore(j.due, LEAD.finish) };
+      engraveOut: workdaysBefore(j.due, LEAD.engraveOut), engraveBack: workdaysBefore(j.due, LEAD.engraveBack), finish: j.finish_on || workdaysBefore(j.due, LEAD.finish) };
   }
 
   // The to-do list: one line per thing someone needs to do, with the button that does it
@@ -3652,6 +3837,7 @@
     if (j.engraving === "back") flags.push(["green", "Engraving back"]);
 
     if (j.stage === "ready") flags.push(j.called_at ? ["green", "Called " + shortDate(j.called_at)] : ["red", "Not called yet"]);
+    if (j.finish_on && j.stage !== "ready") flags.push([j.finish_on < today ? "red" : "blue", "Finish by " + shortDate(j.finish_on)]);
     if (j.remind_on) flags.push(["blue", "Reminder " + shortDate(j.remind_on)]);
     const late = isLate(j, list);
     const at = STAGES.findIndex(([k]) => k === j.stage);
@@ -3791,8 +3977,42 @@
 
   // ---------- the order window ----------
   const dlgEl = $("dlg");
-  const TEXT = ["customer", "due", "what", "so", "phone", "email", "notes", "remind_on", "remind_text"];
+  const TEXT = ["customer", "due", "finish_on", "what", "so", "phone", "email", "notes", "remind_on", "remind_text"];
   let draft = null;   // a new order that isn't saved yet
+  // An order's parts, cost and profit (kept when the order was made with Figure price)
+  function drawParts(j) {
+    const box = $("parts-box"), list = (j && j.parts) || [];
+    box.hidden = !current || !list.length; if (box.hidden) return;
+    const money = may("money"), have = new Set(j.materials.map(m => m.name.toLowerCase()));
+    const cost = list.reduce((a, it) => a + (+it.cost || 0), 0), sale = list.reduce((a, it) => a + (+it.price || 0) * (+it.qty || 1), 0);
+    $("parts-list").innerHTML = list.map(it => `<div class="parts-item"><b>${esc(it.name)}${it.qty > 1 ? ` × ${it.qty}` : ""}</b>
+      <table class="list parts-t"><tbody>${it.parts.map(x => `<tr><td><span class="muted">${esc(x.s || "")}</span></td><td>${esc(x.n)}</td><td class="num">${x.q ? `${x.q} ${esc(x.u || "")}` : ""}</td>${money ? `<td class="num">${usd(x.p || 0)}</td><td class="num muted">${x.c ? usd(x.c) : ""}</td>` : ""}
+        <td class="num">${have.has(x.n.toLowerCase()) ? `<span class="muted">on the list</span>` : `<button type="button" class="linkbtn" data-part-need="${esc(x.n)}">+ To order</button>`}</td></tr>`).join("")}</tbody></table></div>`).join("") +
+      (money && cost > 0 ? `<p class="parts-sum">Sold for <b>${usd(sale)}</b> · parts cost about <b>${usd(cost)}</b> · profit <b class="${sale - cost < 0 ? "late-txt" : "ok-txt"}">${usd(sale - cost)}</b>${sale ? ` (${Math.round((sale - cost) / sale * 100)}%)` : ""}</p>` : "");
+    $("parts-list").querySelectorAll("[data-part-need]").forEach(b => b.onclick = () => {
+      const n = b.dataset.partNeed, sup = supGuess(n);
+      change({ materials: [...j.materials, { name: n, status: "need", ...(sup ? { supplier: sup } : {}) }] });
+    });
+  }
+  // What an item is made of (from Figure price): kept on the order for the parts list, cost and profit
+  function itemParts(it) {
+    const c = it.calc; if (!c || !it.name.trim()) return null; const f = figure(c, it.qty);
+    const r2 = x => Math.round(x * 100) / 100;
+    return { name: it.name.trim(), qty: +it.qty || 1, price: +it.price || 0, cost: r2(f.cost),
+      parts: c.rows.map((r, k) => r.n && !r.off && !(r.flt && !c.A[r.flt]) && (f.out[k] || f.qty[k]) ? { n: r.n, s: r.slot ? r.slot.replace(/ \(Enter Below\)/, "") : r.s || "", q: r2(f.qty[k]), u: unitWord(r) || r.u || "", p: r2(f.out[k]), c: r2(f.costs[k]) } : null).filter(Boolean) };
+  }
+  // Parts an order needs, to tick the ones to buy (they go on the Shopping List)
+  function wzParts() {
+    const box = $("wz-parts"); if (!box) return;
+    const have = new Set(draft.materials.map(m => m.name.toLowerCase()));
+    const list = [...new Map(draft.items.map(itemParts).filter(Boolean).flatMap(p => p.parts).filter(x => x.c >= 0 && !/labor|rush|hardware/i.test(x.s + " " + x.n) && x.u !== "").map(x => [x.n.toLowerCase(), x])).values()];
+    box.innerHTML = list.length ? `<div class="field"><span>Parts for this order: tap the ones to order</span><div class="wz-chips">${list.map(x => `<button type="button" class="wz-chip${have.has(x.n.toLowerCase()) ? " on" : ""}" data-wz-need="${esc(x.n)}">${have.has(x.n.toLowerCase()) ? "✓ " : ""}${esc(x.n)}${x.s ? ` <span class="muted">${esc(x.s)}</span>` : ""}</button>`).join("")}</div></div>` : "";
+    box.querySelectorAll("[data-wz-need]").forEach(b => b.onclick = () => {
+      const n = b.dataset.wzNeed, k = n.toLowerCase();
+      const mats = have.has(k) ? draft.materials.filter(m => m.name.toLowerCase() !== k) : [...draft.materials, { name: n, status: "need", ...(supGuess(n) ? { supplier: supGuess(n) } : {}) }];
+      change({ materials: mats }); wzParts();
+    });
+  }
   // ---------- New sales order, screen by screen ----------
   // Same order types and questions as the website's order form (order-config.js), set out for the shop:
   // every step can be opened at any time, so things are quick to change while on the phone.
@@ -3815,12 +4035,14 @@
     wzMove($("f-customer").closest(".field"), $("wz-customer"));
     wzMove($("f-phone").closest(".form-grid"), $("wz-customer"));
     wzMove($("f-what").closest(".field"), $("wz-title"));
-    wzMove($("new-files-label"), $("wz-files")); wzMove($("new-drop"), $("wz-files")); wzMove($("new-file-list"), $("wz-files"));
+    wzMove($("new-files-label"), $("wz-files")); wzMove($("new-drop"), $("wz-files")); wzMove($("new-srcs"), $("wz-files")); wzMove($("new-file-list"), $("wz-files"));
     wzMove($("new-sv-parts"), $("wz-price"));
     wzMove($("f-due").closest(".field"), $("wz-finish-a"));
+    wzMove($("f-finish_on").closest(".field"), $("wz-finish-a"));
     wzMove($("f-notes").closest(".field"), $("wz-finish-b"));
     wzMove($("mats").closest(".group"), $("wz-finish-b"));
     wzMove($("make-sv").closest("label"), $("wz-review-top"));
+    $("wz-finish-a").appendChild($("wz-po").closest(".field"));
     $("wz-po").value = draft.po || "";
     $("f-what").dataset.auto = draft.what ? "" : "1";
     wzGo("customer");
@@ -3843,6 +4065,7 @@
     if (k === "details") wzDetails();
     if (k === "price") wzSugg();
     if (k === "review") wzReview();
+    if (k === "finish") { wzParts(); finHint(); }
     $("wz-back").hidden = at === 0; $("wz-next").hidden = k === "review";
     $("wz-next").textContent = at < steps.length - 1 ? `Next: ${steps[at + 1][1]} →` : "";
     $("create").hidden = k !== "review";
@@ -3850,7 +4073,7 @@
     wzFoot();
     dlgEl.scrollTop = 0; const bd = dlgEl.querySelector(".dlg-body"); if (bd) bd.scrollTop = 0;
     const first = document.querySelector(`.wz-pane[data-wz="${k}"] input:not([type=checkbox]):not([type=file]), .wz-pane[data-wz="${k}"] textarea`);
-    if (first && k !== "review" && matchMedia("(hover: hover)").matches && !first.value) setTimeout(() => first.focus({ preventScroll: true }), 30);
+    if (first && k === "customer" && matchMedia("(hover: hover)").matches && !first.value) setTimeout(() => first.focus({ preventScroll: true }), 30);
   }
   function wzFoot() {
     const t = draft ? draft.items.reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0) : 0;
@@ -3864,13 +4087,16 @@
         ${x.photo ? `<img src="/images/work/${esc(x.photo)}-sm.webp" alt="" loading="lazy">` : ""}<b>${esc(x.title)}</b><span>${esc(x.blurb || "")}</span></button>`).join("")}</div>
       ${t && (t.examples || []).length ? `<h4 class="calc-h">Starting point</h4><div class="wz-chips">${t.examples.map(e => `<button type="button" class="wz-chip${draft.example === e.title ? " on" : ""}" data-wz-ex="${esc(e.title)}">${esc(e.title)}</button>`).join("")}<button type="button" class="wz-chip${t && draft.example === "" && draft.exPicked ? " on" : ""}" data-wz-ex="">Something else</button></div>` : ""}
       ${wzSv() ? `<div class="wz-or"><span>or go straight to a shopVOX product</span></div>
-      <label class="field"><span>shopVOX product</span><input id="wz-prod" data-sug="prods" autocomplete="off" placeholder="Type or pick: the most used are at the top"></label>` : ""}`;
+      <label class="field"><span>shopVOX product</span><input id="wz-prod" data-sug="prods" autocomplete="off" placeholder="Type to search every product"></label>
+      ${(() => { const top = prodNames.filter(n => useScore(n) > 1).sort((a, b) => useScore(b) - useScore(a)).slice(0, 10);
+        return top.length ? `<div class="wz-top"><span class="muted">Used most</span><div class="wz-chips">${top.map(n => `<button type="button" class="wz-chip" data-wz-top="${esc(n)}">${esc(n)}</button>`).join("")}</div></div>` : ""; })()}` : ""}`;
     $("wz-what").querySelectorAll("[data-wz-type]").forEach(b => b.onclick = () => {
       if (draft.type !== b.dataset.wzType) { draft.type = b.dataset.wzType; draft.example = ""; draft.exPicked = false; }
       wzAutoTitle(); const t2 = otype();
       if (!(t2.examples || []).length) wzStep(1); else wzWhat();
     });
     $("wz-what").querySelectorAll("[data-wz-ex]").forEach(b => b.onclick = () => { draft.example = b.dataset.wzEx; draft.exPicked = true; wzAutoTitle(); wzStep(1); });
+    $("wz-what").querySelectorAll("[data-wz-top]").forEach(b => b.onclick = () => { wzAddProduct(b.dataset.wzTop); wzGo("price"); });
     const pi = $("wz-prod");
     if (pi) pi.addEventListener("change", () => {
       const v = pi.value.trim(); if (!v || !prodNames.includes(v)) return;
@@ -3942,7 +4168,11 @@
     // Answers like "Medium (9 × 29 in)" put the matching product first
     const hints = Object.values(draft.answers).filter(v => typeof v === "string").map(v => v.toLowerCase().split(/[^a-z0-9]+/)[0]).filter(w => w && w.length > 2 && !/^(not|yes|help|please|just|one)$/.test(w));
     const fit = n => { const l = n.toLowerCase(); return hints.filter(h => l.includes(h)).length; };
-    const list = words.length ? prodNames.filter(n => { const l = n.toLowerCase(); return words.some(w => l.includes(w)); }).sort((a, b) => fit(b) - fit(a) || useScore(b) - useScore(a)).slice(0, 8) : [];
+    const res = words.map(w => new RegExp(`\\b${w.replace(/[^a-z0-9]/g, "")}(s|es)?\\b`, "i"));
+    // Framing jobs: the framing products (Custom Framing, shadow boxes...) come first
+    const framing = t && /fram/i.test(`${t.id || ""} ${t.title || ""}`), mil = t && /milit/i.test(`${t.id || ""} ${t.title || ""}`),
+      fr = n => !framing || !/fram|shadow ?box/i.test(n) ? 0 : 2 + (/^custom fram/i.test(n) ? 1 : 0) - (!mil && /milit|bn colors/i.test(n) ? 2 : 0);
+    const list = words.length || framing ? [...new Set([...(framing ? prodNames.filter(fr) : []), ...prodNames.filter(n => res.some(r => r.test(n)))])].sort((a, b) => fr(b) - fr(a) || fit(b) - fit(a) || useScore(b) - useScore(a)).slice(0, 8) : [];
     $("wz-sugg").innerHTML = list.length ? `<div class="wz-sugg"><span class="muted">Products that fit${draft.example ? " " + esc(draft.example) : ""}:</span><div class="wz-chips">${list.map(n => `<button type="button" class="wz-chip" data-wz-prod="${esc(n)}">${esc(n)}${useScore(n) > 1 ? ' <span class="sug-star">★</span>' : ""}</button>`).join("")}</div></div>` : "";
     $("wz-sugg").querySelectorAll("[data-wz-prod]").forEach(b => b.onclick = () => wzAddProduct(b.dataset.wzProd));
   }
@@ -3957,7 +4187,7 @@
       row("customer", "Customer", cust ? `<p>${esc(cust)}${sel && sel.value ? " · " + esc(sel.options[sel.selectedIndex].text.split(" · ")[0]) : ""}</p><p class="muted">${[$("f-phone").value, $("f-email").value].filter(Boolean).map(esc).join(" · ") || "No phone or email"}</p>` : `<p class="late-txt">Not picked yet</p>`) +
       row("details", "What and the details", `<p><b>${esc($("f-what").value || "No title")}</b></p>${desc ? `<p class="wz-pre">${esc(desc.split("\n").slice(1).join("\n")) || '<span class="muted">No details filled in</span>'}</p>` : ""}`) +
       (wzSv() ? row("price", "Items", items.length ? `<table class="list wz-items"><tbody>${items.map(it => `<tr><td>${esc(it.name)}${it.priceSet ? ' <span class="flag yellow">price changed</span>' : ""}</td><td class="num">${esc(it.qty)} ×</td><td class="num">${usd(+it.price || 0)}</td><td class="num"><b>${usd((+it.qty || 0) * (+it.price || 0))}</b></td></tr>`).join("")}</tbody></table><p class="wz-total">${usd(items.reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0))} <span class="muted">before tax</span></p>` : `<p class="late-txt">No items yet</p>`) : "") +
-      row("finish", "Date, files and notes", `<p>${due ? "Due " + new Date(due + "T12:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : '<span class="muted">No due date</span>'}${po ? " · PO " + esc(po) : ""}</p><p class="muted">${newFiles.length ? newFiles.length + " file" + (newFiles.length > 1 ? "s" : "") + ": " + newFiles.map(f => esc(f.name)).join(", ") : "No files"}${draft.materials.length ? " · " + draft.materials.length + " material" + (draft.materials.length > 1 ? "s" : "") + " to get" : ""}</p>${notes ? `<p class="wz-pre">${esc(notes)}</p>` : ""}`);
+      row("finish", "Date, files and notes", `<p>${due ? "Due " + new Date(due + "T12:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : '<span class="muted">No due date</span>'}${$("f-finish_on").value ? " · finish by " + nice($("f-finish_on").value) : ""}${po ? " · PO " + esc(po) : ""}</p><p class="muted">${newFiles.length ? newFiles.length + " file" + (newFiles.length > 1 ? "s" : "") + ": " + newFiles.map(f => esc(f.name)).join(", ") : "No files"}${draft.materials.length ? " · " + draft.materials.length + " material" + (draft.materials.length > 1 ? "s" : "") + " to get" : ""}</p>${notes ? `<p class="wz-pre">${esc(notes)}</p>` : ""}`);
     $("create").disabled = !!miss.length;
   }
   $("wz-back").onclick = () => wzStep(-1);
@@ -4015,11 +4245,13 @@
     for (const k of TEXT) { const el = $("f-" + k); if (document.activeElement !== el) el.value = j[k] || ""; }
     // shopVOX owns the customer and SO # of its orders
     $("f-customer").disabled = $("f-so").disabled = !!(current && current.sv_id) || !may("edit");
-    for (const k of ["due", "what", "phone", "email", "notes"]) $("f-" + k).disabled = !!current && !may("edit");
+    for (const k of ["due", "finish_on", "what", "phone", "email", "notes"]) $("f-" + k).disabled = !!current && !may("edit");
+    finHint();
     $("f-so").closest("label").hidden = !!(draft && shopvox && $("make-sv").checked);
     choiceButtons($("c-stage"), [...STAGES, ["done", "Picked Up"]], j.stage, v => change({ stage: v }));
     choiceButtons($("c-proof"), PROOF, j.proof, v => change({ proof: v, ...(v === "sent" && j.stage === "new" ? { stage: "proof" } : {}), ...(v === "approved" && ["new", "proof"].includes(j.stage) ? { stage: "approved" } : {}) }));
     choiceButtons($("c-engraving"), ENGRAVING, j.engraving, v => change({ engraving: v }));
+    drawParts(j);
     $("mats").innerHTML = j.materials.map((m, i) => `<li><span class="name">${esc(m.name)}</span>
       <label class="sup-pick"><span class="sr-only">Supplier for ${esc(m.name)}</span><select data-msup="${i}">${supOptions(m.supplier || "", "Supplier?")}</select></label><span class="choices" data-mi="${i}"></span>
       <button class="rm" type="button" data-rm="${i}" aria-label="Remove ${esc(m.name)}">Remove</button></li>`).join("") || `<li class="muted">No materials listed yet.</li>`;
@@ -4108,7 +4340,7 @@
             send_pricing: false,
             items: draft.items.filter(it => it.name.trim()).map(({ calc, calcKeep, autoF, ...it }) => calc ? { ...it,
               mods: Object.fromEntries(Object.entries(calc.A).filter(([, v]) => v !== "" && v !== null)),
-              picks: calc.rows.filter(r => r.r && r.n).map(r => ({ slot: r.slot || r.s, name: r.n })), sv_product_id: calc.svId || "" } : it) })
+              picks: calc.rows.filter(r => r.r && r.n).map(r => ({ slot: r.slot || r.s, name: r.n })), sv_product_id: calc.svId || "" } : it), parts: draft.items.map(itemParts).filter(Boolean) })
         : await api("/api/orders/board", "POST", draft);
       $("create").disabled = false;
       jobs.push(d.job); web = web.filter(w => w.id !== draft.request_id);

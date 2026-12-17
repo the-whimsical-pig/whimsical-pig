@@ -218,6 +218,10 @@ const MIGRATIONS = [
   `ALTER TABLE board_jobs ADD COLUMN contact TEXT NOT NULL DEFAULT ''`,
   // The order's folder on the NAS, e.g. /ORDERS/Smith
   `ALTER TABLE board_jobs ADD COLUMN folder TEXT NOT NULL DEFAULT ''`,
+  // When the shop means to have it finished (the due date is when the customer gets it)
+  `ALTER TABLE board_jobs ADD COLUMN finish_on TEXT NOT NULL DEFAULT ''`,
+  // What each item is made of, with cost and price (from Figure price), as JSON
+  `ALTER TABLE board_jobs ADD COLUMN parts TEXT NOT NULL DEFAULT ''`,
 ];
 
 // Tables are set up once per change to SCHEMA/MIGRATIONS, not every time the Worker wakes up:
@@ -2119,7 +2123,15 @@ function permsOf(u) {
 }
 const can = (u, perm) => permsOf(u).includes(perm);
 // An order card without prices, for people who don't see money
-const jobFor = (u, j) => !j || can(u, "money") ? j : { ...j, total: null, balance: null };
+const jobFor = (u, j) => !j || can(u, "money") ? j : { ...j, total: null, balance: null, parts: (j.parts || []).map(it => ({ name: it.name, qty: it.qty, parts: (it.parts || []).map(x => ({ n: x.n, s: x.s, q: x.q, u: x.u })) })) };
+// What an order is made of: [{ name, qty, price, cost, parts: [{ n name, s kind, q amount, u units, p price, c cost }] }]
+function cleanParts(v) {
+  const num = x => { const n = Number(x); return Number.isFinite(n) ? Math.round(n * 10000) / 10000 : 0; };
+  return (Array.isArray(v) ? v : []).slice(0, 40).map(it => ({
+    name: cleanText(it && it.name, 200), qty: num(it && it.qty) || 1, price: num(it && it.price), cost: num(it && it.cost),
+    parts: (Array.isArray(it && it.parts) ? it.parts : []).slice(0, 30).map(x => ({ n: cleanText(x && x.n, 160), s: cleanText(x && x.s, 60), q: num(x && x.q), u: cleanText(x && x.u, 12), p: num(x && x.p), c: num(x && x.c) })).filter(x => x.n),
+  })).filter(it => it.name);
+}
 // The last 40 changes to the team, shown on the Team page
 async function logTeam(env, user, what) {
   const log = ((await kvGet(env, "team_log")) || {}).value || [];
@@ -2185,6 +2197,7 @@ function describeChange(a, b) {
   if (a.proof !== b.proof) out.push(`proof: ${b.proof || "not sent"}`);
   if (a.engraving !== b.engraving) out.push(`engraving: ${b.engraving || "none"}`);
   if (a.due !== b.due) out.push(`due date ${b.due || "removed"}`);
+  if ((a.finish_on || "") !== (b.finish_on || "")) out.push(`completion date ${b.finish_on || "removed"}`);
   if (a.materials !== b.materials) out.push("updated materials");
   if (a.notes !== b.notes) out.push("edited notes");
   if (a.remind_on !== b.remind_on || a.remind_text !== b.remind_text) out.push(b.remind_on ? `set a reminder for ${b.remind_on}` : "cleared the reminder");
@@ -2384,7 +2397,7 @@ async function saveBoardSettings(request, env) {
   if (typeof b.webLeads === "boolean") await kvPut(env, "web_leads", { on: b.webLeads }, 0);
   return json({ ok: true, settings: { ...out, webLeads: await webLeadsOn(env) } });
 }
-const boardRow = r => ({ ...r, materials: (() => { try { return JSON.parse(r.materials); } catch { return []; } })() });
+const boardRow = r => ({ ...r, materials: (() => { try { return JSON.parse(r.materials); } catch { return []; } })(), parts: (() => { try { return r.parts ? JSON.parse(r.parts) : []; } catch { return []; } })() });
 
 async function listBoard(env, user) {
   await kvPut(env, "app_seen", Date.now(), 0);   // the timed shopVOX check runs only while the app is in use
@@ -3017,6 +3030,11 @@ async function saveBoardJob(request, env, id, user) {
     if (b.due && !/^\d{4}-\d{2}-\d{2}$/.test(b.due)) return json({ error: "Pick a due date." }, 400);
     fields.due = b.due || "";
   }
+  if (b.finish_on !== undefined) {
+    if (b.finish_on && !/^\d{4}-\d{2}-\d{2}$/.test(b.finish_on)) return json({ error: "Pick a completion date." }, 400);
+    fields.finish_on = b.finish_on || "";
+  }
+  if (b.parts !== undefined && can(user, "money")) fields.parts = JSON.stringify(cleanParts(b.parts));
   if (b.stage !== undefined) {
     if (!BOARD_STAGES.includes(b.stage)) return json({ error: "Unknown step." }, 400);
     fields.stage = b.stage;
@@ -3124,7 +3142,7 @@ function svPart(x) {
   return {
     n: String(x.name || "").slice(0, 160), s: String(x.itemSubType || "").slice(0, 60), k: String(x.itemType || "").slice(0, 20),
     f: String(x.formula || "").slice(0, 30), xf: String(x.itemFormula || "").slice(0, 200), flt: String(x.filter || "").slice(0, 40),
-    u: String(x.units || "").slice(0, 12), p: svNum(x.priceInDollars), m: svNum(x.multiplier) || 1,
+    u: String(x.units || "").slice(0, 12), p: svNum(x.priceInDollars), co: svNum(x.costInDollars), m: svNum(x.multiplier) || 1,
     oc: svNum(x.otherChargeInDollars), sc: svNum(x.setupChargeInDollars), lc: svNum(x.laborChargeInDollars), mc: svNum(x.machineChargeInDollars),
     cw: x.calculateWastage ? 1 : 0, sw: svNum(x.sheetWidth), sh: svNum(x.sheetHeight), b: x.includeInBasePrice ? 1 : 0,
     pu: x.perUnit === false ? 0 : 1, pob: svNum(x.percentageOfBase), pn: String(x.partNumber || "").slice(0, 40),
@@ -3498,7 +3516,7 @@ async function svRoute(request, env, url, path, m, user) {
     const b = await readJson(request);
     const str = (v, n) => String(v ?? "").slice(0, n), num = v => svNum(v);
     const materials = (Array.isArray(b.materials) ? b.materials : []).slice(0, 20000).filter(x => Array.isArray(x) && x[0])
-      .map(x => [str(x[0], 160), str(x[1], 60), str(x[2], 60), str(x[3], 40), num(x[4]), str(x[5], 20), str(x[6], 12), num(x[7]), num(x[8]), x[9] ? 1 : 0, num(x[10]), num(x[11]), num(x[12]), num(x[13])]);
+      .map(x => [str(x[0], 160), str(x[1], 60), str(x[2], 60), str(x[3], 40), num(x[4]), str(x[5], 20), str(x[6], 12), num(x[7]), num(x[8]), x[9] ? 1 : 0, num(x[10]), num(x[11]), num(x[12]), num(x[13]), num(x[14])]);
     const products = (Array.isArray(b.products) ? b.products : []).slice(0, 3000).filter(x => Array.isArray(x) && x[0])
       .map(x => [str(x[0], 160), str(x[1], 60), str(x[2], 60), str(x[3], 20), num(x[4]), str(x[5], 20), str(x[6], 20), x[7] ? 1 : 0, str(x[8], 30)]);
     const mods = (Array.isArray(b.mods) ? b.mods : []).slice(0, 500).filter(x => Array.isArray(x) && x[0]).map(x => [str(x[0], 40), str(x[1], 90), x[2] === "b" ? "b" : "n", str(x[3], 12)]);
@@ -3621,6 +3639,8 @@ async function svRoute(request, env, url, path, m, user) {
     for (const k of ["phone", "email", "notes"]) if (b[k]) extra[k] = cleanText(b[k], k === "notes" ? 4000 : 160);
     if (Array.isArray(b.materials)) extra.materials = JSON.stringify(b.materials.slice(0, 40).map(x => ({ name: cleanText(x.name, 120), status: MATERIAL_STATES.includes(x.status) ? x.status : "need", ...(supKey(x.supplier) ? { supplier: supKey(x.supplier) } : {}) })).filter(x => x.name));
     for (const k of ["stage", "proof", "engraving"]) if (b[k]) extra[k] = String(b[k]);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(b.finish_on || "")) extra.finish_on = b.finish_on;
+    if (Array.isArray(b.parts) && can(user, "money")) extra.parts = JSON.stringify(cleanParts(b.parts));
     if (b.request_id) extra.request_id = Number(b.request_id) || null;
     if (Object.keys(extra).length) await env.DB.prepare(`UPDATE board_jobs SET ${Object.keys(extra).map(k => k + " = ?").join(", ")} WHERE id = ?`).bind(...Object.values(extra), job.id).run();
     if (extra.request_id) {
