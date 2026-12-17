@@ -1,4 +1,4 @@
-# The Whimsical Pig: NAS preview helper (version 4)
+# The Whimsical Pig: NAS preview helper (version 5)
 #
 # Runs on the always-on shop desktop next to rclone. It makes picture previews of files on the NAS
 # the same way File Explorer makes thumbnails: photos (small and quick instead of the full file),
@@ -70,6 +70,10 @@ public static class WpPreview {
     public int biCompression, biSizeImage, biXPelsPerMeter, biYPelsPerMeter, biClrUsed, biClrImportant; }
   [StructLayout(LayoutKind.Sequential)] struct DIBSECTION { public BITMAP dsBm; public BITMAPINFOHEADER dsBmih; public int f0, f1, f2; public IntPtr dshSection; public int dsOffset; }
   [DllImport("gdi32.dll")] static extern int GetObject(IntPtr h, int c, out DIBSECTION ds);
+  [DllImport("gdi32.dll", EntryPoint = "GetObject")] static extern int GetObjectBm(IntPtr h, int c, out BITMAP bm);
+  [DllImport("gdi32.dll")] static extern int GetDIBits(IntPtr hdc, IntPtr hbm, uint start, uint lines, byte[] bits, ref BITMAPINFOHEADER bi, uint usage);
+  [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr hwnd);
+  [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr hwnd, IntPtr hdc);
   [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr h);
 
   // The EMB Thumbnails add-on, used directly (the same way File Explorer uses it)
@@ -142,7 +146,7 @@ public static class WpPreview {
     HttpListener l = new HttpListener();
     l.Prefixes.Add("http://+:" + port + "/");
     l.Start();
-    Log("Preview helper (v4) started on port " + port);
+    Log("Preview helper (v5) started on port " + port);
     while (true) {
       HttpListenerContext ctx = l.GetContext();
       ThreadPool.QueueUserWorkItem(Handle, ctx);
@@ -242,24 +246,27 @@ public static class WpPreview {
     } finally { Marshal.ReleaseComObject(f); }
   }
 
-  // Windows hands back a raw bitmap: copy it out the right way up, keeping see-through parts
+  // Windows hands back a raw bitmap. Ask Windows for its rows top to bottom (negative height), so it's never upside down
+  // or flipped, whichever way the program that drew it stored them; see-through parts are kept.
   static Bitmap ToBitmap(IntPtr hbm) {
-    DIBSECTION ds;
-    if (GetObject(hbm, Marshal.SizeOf(typeof(DIBSECTION)), out ds) != 0 && ds.dsBm.bmBitsPixel == 32 && ds.dsBm.bmBits != IntPtr.Zero) {
-      int w = ds.dsBm.bmWidth, h = ds.dsBm.bmHeight, stride = ds.dsBm.bmWidthBytes;
-      byte[] buf = new byte[stride * h];
-      Marshal.Copy(ds.dsBm.bmBits, buf, 0, buf.Length);
-      bool alpha = false;
-      for (int i = 3; i < buf.Length; i += 4) if (buf[i] != 0) { alpha = true; break; }
-      PixelFormat pf = alpha ? PixelFormat.Format32bppPArgb : PixelFormat.Format32bppRgb;
-      Bitmap bmp = new Bitmap(w, h, pf);
-      BitmapData bd = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, pf);
-      bool bottomUp = ds.dsBmih.biHeight > 0;
-      for (int y = 0; y < h; y++) Marshal.Copy(buf, (bottomUp ? h - 1 - y : y) * stride, IntPtr.Add(bd.Scan0, y * bd.Stride), w * 4);
-      bmp.UnlockBits(bd);
-      return bmp;
-    }
-    return Image.FromHbitmap(hbm);
+    BITMAP bm;
+    if (GetObjectBm(hbm, Marshal.SizeOf(typeof(BITMAP)), out bm) == 0 || bm.bmWidth <= 0 || bm.bmHeight == 0) return Image.FromHbitmap(hbm);
+    int w = bm.bmWidth, h = Math.Abs(bm.bmHeight);
+    BITMAPINFOHEADER bi = new BITMAPINFOHEADER();
+    bi.biSize = Marshal.SizeOf(typeof(BITMAPINFOHEADER)); bi.biWidth = w; bi.biHeight = -h; bi.biPlanes = 1; bi.biBitCount = 32; bi.biCompression = 0;
+    byte[] buf = new byte[w * h * 4];
+    IntPtr dc = GetDC(IntPtr.Zero);
+    int got;
+    try { got = GetDIBits(dc, hbm, 0, (uint)h, buf, ref bi, 0); } finally { ReleaseDC(IntPtr.Zero, dc); }
+    if (got != h) return Image.FromHbitmap(hbm);
+    bool alpha = false;
+    if (bm.bmBitsPixel == 32) for (int i = 3; i < buf.Length; i += 4) if (buf[i] != 0) { alpha = true; break; }
+    PixelFormat pf = alpha ? PixelFormat.Format32bppPArgb : PixelFormat.Format32bppRgb;
+    Bitmap bmp = new Bitmap(w, h, pf);
+    BitmapData bd = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, pf);
+    for (int y = 0; y < h; y++) Marshal.Copy(buf, y * w * 4, IntPtr.Add(bd.Scan0, y * bd.Stride), w * 4);
+    bmp.UnlockBits(bd);
+    return bmp;
   }
 }
 '@

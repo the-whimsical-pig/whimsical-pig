@@ -610,6 +610,17 @@
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10; background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); font-weight: 700; padding: 12px 18px; border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2); max-width: calc(100vw - 32px); }
   .ds-photo-note { display: flex; align-items: center; gap: 12px; }
   .ds-photo-note img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); flex: none; }
+  .sup-box .sup-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 6px; }
+  .sup-box .sup-head .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .sup-look { font-size: 0.82rem; white-space: nowrap; }
+  .sup-sel, .sup-pick select { padding: 5px 8px; font-size: 0.85rem; border: 1px solid var(--field); border-radius: 8px; background: var(--card); color: var(--text); max-width: 180px; }
+  .sup-edit { display: grid; gap: 8px; margin-top: 10px; }
+  .sup-item .in .field input { font-size: 0.95rem; }
+  @media (max-width: 900px) { .shop-t th:nth-child(3), .shop-t td:nth-child(3) { display: none; } .sup-sel { max-width: 120px; } }
+  .items tr.it-fields td { border-top: 0; padding-top: 0; }
+  .it-f { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 12px; background: var(--chip); border-radius: 10px; padding: 10px 12px; }
+  .it-f .field input, .it-f .field textarea { padding: 7px 10px; font-size: 0.95rem; }
+  .it-note { font-size: 0.8rem; margin-top: 4px; }
   .loading-line { height: 3px; background: linear-gradient(90deg, transparent, var(--pink), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: ld 1.1s linear infinite; position: fixed; top: 0; left: 0; right: 0; z-index: 100; }
   @keyframes ld { from { background-position: -50% 0; } to { background-position: 150% 0; } }
 
@@ -950,6 +961,22 @@
           <li>Pick <b>Light</b>, <b>Dark</b> or <b>Auto</b> at the bottom of the menu, or under your name at the top.</li>
         </ol>
       </div>
+      <div class="panel sv-only" id="prod-panel">
+        <h2>Products from shopVOX</h2>
+        <p class="muted">New sales orders offer the shop's shopVOX products, with the same fields (like Plate Style) and the last price used. shopVOX doesn't let other apps read its product list, so the app learns them from your sales orders: every order you open teaches it, and this button reads the last few hundred at once (about 20 shopVOX calls each step).</p>
+        <div class="form-foot"><span class="muted" id="prod-status"></span><button class="btn white" type="button" id="prod-learn">Learn products from shopVOX</button></div>
+      </div>
+      <div class="panel" id="sup-panel">
+        <h2>Suppliers</h2>
+        <p class="muted">Where the shop orders materials. Each one shows on the Shopping List with its own button. <span id="sup-note"></span></p>
+        <div id="sup-list" class="sup-edit"></div>
+        <div class="form-foot"><button class="btn white small" type="button" id="sup-add">+ Add a supplier</button><span><span class="saved" id="sup-saved" aria-live="polite"></span> <button class="btn" type="button" id="sup-save">Save suppliers</button></span></div>
+        <details class="fold" style="margin-top:12px"><summary>How to make "Search" work for a supplier</summary><div class="in"><ol>
+          <li>Open the supplier's website and search for the word <b>TEST</b>.</li>
+          <li>Copy the whole address from the top of the browser.</li>
+          <li>Paste it in that supplier's <b>Search address</b> box and press <b>Save suppliers</b>. The app puts the material's name where TEST was.</li>
+        </ol><p class="muted">If the address doesn't change when you search on their site, that site can't be searched from here: its <b>Website</b> button still opens it.</p></div></details>
+      </div>
       <div class="panel">
         <h2>Reminder days</h2>
         <p class="muted">How many work days (Monday to Friday) before the due date each step should be done, and when to follow up. The to-do list and every order's dates follow these numbers.<span id="lead-owner-note"></span></p>
@@ -1038,7 +1065,7 @@
     <div class="group" id="new-sv" hidden>
       <label class="sv-toggle"><input type="checkbox" id="make-sv" checked> Make this sales order in shopVOX too</label>
       <div id="new-sv-parts" class="group">
-        <span class="label">Items and prices</span>
+        <span class="label">Items and prices</span><datalist id="sv-prods"></datalist>
         <div class="table-scroll"><table class="list items"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price each</th><th class="num">Total</th><th></th></tr></thead><tbody id="new-items"></tbody></table></div>
         <div class="row"><button class="btn white small" type="button" id="add-item">+ Add an item</button><span class="muted" id="items-total"></span></div>
         <p class="muted" style="font-size:0.88rem">Tax is added by shopVOX. Items can only be added while making the order; to change them later, use shopVOX.</p>
@@ -1184,6 +1211,7 @@
     const d = cached || await api("/api/orders/board");
     if (!cached) try { localStorage.setItem("wp-board", JSON.stringify(d)); } catch {}
     me = d.me; jobs = d.jobs.map(j => j.stage === "quote" ? { ...j, stage: "new" } : j); web = d.web; today = d.today; shopvox = d.shopvox; nas = !!d.nas; designs = !!d.designs;
+    suppliers = d.suppliers || []; supMemory = d.supMemory || {};
     LEAD = { ...LEAD, ...(d.settings || {}) }; delete LEAD.quoteFollow; webLeads = !!LEAD.webLeads; delete LEAD.webLeads;
     const first = $("app").hidden;
     $("gate").hidden = true; $("app").hidden = false; $("me").hidden = false;
@@ -1197,7 +1225,7 @@
     $("nav-designs").hidden = !designs;
     document.querySelectorAll("[data-new]").forEach(b => b.hidden = !may("edit"));
     if (first && may("email")) mailStatus();
-    render(); fillSettings(); fillAccount();
+    render(); fillSettings(); fillAccount(); if (!supDirty) { supDraft = null; fillSuppliers(); }
     if (first) showView();   // a refresh keeps her place on the page
     if (sync && shopvox && !cached) syncNow();
   }
@@ -1279,6 +1307,8 @@
 
   // ---------- settings & account ----------
   function fillSettings() {
+    $("prod-panel").hidden = !shopvox || !may("settings");
+    if (shopvox && may("settings") && !$("prod-status").textContent) prodStatus();
     const f = $("lead-form"), owner = may("settings");
     for (const k of Object.keys(LEAD)) if (f.elements[k]) { if (document.activeElement !== f.elements[k]) f.elements[k].value = LEAD[k]; f.elements[k].disabled = !owner; }
     f.elements.webLeads.checked = webLeads; f.elements.webLeads.disabled = me.role !== "owner";
@@ -1488,14 +1518,34 @@
 
   // ---------- new order: items and customer lookup ----------
   let found = {};   // customer name -> shopVOX id, from the last lookups
+  // Products learned from shopVOX, for the item boxes
+  let svProducts = null;
+  async function loadProducts() { try { svProducts = (await api("/api/orders/sv/products")).products || []; } catch { svProducts = svProducts || []; } $("sv-prods").innerHTML = svProducts.map(p => `<option value="${esc(p.product)}"></option>`).join(""); return svProducts; }
+  const prodOf = n => (svProducts || []).find(p => p.product.toLowerCase() === String(n || "").trim().toLowerCase());
+  function itemFields(it, i) {
+    const p = prodOf(it.product); if (!p) return "";
+    const names = Object.keys(p.fields || {});
+    return `<tr class="it-fields"><td colspan="5"><div class="it-f">${names.map((n, k) => { const f = p.fields[n];
+      return `<label class="field"><span>${esc(n)}</span>${/text_area/.test(f.type) ? `<textarea data-itf="${i}" data-fn="${esc(n)}" rows="2">${esc((it.fields || {})[n] || "")}</textarea>`
+        : `<input data-itf="${i}" data-fn="${esc(n)}" value="${esc((it.fields || {})[n] || "")}"${f.options.length ? ` list="itf-${i}-${k}"` : ""}>${f.options.length ? `<datalist id="itf-${i}-${k}">${f.options.map(o => `<option value="${esc(o)}"></option>`).join("")}</datalist>` : ""}`}</label>`; }).join("")}
+      </div><p class="muted it-note">shopVOX product <b>${esc(p.product)}</b>${p.price != null ? ` · last sold for ${usd(p.price)}${p.uom && p.uom !== "Each" ? " / " + esc(p.uom) : ""}` : ""}. shopVOX's price calculator (moulding, mats, sizes) doesn't work from other apps, so check the price.</p></td></tr>`;
+  }
   function drawItems() {
     const items = draft.items;
     $("new-items").innerHTML = items.map((it, i) => `<tr>
-      <td><label class="sr-only" for="it-n${i}">Item</label><input id="it-n${i}" data-it="${i}:name" value="${esc(it.name)}" placeholder="e.g. Custom shadow box 16x20"></td>
+      <td><label class="sr-only" for="it-n${i}">Item</label><input id="it-n${i}" data-it="${i}:name" value="${esc(it.name)}" list="sv-prods" placeholder="Pick a shopVOX product or type an item"></td>
       <td class="num"><label class="sr-only" for="it-q${i}">Quantity</label><input id="it-q${i}" class="qty" data-it="${i}:qty" type="number" min="1" step="any" value="${esc(it.qty)}"></td>
       <td class="num"><label class="sr-only" for="it-p${i}">Price each</label><input id="it-p${i}" class="price" data-it="${i}:price" type="number" min="0" step="0.01" value="${esc(it.price)}" placeholder="0.00"></td>
       <td class="num" id="it-t${i}">${usd((+it.qty || 0) * (+it.price || 0))}</td>
-      <td><button class="rm" type="button" data-rmi="${i}" aria-label="Remove item">Remove</button></td></tr>`).join("");
+      <td><button class="rm" type="button" data-rmi="${i}" aria-label="Remove item">Remove</button></td></tr>${itemFields(it, i)}`).join("");
+    $("new-items").querySelectorAll("[data-itf]").forEach(inp => inp.oninput = () => { const it = items[+inp.dataset.itf]; it.fields = { ...(it.fields || {}), [inp.dataset.fn]: inp.value }; });
+    $("new-items").querySelectorAll('[data-it$=":name"]').forEach(inp => inp.addEventListener("change", () => {
+      const i = +inp.dataset.it.split(":")[0], it = items[i], p = prodOf(inp.value);
+      if ((p ? p.product : "") === (it.product || "")) return;
+      it.product = p ? p.product : "";
+      if (p && p.price != null && !it.price) it.price = p.price;
+      drawItems(); const next = $("new-items").querySelector(`[data-itf="${i}"]`) || $("it-p" + i); if (next) next.focus();
+    }));
     $("new-items").querySelectorAll("[data-it]").forEach(inp => inp.oninput = () => {
       const [i, k] = inp.dataset.it.split(":"); items[+i][k] = inp.value;
       $("it-t" + i).textContent = usd((+items[+i].qty || 0) * (+items[+i].price || 0)); itemsTotal();
@@ -2458,7 +2508,7 @@
   let fxPath = "/", fxItems = [], fxMay = {}, fxFound = null, fxPick = null, fxBusy = false, fxThumbs = false;
   let fxMode = localStorage.getItem("wp-fx-mode") || "list";
   const fxUrl = (p, dl, m) => `/api/orders/files/get?path=${encodeURIComponent(p)}${dl ? "&dl=1" : ""}${m ? "&m=" + encodeURIComponent(m) : ""}`;
-  const fxThumb = (p, size, m) => `/api/orders/files/thumb?path=${encodeURIComponent(p)}&size=${size}&m=${encodeURIComponent(m || "")}`;
+  const fxThumb = (p, size, m) => `/api/orders/files/thumb?path=${encodeURIComponent(p)}&size=${size}&m=${encodeURIComponent(m || "")}&v=2`;
   const fxJoin = (dir, name) => (dir === "/" ? "" : dir) + "/" + name;
   const fxHash = p => "#files" + (p === "/" ? "" : p.split("/").map(encodeURIComponent).join("/"));
   const fxExt = n => (n.match(/\.(\w{1,5})$/) || [, ""])[1].toLowerCase();
@@ -2797,24 +2847,119 @@
     </button>${next ? `<button class="next" type="button" data-next="${j.id}:${next[0]}">${esc(next[1])}</button>` : ""}</div>`;
   }
 
+  // ---------- Suppliers ----------
+  let suppliers = [], supMemory = {};
+  const supBy = k => suppliers.find(x => x.key === k);
+  const supOptions = (v, blank) => `<option value="">${blank}</option>` + suppliers.map(x => `<option value="${esc(x.key)}"${x.key === v ? " selected" : ""}>${esc(x.name)}</option>`).join("");
+  // The supplier used last time for this material, else one whose "things we buy there" words are in its name
+  function supGuess(name) {
+    const n = String(name || "").toLowerCase(), m = supMemory[n];
+    if (m && supBy(m)) return m;
+    for (const x of suppliers) for (const w of String(x.words || "").toLowerCase().split(",").map(t => t.trim()).filter(Boolean)) if (n.includes(w)) return x.key;
+    return "";
+  }
+  const supOf = m => m.supplier && supBy(m.supplier) ? m.supplier : supGuess(m.name);
+  const supSearch = (x, q) => x && x.search ? x.search.replace("{q}", encodeURIComponent(q)) : "";
+
   function renderShopping() {
     const rows = [];
-    for (const j of jobs) if (j.stage !== "done") j.materials.forEach((m, i) => { if (m.status !== "in") rows.push({ j, m, i, by: keyDates(j).materials || "" }); });
+    for (const j of jobs) if (j.stage !== "done") j.materials.forEach((m, i) => { if (m.status !== "in") rows.push({ j, m, i, by: keyDates(j).materials || "", sup: supOf(m) }); });
     const need = rows.filter(r => r.m.status === "need").sort((a, b) => (a.by || "9").localeCompare(b.by || "9"));
     const coming = rows.filter(r => r.m.status === "ordered");
     $("n-shop").textContent = $("t-shop").textContent = need.length || "";
-    const table = (list, btn, next) => `<div class="table-scroll"><table class="list"><thead><tr><th>Material</th><th>For</th><th>Order by</th><th><span class="sr-only">Action</span></th></tr></thead><tbody>
-      ${list.map(r => `<tr><td><b>${esc(r.m.name)}</b></td><td>${esc(r.j.customer)}${r.j.so ? ` <span class="muted">SO ${esc(r.j.so)}</span>` : ""}</td>
+    const row = (r, btn, next) => { const x = supBy(r.sup), look = supSearch(x, r.m.name);
+      return `<tr><td><b>${esc(r.m.name)}</b>${look ? ` <a class="sup-look" href="${esc(look)}" target="_blank" rel="noopener" title="Search ${esc(x.name)} for this">Search ↗</a>` : ""}</td>
+        <td>${esc(r.j.customer)}${r.j.so ? ` <span class="muted">SO ${esc(r.j.so)}</span>` : ""}</td>
         <td class="${r.by && r.by < today && next === "ordered" ? "late-txt" : ""}">${r.by ? nice(r.by) : "No due date"}</td>
-        <td style="text-align:right"><button class="btn small" type="button" data-mat="${r.j.id}:${r.i}:${next}">${btn}</button></td></tr>`).join("")}</tbody></table></div>`;
-    $("shopping").innerHTML =
-      `<div class="panel"><h2>Need to order</h2>${need.length ? table(need, "Ordered", "ordered") : `<p class="muted">Nothing to order right now.</p>`}</div>
-       <div class="panel"><h2>Ordered, on the way</h2>${coming.length ? table(coming, "It Arrived", "in") : `<p class="muted">Nothing on the way.</p>`}</div>`;
-    $("shopping").querySelectorAll("[data-mat]").forEach(b => b.onclick = async () => {
+        <td><label><span class="sr-only">Supplier</span><select class="sup-sel" data-sup="${r.j.id}:${r.i}">${supOptions(r.sup, "Pick a supplier")}</select></label></td>
+        <td style="text-align:right"><button class="btn small" type="button" data-mat="${r.j.id}:${r.i}:${next}">${btn}</button></td></tr>`; };
+    const table = (list, btn, next) => `<div class="table-scroll"><table class="list shop-t"><thead><tr><th>Material</th><th>For</th><th>Order by</th><th>Supplier</th><th><span class="sr-only">Action</span></th></tr></thead><tbody>
+      ${list.map(r => row(r, btn, next)).join("")}</tbody></table></div>`;
+    // One box per supplier, with its website, its phone and account number, and one button to mark the lot ordered
+    const groups = [...new Set(need.map(r => r.sup))].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || (supBy(a)?.name || "").localeCompare(supBy(b)?.name || ""));
+    const box = k => { const x = supBy(k), list = need.filter(r => r.sup === k);
+      return `<div class="panel sup-box"><div class="sup-head"><div><h2>${x ? esc(x.name) : "No supplier picked yet"} <span class="n">${list.length}</span></h2>
+        ${x ? `<p class="muted">${[x.phone && `<a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>`, x.account && "Account " + esc(x.account), x.notes && esc(x.notes)].filter(Boolean).join(" · ")}</p>` : `<p class="muted">Pick where each one comes from. The app remembers it for next time.</p>`}</div>
+        ${x ? `<div class="acts">${x.url ? `<a class="btn small" href="${esc(x.url)}" target="_blank" rel="noopener">Open ${esc(x.name)} ↗</a>` : ""}
+          <button class="btn white small" type="button" data-copy="${esc(k)}">Copy list</button>
+          <button class="btn white small" type="button" data-allord="${esc(k)}">All ordered</button></div>` : ""}</div>
+        ${table(list, "Ordered", "ordered")}</div>`; };
+    $("shopping").innerHTML = (need.length ? groups.map(box).join("") : `<div class="panel"><h2>Need to order</h2><p class="muted">Nothing to order right now.</p></div>`) +
+      `<div class="panel"><h2>Ordered, on the way</h2>${coming.length ? table(coming, "It Arrived", "in") : `<p class="muted">Nothing on the way.</p>`}</div>`;
+    const S = $("shopping");
+    S.querySelectorAll("[data-mat]").forEach(b => b.onclick = async () => {
       const [id, i, status] = b.dataset.mat.split(":"); const j = jobs.find(x => x.id === +id); b.disabled = true;
-      try { await saveJob(j.id, { materials: j.materials.map((m, n) => n === +i ? { ...m, status } : m) }); } catch (err) { alert(err.message); b.disabled = false; }
+      try { await saveJob(j.id, { materials: j.materials.map((m, n) => n === +i ? { ...m, status, ...(status === "ordered" && !m.supplier && supOf(m) ? { supplier: supOf(m) } : {}) } : m) }); } catch (err) { alert(err.message); b.disabled = false; }
+    });
+    S.querySelectorAll("[data-sup]").forEach(sel => sel.onchange = async () => {
+      const [id, i] = sel.dataset.sup.split(":"); const j = jobs.find(x => x.id === +id);
+      supMemory[j.materials[+i].name.toLowerCase()] = sel.value;
+      try { await saveJob(j.id, { materials: j.materials.map((m, n) => n === +i ? { ...m, supplier: sel.value } : m) }); } catch (err) { alert(err.message); }
+    });
+    S.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+      const list = need.filter(r => r.sup === b.dataset.copy);
+      const text = list.map(r => `${r.m.name}  (for ${r.j.customer || "order"}${r.j.so ? ", SO " + r.j.so : ""})`).join("\n");
+      try { await navigator.clipboard.writeText(text); b.textContent = "Copied ✓"; } catch { prompt("Copy this list:", text); }
+      setTimeout(() => b.textContent = "Copy list", 2500);
+    });
+    S.querySelectorAll("[data-allord]").forEach(b => b.onclick = async () => {
+      const k = b.dataset.allord, x = supBy(k), list = need.filter(r => r.sup === k);
+      if (!confirm(`Mark all ${list.length} from ${x.name} as ordered?`)) return;
+      b.disabled = true;
+      try {
+        for (const id of [...new Set(list.map(r => r.j.id))]) {
+          const j = jobs.find(y => y.id === id), mine = new Set(list.filter(r => r.j.id === id).map(r => r.i));
+          await saveJob(id, { materials: j.materials.map((m, n) => mine.has(n) ? { ...m, status: "ordered", supplier: k } : m) });
+        }
+      } catch (err) { alert(err.message); b.disabled = false; }
     });
   }
+
+  // ---------- Settings: learn products from shopVOX ----------
+  async function prodStatus() {
+    const d = await api("/api/orders/sv/products").catch(() => null); if (!d) return;
+    svProducts = d.products; $("sv-prods").innerHTML = svProducts.map(p => `<option value="${esc(p.product)}"></option>`).join("");
+    $("prod-status").textContent = d.products.length ? `${d.products.length} products known${d.learned ? ", last read " + new Date(d.learned.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""}.` : "No products learned yet.";
+  }
+  $("prod-learn").onclick = async () => {
+    const b = $("prod-learn"); b.disabled = true;
+    try {
+      for (let page = 1; page <= 15; page++) {
+        b.textContent = `Reading orders… ${(page - 1) * 20}`;
+        const r = await api("/api/orders/sv/products/learn", "POST", { page });
+        $("prod-status").textContent = `${r.products} products found so far…`;
+        if (!r.more) break;
+      }
+    } catch (err) { alert(err.message); }
+    b.disabled = false; b.textContent = "Learn products from shopVOX"; prodStatus();
+  };
+
+  // ---------- Settings: suppliers ----------
+  let supDraft = null, supDirty = false;
+  function fillSuppliers() {
+    const can = may("settings");
+    if (!supDraft) supDraft = suppliers.map(x => ({ ...x }));
+    $("sup-note").textContent = can ? "" : "Your account can't change them.";
+    $("sup-add").hidden = $("sup-save").hidden = !can;
+    const f = (i, k, label, ph = "", type = "text") => `<label class="field"><span>${label}</span><input data-sf="${i}:${k}" type="${type}" value="${esc(supDraft[i][k] || "")}" placeholder="${esc(ph)}"${can ? "" : " disabled"}></label>`;
+    $("sup-list").innerHTML = supDraft.map((x, i) => `<details class="fold sup-item"${x._open ? " open" : ""}><summary>${esc(x.name || "New supplier")}${x.search ? "" : ` <span class="muted" style="font-weight:400">· no search yet</span>`}</summary><div class="in">
+      <div class="form-grid">${f(i, "name", "Name")}${f(i, "url", "Website", "https://…", "url")}</div>
+      ${f(i, "search", "Search address (search their site for TEST, then paste the address)", "https://…TEST…", "url")}
+      <div class="form-grid">${f(i, "phone", "Phone")}${f(i, "account", "Our account #")}</div>
+      ${f(i, "words", "Things we buy here (commas between), so the app picks this supplier by itself", "e.g. hoodie, polo, hat")}
+      ${f(i, "notes", "Notes", "e.g. free shipping over $250")}
+      ${can ? `<button class="link-del" type="button" data-sdel="${i}">Remove ${esc(x.name || "this supplier")}</button>` : ""}</div></details>`).join("");
+    $("sup-list").querySelectorAll("[data-sf]").forEach(inp => inp.oninput = () => { const [i, k] = inp.dataset.sf.split(":"); supDraft[+i][k] = inp.value; supDirty = true; $("sup-saved").textContent = ""; });
+    $("sup-list").querySelectorAll("details").forEach((d, i) => d.ontoggle = () => supDraft[i]._open = d.open);
+    $("sup-list").querySelectorAll("[data-sdel]").forEach(b => b.onclick = () => { const x = supDraft[+b.dataset.sdel]; if (!confirm(`Remove ${x.name || "this supplier"}? Materials that came from it just show "Pick a supplier".`)) return; supDraft.splice(+b.dataset.sdel, 1); supDirty = true; fillSuppliers(); });
+  }
+  $("sup-add").onclick = () => { supDraft.push({ key: "", name: "", url: "", search: "", phone: "", account: "", words: "", notes: "", _open: true }); supDirty = true; fillSuppliers(); };
+  $("sup-save").onclick = async () => {
+    try {
+      const r = await api("/api/orders/board/suppliers", "PUT", { suppliers: supDraft });
+      suppliers = r.suppliers; supDraft = null; supDirty = false; fillSuppliers(); render(); $("sup-saved").textContent = "Saved ✓";
+    } catch (err) { $("sup-saved").textContent = err.message; }
+  };
   $("q").oninput = render;
 
   async function saveJob(id, change) {
@@ -2842,7 +2987,7 @@
     $("details-fold").open = true; $("quick").hidden = true; $("from-web").hidden = true; $("sv-owns").hidden = true;
     $("dates-box").hidden = true; $("remind-box").hidden = true;
     $("new-sv").hidden = !shopvox || !may("shopvox"); $("sv-box").hidden = true; $("mail-box").hidden = true; $("make-sv").checked = true; $("new-sv-parts").hidden = false;
-    if (shopvox) drawItems();
+    if (shopvox) { drawItems(); if (!svProducts) loadProducts().then(() => draft && drawItems()); }
     fillDialog(); $("saved").textContent = ""; $("hist-box").hidden = true;
     dlgEl.showModal(); $("f-customer").focus();
   }
@@ -2880,13 +3025,15 @@
     choiceButtons($("c-stage"), [...STAGES, ["done", "Picked Up"]], j.stage, v => change({ stage: v }));
     choiceButtons($("c-proof"), PROOF, j.proof, v => change({ proof: v, ...(v === "sent" && j.stage === "new" ? { stage: "proof" } : {}), ...(v === "approved" && ["new", "proof"].includes(j.stage) ? { stage: "approved" } : {}) }));
     choiceButtons($("c-engraving"), ENGRAVING, j.engraving, v => change({ engraving: v }));
-    $("mats").innerHTML = j.materials.map((m, i) => `<li><span class="name">${esc(m.name)}</span><span class="choices" data-mi="${i}"></span>
+    $("mats").innerHTML = j.materials.map((m, i) => `<li><span class="name">${esc(m.name)}</span>
+      <label class="sup-pick"><span class="sr-only">Supplier for ${esc(m.name)}</span><select data-msup="${i}">${supOptions(m.supplier || "", "Supplier?")}</select></label><span class="choices" data-mi="${i}"></span>
       <button class="rm" type="button" data-rm="${i}" aria-label="Remove ${esc(m.name)}">Remove</button></li>`).join("") || `<li class="muted">No materials listed yet.</li>`;
     $("mats").querySelectorAll("[data-mi]").forEach(box => {
       const i = +box.dataset.mi;
       choiceButtons(box, MAT, j.materials[i].status, v => change({ materials: j.materials.map((m, n) => n === i ? { ...m, status: v } : m) }));
     });
     $("mats").querySelectorAll("[data-rm]").forEach(b => b.onclick = () => change({ materials: j.materials.filter((m, n) => n !== +b.dataset.rm) }));
+    $("mats").querySelectorAll("[data-msup]").forEach(sel => sel.onchange = () => { const i = +sel.dataset.msup; change({ materials: j.materials.map((m, n) => n === i ? { ...m, supplier: sel.value } : m) }); });
     const k = keyDates(j), rows = [];
     if (j.due) {
       if (j.proof !== "not needed") rows.push(["Send proof by", k.proof, ["sent", "approved"].includes(j.proof)]);
@@ -2938,7 +3085,8 @@
     e.preventDefault();
     const name = $("mat-name").value.trim(); if (!name) return;
     $("mat-name").value = "";
-    change({ materials: [...data().materials, { name, status: "need" }] });
+    const supplier = supGuess(name);
+    change({ materials: [...data().materials, { name, status: "need", ...(supplier ? { supplier } : {}) }] });
   };
   $("create").onclick = async () => {
     for (const k of TEXT) draft[k] = $("f-" + k).value;

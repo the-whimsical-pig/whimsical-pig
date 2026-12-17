@@ -2303,6 +2303,7 @@ async function ordersRoute(request, env, url, path, m) {
   if (path === "/api/orders/board" && m === "GET") return listBoard(env, user);
   if (path === "/api/orders/board" && m === "POST") return can(user, "edit") ? saveBoardJob(request, env, 0, user) : notAllowed();
   if (path === "/api/orders/board/settings" && m === "PUT") return can(user, "settings") ? saveBoardSettings(request, env) : notAllowed();
+  if (path === "/api/orders/board/suppliers" && m === "PUT") return can(user, "settings") ? saveSuppliers(request, env) : notAllowed();
   if (path === "/api/orders/board/sync" && m === "POST")
   {
     // With webhooks on, shopVOX tells us about changes, so opening the app doesn't need to ask
@@ -2332,6 +2333,45 @@ const BOARD_STAGES = ["quote", "new", "proof", "approved", "production", "ready"
 const PROOF_STATES = ["", "not needed", "sent", "approved"];
 const ENGRAVING_STATES = ["", "to send", "at engraver", "back"];
 const MATERIAL_STATES = ["need", "ordered", "in"];
+// ---- Suppliers: where the shop orders materials (changed in Settings & Help)
+// "search" is the supplier's search address with {q} where the words go; "words" are things usually bought there, to guess the supplier.
+const SUPPLIER_DEFAULTS = [
+  { key: "intl", name: "International Moulding", url: "https://www.internationalmoulding.com/", search: "", phone: "", account: "", words: "", notes: "" },
+  { key: "decor", name: "Decor Moulding", url: "https://decormoulding.com/", search: "", phone: "", account: "", words: "", notes: "" },
+  { key: "omega", name: "Omega Moulding", url: "https://www.omegamoulding.com/", search: "", phone: "", account: "", words: "omega", notes: "" },
+  { key: "sanmar", name: "SanMar", url: "https://www.sanmar.com/", search: "", phone: "", account: "", words: "shirt, t-shirt, tee, polo, hoodie, sweatshirt, jacket, hat, cap, beanie", notes: "" },
+  { key: "marco", name: "Marco Awards Group", url: "https://www.marcoawardsgroup.com/", search: "", phone: "", account: "", words: "plaque, trophy, award, medal", notes: "" },
+  { key: "cristall", name: "SM Cristall", url: "https://www.smcristall.com/", search: "", phone: "", account: "", words: "crystal", notes: "" },
+  { key: "stahls", name: "Stahls", url: "https://www.stahls.com/", search: "", phone: "", account: "", words: "heat transfer, htv, heat press, transfer vinyl", notes: "" },
+];
+const supKey = k => /^[a-z0-9-]{1,40}$/.test(String(k || "")) ? String(k) : "";
+async function getSuppliers(env) { const v = ((await kvGet(env, "suppliers")) || {}).value; return Array.isArray(v) ? v : SUPPLIER_DEFAULTS; }
+const webAddr = u => { const t = cleanText(u, 400); return /^https?:\/\/[^\s]+$/i.test(t) ? t : ""; };
+async function saveSuppliers(request, env) {
+  const b = await readJson(request), seen = new Set(), out = [];
+  for (const x of (Array.isArray(b.suppliers) ? b.suppliers : []).slice(0, 40)) {
+    const name = cleanText(x && x.name, 80); if (!name) continue;
+    let key = supKey(x.key) || name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "s";
+    while (seen.has(key)) key = (key + "-2").slice(-40);
+    seen.add(key);
+    let search = webAddr(x.search);
+    if (search && !search.includes("{q}")) search = /TEST/i.test(search) ? search.replace(/TEST/i, "{q}") : "";
+    out.push({ key, name, url: webAddr(x.url), search, phone: cleanText(x.phone, 40), account: cleanText(x.account, 60), words: cleanText(x.words, 400), notes: cleanText(x.notes, 400) });
+  }
+  await kvPut(env, "suppliers", out, 0);
+  return json({ ok: true, suppliers: out });
+}
+// Which supplier each material came from last time, so it's picked by itself next time
+async function supRemember(env, list) {
+  const picked = list.filter(m => m.supplier);
+  if (!picked.length) return;
+  const mem = ((await kvGet(env, "supplier_memory")) || {}).value || {};
+  let changed = false;
+  for (const m of picked) { const k = m.name.toLowerCase(); if (mem[k] !== m.supplier) { delete mem[k]; mem[k] = m.supplier; changed = true; } }
+  if (!changed) return;
+  const keys = Object.keys(mem); for (const k of keys.slice(0, Math.max(0, keys.length - 1500))) delete mem[k];
+  await kvPut(env, "supplier_memory", mem, 0);
+}
 // How many work days before the due date each step should happen (changed on the board's Settings page)
 const BOARD_DEFAULTS = { proof: 5, materials: 7, engraveOut: 7, engraveBack: 2, finish: 1, quoteFollow: 2, callAgain: 5 };
 async function saveBoardSettings(request, env) {
@@ -2385,7 +2425,8 @@ async function listBoard(env, user) {
   const money = can(user, "money");
   const rows = jobs.map(boardRow).map(j => ({ ...(money ? j : { ...j, total: null, balance: null }), web: fromWeb[j.id] || [] }));
   settings.webLeads = await webLeadsOn(env);
-  return json({ jobs: rows, web: can(user, "edit") ? web : [], today: todayNY(), shopvox: sync && (await svStatus(env, sync)), nas: nasReady(env), designs: !!env.SEARCH_URL, settings, me: publicUser(user) }, 200, { "Cache-Control": "no-store" });
+  const suppliers = await getSuppliers(env), supMemory = ((await kvGet(env, "supplier_memory")) || {}).value || {};
+  return json({ jobs: rows, web: can(user, "edit") ? web : [], today: todayNY(), shopvox: sync && (await svStatus(env, sync)), nas: nasReady(env), designs: !!env.SEARCH_URL, settings, suppliers, supMemory, me: publicUser(user) }, 200, { "Cache-Control": "no-store" });
 }
 
 // ---- Website orders in the app
@@ -2763,7 +2804,7 @@ async function filesRoute(request, env, url, path, m, user) {
       const inFile = /^(cdr|cdt|cmx|emb)$/.test(ext);
       // Kept by the file's last-changed time, so a changed file gets a new preview and the old one is never asked for again
       const mod = url.searchParams.get("m") || "";
-      const keyFor = n => `nas/${n}/${encodeURIComponent(mod)}${p.split("/").map(encodeURIComponent).join("/")}`;
+      const keyFor = n => `nas2/${n}/${encodeURIComponent(mod)}${p.split("/").map(encodeURIComponent).join("/")}`;
       const key = keyFor(size);
       const cc = mod ? KEEP_FOREVER : "private, max-age=2592000";
       const hit = await keptGet(env, key, cc) || (size === 96 ? await keptGet(env, keyFor(320), cc) : null);   // a list icon can use the bigger picture
@@ -2984,9 +3025,10 @@ async function saveBoardJob(request, env, id, user) {
   if (b.engraving !== undefined) fields.engraving = ENGRAVING_STATES.includes(b.engraving) ? b.engraving : "";
   if (b.materials !== undefined) {
     const list = (Array.isArray(b.materials) ? b.materials : []).slice(0, 30)
-      .map(x => ({ name: cleanText(x && x.name, 120), status: MATERIAL_STATES.includes(x && x.status) ? x.status : "need" }))
+      .map(x => ({ name: cleanText(x && x.name, 120), status: MATERIAL_STATES.includes(x && x.status) ? x.status : "need", ...(supKey(x && x.supplier) ? { supplier: supKey(x.supplier) } : {}) }))
       .filter(x => x.name);
     fields.materials = JSON.stringify(list);
+    await supRemember(env, list);
   }
   if (b.remind_on !== undefined) {
     if (b.remind_on && !/^\d{4}-\d{2}-\d{2}$/.test(b.remind_on)) return json({ error: "Pick a reminder date." }, 400);
@@ -3034,6 +3076,31 @@ function svPick(o, ...keys) {
     if (v !== undefined && v !== null && v !== "" && typeof v !== "object") return String(v);
   }
   return "";
+}
+// Learn the shop's products from sales orders: name, type, how it's sold, its usual price and its custom fields (with the choices seen)
+async function svLearn(env, orders) {
+  const all = ((await kvGet(env, "sv_products")) || {}).value || {};
+  for (const o of orders) for (const l of (o && o.lineItems) || []) {
+    if (l.parentLineItemId) continue;
+    const product = String(l.productName || "").trim(); if (!product) continue;
+    const k = product.toLowerCase(), when = String(o.txnDate || o.createdAt || "").slice(0, 10);
+    const p = all[k] || (all[k] = { product, type: "", saleType: "", uom: "", taxable: true, price: null, n: 0, last: "", fields: {} });
+    p.n++;
+    if (!p.last || when >= p.last) {
+      p.last = when; p.type = l.productType || p.type; p.saleType = l.saleType || p.saleType; p.uom = l.uom || p.uom; p.taxable = l.taxable !== false;
+      const price = Number(l.priceInDollars); if (Number.isFinite(price) && price > 0) p.price = Math.round(price * 100) / 100;
+    }
+    for (const f of l.customFields || []) {
+      if (!f || !f.name) continue;
+      const name = String(f.name).slice(0, 80), fd = p.fields[name] || (p.fields[name] = { type: f.type || "text_field", options: [] });
+      const v = String(f.value ?? "").trim();
+      if (v && /dropdown|select|radio/i.test(fd.type) && !fd.options.includes(v) && fd.options.length < 40) fd.options.push(v.slice(0, 120));
+    }
+  }
+  const keys = Object.keys(all);
+  if (keys.length > 400) keys.sort((a, b) => all[a].n - all[b].n).slice(0, keys.length - 400).forEach(k => delete all[k]);
+  await kvPut(env, "sv_products", all, 0);
+  return Object.keys(all).length;
 }
 const svList = d => Array.isArray(d) ? d : Object.values(d || {}).find(v => Array.isArray(v)) || [];
 const svDate = v => { const m = String(v || "").match(/^(\d{4}-\d{2}-\d{2})/); return m ? m[1] : ""; };
@@ -3322,6 +3389,27 @@ async function svRoute(request, env, url, path, m, user) {
   const isList = m === "GET" && /^\/api\/orders\/sv\/(quotes|invoices)$/.test(path);
   if (isInvoice ? !can(user, "invoice") : isList ? !can(user, "money") : !isRead && !can(user, "shopvox")) return notAllowed();
 
+  // The shop's products, learned from its shopVOX sales orders (shopVOX's API has no product list)
+  if (path === "/api/orders/sv/products" && m === "GET") {
+    const all = ((await kvGet(env, "sv_products")) || {}).value || {};
+    const money = can(user, "money");
+    const list = Object.values(all).sort((a, b) => b.n - a.n).map(p => ({ ...p, price: money ? p.price : null }));
+    return json({ products: list, learned: (((await kvGet(env, "sv_products_learned")) || {}).value || null) }, 200, { "Cache-Control": "no-store" });
+  }
+  // Read past sales orders (20 at a time) to learn the products, their fields and prices
+  if (path === "/api/orders/sv/products/learn" && m === "POST") {
+    if (!can(user, "settings")) return notAllowed();
+    const page = Math.max(1, Math.min(50, Number((await readJson(request)).page) || 1));
+    const r = await svCall(env, "GET", `/sales_orders?page=${page}&per_page=20`);
+    if (!r.ok) return fail(r);
+    const ids = svList(r.data).map(o => o.id).filter(svId);
+    const full = await Promise.all(ids.map(id => shopvoxCall(env, "GET", `/sales_orders/${id}`)));
+    await svCount(env, ids.length);
+    const n = await svLearn(env, full.filter(x => x.ok).map(x => x.data.salesOrder || x.data));
+    await kvPut(env, "sv_products_learned", { at: Date.now(), pages: page }, 0);
+    return json({ ok: true, orders: ids.length, products: n, more: ids.length === 20 });
+  }
+
   // Customers, for the "who is it for" box (kept a day per search)
   if (path === "/api/orders/sv/customers" && m === "GET") {
     const q = cleanText(url.searchParams.get("q"), 60);
@@ -3335,10 +3423,18 @@ async function svRoute(request, env, url, path, m, user) {
   // New sales order, with its items (shopVOX only takes items when the order is made)
   if (path === "/api/orders/sv/sales_orders" && m === "POST") {
     const b = await readJson(request);
-    const items = (Array.isArray(b.items) ? b.items : []).slice(0, 60).map((it, i) => ({
-      name: cleanText(it.name, 200), description: svLong(it.description, 4000), position: i + 1,
-      quantity: Number(it.qty) > 0 ? Number(it.qty) : 1, price_in_dollars: svMoney(it.price), taxable: it.taxable !== false,
-    })).filter(it => it.name);
+    const known = ((await kvGet(env, "sv_products")) || {}).value || {};
+    const items = (Array.isArray(b.items) ? b.items : []).slice(0, 60).map((it, i) => {
+      const p = known[String(it.product || "").toLowerCase()];
+      const fields = it.fields && typeof it.fields === "object" ? Object.entries(it.fields).slice(0, 40)
+        .map(([name, value]) => ({ name: cleanText(name, 80), value: svLong(value, 1000) })).filter(f => f.name && f.value) : [];
+      return {
+        name: cleanText(it.name, 200), description: svLong(it.description, 4000), position: i + 1,
+        quantity: Number(it.qty) > 0 ? Number(it.qty) : 1, price_in_dollars: svMoney(it.price), taxable: it.taxable !== false,
+        ...(p ? { product_name: p.product, ...(p.type ? { product_type: p.type } : {}), ...(p.saleType ? { sale_type: p.saleType } : {}), ...(p.uom ? { uom: p.uom } : {}) } : {}),
+        ...(fields.length ? { custom_fields: fields } : {}),
+      };
+    }).filter(it => it.name);
     const companyId = svId(b.company_id), name = cleanText(b.customer, 120);
     if (!companyId && !name) return json({ error: "Pick or type the customer." }, 400);
     const so = {
@@ -3354,7 +3450,7 @@ async function svRoute(request, env, url, path, m, user) {
     // The board's own details from the form
     const extra = {};
     for (const k of ["phone", "email", "notes"]) if (b[k]) extra[k] = cleanText(b[k], k === "notes" ? 4000 : 160);
-    if (Array.isArray(b.materials)) extra.materials = JSON.stringify(b.materials.slice(0, 40).map(x => ({ name: cleanText(x.name, 120), status: MATERIAL_STATES.includes(x.status) ? x.status : "need" })).filter(x => x.name));
+    if (Array.isArray(b.materials)) extra.materials = JSON.stringify(b.materials.slice(0, 40).map(x => ({ name: cleanText(x.name, 120), status: MATERIAL_STATES.includes(x.status) ? x.status : "need", ...(supKey(x.supplier) ? { supplier: supKey(x.supplier) } : {}) })).filter(x => x.name));
     for (const k of ["stage", "proof", "engraving"]) if (b[k]) extra[k] = String(b[k]);
     if (b.request_id) extra.request_id = Number(b.request_id) || null;
     if (Object.keys(extra).length) await env.DB.prepare(`UPDATE board_jobs SET ${Object.keys(extra).map(k => k + " = ?").join(", ")} WHERE id = ?`).bind(...Object.values(extra), job.id).run();
@@ -3380,6 +3476,7 @@ async function svRoute(request, env, url, path, m, user) {
         ]);
         await svCount(env, 4);
         if (!o.ok) return { error: shopvoxError(o) };
+        await svLearn(env, [o.data.salesOrder || o.data]);
         // Remember which order each job belongs to, so a job webhook can clear the right order
         if (jb.ok) await Promise.all(svList(jb.data).filter(x => x.id).map(x => kvPut(env, "svjob:" + x.id, id, 120 * 86400)));
         return {
