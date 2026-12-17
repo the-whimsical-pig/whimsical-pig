@@ -464,6 +464,7 @@
   .fx-loading { color: var(--muted-c); font-size: 0.9rem; }
   .fx-none { text-align: center; padding: 24px; max-width: 420px; }
   .fx-none p + p { margin-top: 6px; font-size: 0.9rem; }
+  .fx-none .small { font-size: 0.8rem; margin-top: 14px; }
   @media (max-width: 640px) {
     .fx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .fx-card .fx-acts { opacity: 1; }
@@ -1651,22 +1652,26 @@
   fxDlg.addEventListener("close", () => $("fx-view").innerHTML = "");
   fxDlg.addEventListener("click", e => { if (e.target === fxDlg) fxDlg.close(); });
   function fxPreview(it, full) {
-    const k = fxKind(it.name), orig = fxUrl(full, false, it.modified);
-    if (!k && !fxThumbs) { location.href = fxUrl(full, true, it.modified); return; }
+    const k = fxKind(it.name), e = fxExt(it.name), orig = fxUrl(full, false, it.modified);
+    // PDFs (and Illustrator files, which are PDFs inside) open in their own tab
+    if (k === "pdf" || e === "ai") { window.open(orig, "_blank", "noopener"); return; }
     $("fx-title").textContent = it.name; $("fx-dl").href = fxUrl(full, true, it.modified);
     $("fx-full").hidden = k !== "img"; $("fx-full").href = orig;
-    const none = `<div class="fx-none"><p><b>No preview for this file.</b></p><p class="muted">The shop computer can't draw a picture of ${esc((fxExt(it.name) || "this").toUpperCase())} files${/^(emb|cdr)$/.test(fxExt(it.name)) ? ` (it needs ${fxExt(it.name) === "cdr" ? "CorelDRAW" : "Wilcom or TrueSizer"} installed)` : ""}. Download it to open it.</p></div>`;
-    const loading = `<p class="fx-loading">Loading preview…</p>`;
-    if (k === "pdf") $("fx-view").innerHTML = `<iframe src="${esc(orig)}" title="${esc(it.name)}"></iframe>`;
-    else if (k === "video") $("fx-view").innerHTML = `<video src="${esc(orig)}" controls playsinline></video>`;
+    const none = why => `<div class="fx-none"><p><b>${why}</b></p><p class="muted">Download it to open it in its program.</p>
+      ${me.role === "owner" ? `<p class="muted small">Want previews for ${esc((e || "these").toUpperCase())} files? <a href="/api/orders/files/inside?path=${encodeURIComponent(full)}" target="_blank" rel="noopener">See what's inside this file</a> and send that to whoever looks after the app.</p>` : ""}</div>`;
+    if (k === "video") $("fx-view").innerHTML = `<video src="${esc(orig)}" controls playsinline></video>`;
     else if (k === "text") $("fx-view").innerHTML = `<iframe src="${esc(orig)}" title="${esc(it.name)}"></iframe>`;
     else {
-      // Photos: the shop computer's quick preview first (falls back to the original); other files: its preview or a note
-      const src = fxThumbs ? fxThumb(full, 1600, it.modified) : orig;
-      $("fx-view").innerHTML = loading + `<img src="${esc(src)}" alt="${esc(it.name)}">`;
+      // The quick preview first; photos fall back to the original; give up after 20 seconds
+      $("fx-view").innerHTML = `<p class="fx-loading">Loading preview…</p><img src="${esc(fxThumb(full, 1600, it.modified))}" alt="${esc(it.name)}">`;
       const im = $("fx-view").querySelector("img");
-      im.onload = () => { const l = $("fx-view").querySelector(".fx-loading"); if (l) l.remove(); };
-      im.onerror = () => { if (k === "img" && im.getAttribute("src") !== orig) im.src = orig; else $("fx-view").innerHTML = none; };
+      const giveUp = setTimeout(() => { if (!im.naturalWidth) { im.src = ""; $("fx-view").innerHTML = none("The preview is taking too long."); } }, 20000);
+      im.onload = () => { clearTimeout(giveUp); const l = $("fx-view").querySelector(".fx-loading"); if (l) l.remove(); };
+      im.onerror = () => {
+        if (!im.getAttribute("src")) return;
+        if (k === "img" && im.getAttribute("src") !== orig) { im.src = orig; return; }
+        clearTimeout(giveUp); $("fx-view").innerHTML = none("No preview for this file.");
+      };
     }
     fxDlg.showModal();
   }

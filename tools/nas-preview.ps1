@@ -1,45 +1,43 @@
-# The Whimsical Pig: NAS preview helper
+# The Whimsical Pig: NAS preview helper (version 2)
 #
 # Runs on the always-on shop desktop next to rclone. It makes picture previews of files on the NAS
 # the same way File Explorer makes thumbnails: photos (small and quick instead of the full file),
-# PDFs, and CorelDRAW / Wilcom files when those programs are installed on this computer. The order
-# app asks for them through the Cloudflare tunnel (nas-preview.thewhimsicalpig.com, locked to the app).
+# and any other file File Explorer can draw a picture of (CorelDRAW, Wilcom, ... when those programs
+# are installed on this computer). The order app asks for them through the Cloudflare tunnel
+# (nas-preview.thewhimsicalpig.com, locked to the app).
 #
-# Settings: nas-preview.json in the same folder. Runs as the Windows service "NASPreview" (NSSM).
-# Log: nas-preview.log in the same folder.
+# Several previews are made at once, and a file that takes longer than 10 seconds is skipped,
+# so one stuck file can't hold up the rest.
+#
+# Settings: nas-preview.json in the same folder. Log: nas-preview.log in the same folder.
 
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $cfg = Get-Content -Raw -LiteralPath (Join-Path $here 'nas-preview.json') | ConvertFrom-Json
 $port = if ($cfg.port) { [int]$cfg.port } else { 8081 }
-$shares = @($cfg.shares)
-$expected = 'Basic ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("$($cfg.appUser):$($cfg.appPass)"))
 $logFile = Join-Path $here 'nas-preview.log'
-function Log($m) {
-  try {
-    if ((Test-Path -LiteralPath $logFile) -and (Get-Item -LiteralPath $logFile).Length -gt 2MB) { Remove-Item -LiteralPath $logFile }
-    Add-Content -LiteralPath $logFile -Value ("{0:yyyy-MM-dd HH:mm:ss}  {1}" -f (Get-Date), $m)
-  } catch {}
-}
 
-# Sign in to the NAS with its own login (a Windows service doesn't have anyone's saved NAS login)
-function Connect-Nas {
-  if (-not $cfg.nasUser) { return }
+# Sign in to the NAS with its own login when one is given (a Windows service has no saved NAS login)
+if ($cfg.nasUser) {
   try {
     & net.exe use "\\$($cfg.server)\IPC`$" /delete /y 2>&1 | Out-Null
     $out = & net.exe use "\\$($cfg.server)\IPC`$" "/user:$($cfg.nasUser)" "$($cfg.nasPass)" 2>&1
-    Log ("NAS sign-in: " + (($out | Out-String).Trim()))
-  } catch { Log ("NAS sign-in failed: " + $_.Exception.Message) }
+    Add-Content -LiteralPath $logFile -Value ("{0:yyyy-MM-dd HH:mm:ss}  NAS sign-in: {1}" -f (Get-Date), (($out | Out-String).Trim()))
+  } catch {}
 }
 
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 using System;
 using System.IO;
+using System.Net;
+using System.Text;
+using System.Threading;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Drawing;
 using System.Drawing.Imaging;
 
-public static class WpThumb {
+public static class WpPreview {
   [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IShellItemImageFactory { [PreserveSig] int GetImage(SIZE size, int flags, out IntPtr phbm); }
   [StructLayout(LayoutKind.Sequential)] struct SIZE { public int cx; public int cy; }
@@ -52,6 +50,93 @@ public static class WpThumb {
   [StructLayout(LayoutKind.Sequential)] struct DIBSECTION { public BITMAP dsBm; public BITMAPINFOHEADER dsBmih; public int f0, f1, f2; public IntPtr dshSection; public int dsOffset; }
   [DllImport("gdi32.dll")] static extern int GetObject(IntPtr h, int c, out DIBSECTION ds);
   [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr h);
+
+  static string server, auth, logPath;
+  static string[] shares;
+  static int timeoutMs = 10000;
+  static Semaphore busy = new Semaphore(4, 4);   // at most 4 previews being made at once
+  static object logLock = new object();
+
+  public static void Log(string m) {
+    try {
+      lock (logLock) {
+        if (File.Exists(logPath) && new FileInfo(logPath).Length > 2000000) File.Delete(logPath);
+        File.AppendAllText(logPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + m + Environment.NewLine);
+      }
+    } catch { }
+  }
+
+  public static void Serve(int port, string nasServer, string[] nasShares, string appUser, string appPass, string log) {
+    server = nasServer; shares = nasShares; logPath = log;
+    auth = "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes(appUser + ":" + appPass));
+    HttpListener l = new HttpListener();
+    l.Prefixes.Add("http://+:" + port + "/");
+    l.Start();
+    Log("Preview helper (v2) started on port " + port);
+    while (true) {
+      HttpListenerContext ctx = l.GetContext();
+      ThreadPool.QueueUserWorkItem(Handle, ctx);
+    }
+  }
+
+  static void Send(HttpListenerResponse res, int status, string type, byte[] body) {
+    res.StatusCode = status; res.ContentType = type; res.ContentLength64 = body.Length;
+    res.OutputStream.Write(body, 0, body.Length);
+  }
+  static void Text(HttpListenerResponse res, int status, string t) { Send(res, status, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(t)); }
+
+  static void Handle(object o) {
+    HttpListenerContext ctx = (HttpListenerContext)o;
+    HttpListenerRequest req = ctx.Request; HttpListenerResponse res = ctx.Response;
+    try {
+      if (req.Headers["Authorization"] != auth) {
+        res.AddHeader("WWW-Authenticate", "Basic realm=\"NAS preview\"");
+        Text(res, 401, "Sign in with the wpapp login."); return;
+      }
+      Dictionary<string, string> q = new Dictionary<string, string>();
+      foreach (string kv in req.Url.Query.TrimStart('?').Split('&')) {
+        int eq = kv.IndexOf('=');
+        if (eq > 0) q[Uri.UnescapeDataString(kv.Substring(0, eq))] = Uri.UnescapeDataString(kv.Substring(eq + 1));
+      }
+      if (req.Url.AbsolutePath == "/ping") { Text(res, 200, "ok"); return; }
+      if (req.Url.AbsolutePath != "/thumb") { Text(res, 404, "Not here."); return; }
+      string p; q.TryGetValue("path", out p);
+      List<string> parts = new List<string>();
+      foreach (string s in (p ?? "").Split('/')) if (s != "") parts.Add(s);
+      bool okShare = false;
+      if (parts.Count >= 2) foreach (string s in shares) if (string.Equals(s, parts[0], StringComparison.OrdinalIgnoreCase)) okShare = true;
+      if (!okShare || parts.Contains("..")) { Text(res, 400, "Not a NAS file."); return; }
+      int size = 256; string sz;
+      if (q.TryGetValue("size", out sz)) { int.TryParse(sz, out size); size = Math.Max(32, Math.Min(1600, size)); }
+      string unc = "\\\\" + server + "\\" + string.Join("\\", parts.ToArray());
+      if (!File.Exists(unc)) { Text(res, 404, "That file is not on the NAS."); return; }
+      if (!busy.WaitOne(20000)) { Text(res, 503, "Busy, try again."); return; }
+      byte[] jpg; bool timedOut;
+      try { jpg = WithTimeout(unc, size, out timedOut); } finally { busy.Release(); }
+      if (timedOut) { Log("Took too long, skipped: " + unc); Text(res, 504, "This file took too long."); return; }
+      if (jpg == null) { Text(res, 404, "No preview for this kind of file."); return; }
+      Send(res, 200, "image/jpeg", jpg);
+    } catch (Exception e) {
+      Log("Error for " + req.Url.PathAndQuery + ": " + e.Message);
+      try { Text(res, 500, "The preview could not be made."); } catch { }
+    } finally {
+      try { res.Close(); } catch { }
+    }
+  }
+
+  // Each preview is made on its own thread; if Windows (or the program that draws that kind of file)
+  // hangs, we stop waiting after 10 seconds and leave that thread behind
+  static byte[] WithTimeout(string path, int size, out bool timedOut) {
+    byte[] result = null; Exception err = null;
+    Thread t = new Thread(delegate () { try { result = Jpeg(path, size); } catch (Exception e) { err = e; } });
+    t.SetApartmentState(ApartmentState.STA);
+    t.IsBackground = true;
+    t.Start();
+    timedOut = !t.Join(timeoutMs);
+    if (timedOut) return null;
+    if (err != null) Log("No preview for " + path + ": " + err.Message);
+    return result;
+  }
 
   // A JPEG no bigger than size x size, or null when Windows has no picture for this kind of file
   public static byte[] Jpeg(string path, int size) {
@@ -99,52 +184,4 @@ public static class WpThumb {
 }
 '@
 
-function Send($res, [int]$status, [string]$type, [byte[]]$body) {
-  $res.StatusCode = $status
-  $res.ContentType = $type
-  $res.ContentLength64 = $body.Length
-  $res.OutputStream.Write($body, 0, $body.Length)
-}
-function SendText($res, [int]$status, [string]$text) { Send $res $status 'text/plain; charset=utf-8' ([Text.Encoding]::UTF8.GetBytes($text)) }
-
-Connect-Nas
-$listener = New-Object System.Net.HttpListener
-$listener.Prefixes.Add("http://+:$port/")
-$listener.Start()
-Log "Preview helper started on port $port"
-
-while ($listener.IsListening) {
-  $ctx = $listener.GetContext()
-  $req = $ctx.Request; $res = $ctx.Response
-  try {
-    if ($req.Headers['Authorization'] -ne $expected) {
-      $res.AddHeader('WWW-Authenticate', 'Basic realm="NAS preview"')
-      SendText $res 401 'Sign in with the wpapp login.'
-      continue
-    }
-    $q = @{}
-    foreach ($kv in ($req.Url.Query.TrimStart('?') -split '&')) {
-      $pair = $kv -split '=', 2
-      if ($pair[0]) { $q[[Uri]::UnescapeDataString($pair[0])] = if ($pair.Count -gt 1) { [Uri]::UnescapeDataString($pair[1]) } else { '' } }
-    }
-    if ($req.Url.AbsolutePath -eq '/ping') { SendText $res 200 'ok'; continue }
-    if ($req.Url.AbsolutePath -ne '/thumb') { SendText $res 404 'Not here.'; continue }
-    $parts = @(([string]$q['path']) -split '/' | Where-Object { $_ -ne '' })
-    if ($parts.Count -lt 2 -or ($parts -contains '..') -or ($shares -notcontains $parts[0])) { SendText $res 400 'Not a NAS file.'; continue }
-    $size = 256
-    if ($q['size']) { $size = [Math]::Max(32, [Math]::Min(1600, [int]$q['size'])) }
-    $unc = "\\$($cfg.server)\" + ($parts -join '\')
-    if (-not (Test-Path -LiteralPath $unc)) {
-      Connect-Nas
-      if (-not (Test-Path -LiteralPath $unc)) { SendText $res 404 'That file is not on the NAS.'; continue }
-    }
-    $jpg = [WpThumb]::Jpeg($unc, $size)
-    if ($null -eq $jpg) { SendText $res 404 'No preview for this kind of file.'; continue }
-    Send $res 200 'image/jpeg' $jpg
-  } catch {
-    Log ("Error for " + $req.Url.PathAndQuery + ": " + $_.Exception.Message)
-    try { SendText $res 500 'The preview could not be made.' } catch {}
-  } finally {
-    try { $res.Close() } catch {}
-  }
-}
+[WpPreview]::Serve($port, [string]$cfg.server, [string[]]@($cfg.shares), [string]$cfg.appUser, [string]$cfg.appPass, $logFile)
