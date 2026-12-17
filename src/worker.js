@@ -2880,6 +2880,25 @@ async function filesRoute(request, env, url, path, m, user) {
       }
       return send("No preview", "text/plain", 404, 0);
     }
+    // Owner check: what the shop computer's preview helper answers when the app asks it (no passwords shown)
+    if (path === "/api/orders/files/helper" && m === "GET") {
+      if (!owner) return notAllowed();
+      const base = (env.NAS_PREVIEW_URL || "").trim();
+      if (!base) return json({ NAS_PREVIEW_URL: "not set" });
+      let shown = base; try { const u = new URL(base); shown = u.origin + u.pathname; } catch { shown = "not a web address"; }
+      const ask = async (rel) => {
+        const t = Date.now();
+        try {
+          const r = await fetch(base.replace(/\/+$/, "") + rel, { headers: nasHeaders(env), redirect: "manual", signal: AbortSignal.timeout(15000) });
+          const type = r.headers.get("Content-Type") || "";
+          const body = /^image\//.test(type) ? `(a picture, ${(await r.arrayBuffer()).byteLength} bytes)` : (await r.text()).slice(0, 300);
+          return { status: r.status, type, server: r.headers.get("Server") || "", redirectsTo: (r.headers.get("Location") || "").slice(0, 120), answer: body, ms: Date.now() - t };
+        } catch (e) { return { error: String(e && e.message || e), ms: Date.now() - t }; }
+      };
+      const out = { NAS_PREVIEW_URL: shown, sendsAccessToken: !!env.NAS_ACCESS_ID, ping: await ask("/ping") };
+      if (p !== "/") out.thumb = await ask(`/thumb?path=${encodeURIComponent(p)}&size=320`);
+      return json(out, 200, { "Cache-Control": "no-store" });
+    }
     if (path === "/api/orders/files/inside" && m === "GET") {
       if (!owner || p.split("/").length < 3) return notAllowed();
       return json(await fileInside(env, p), 200, { "Cache-Control": "no-store" });
