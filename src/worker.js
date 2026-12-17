@@ -319,7 +319,8 @@ async function keysRoute(request, env, url, path, m, user) {
             if (own.length) {
               const t = await get(`${base}/thumb/${own[0].id}`), type = t ? t.headers.get("Content-Type") || "" : "";
               const size = t && t.ok ? (await t.arrayBuffer()).byteLength : 0;
-              say(!!(t && t.ok && /^image\//.test(type) && size > 200), t && t.ok && /^image\//.test(type) && size > 200 ? "A Design Search picture came through fine." :
+              if (t && t.ok && /^image\//.test(type) && size < 1500) say(false, `Design Search sends empty pictures (${size} bytes each). On the shop computer, open Design Search and remake its previews.`);
+              else say(!!(t && t.ok && /^image\//.test(type)), t && t.ok && /^image\//.test(type) ? `A Design Search picture came through fine (${Math.round(size / 1024)} KB).` :
                 `Design Search's pictures aren't coming through (${t ? t.status + " " + type : "no answer"}). On the shop computer, open Design Search and let it finish making previews, then try again.`);
             } else if (res.length) say(false, "Design Search hasn't made any pictures yet. On the shop computer, open Design Search and run its preview step (it makes the pictures for every design).");
           }
@@ -3045,7 +3046,8 @@ async function designsRoute(request, env, url, path, m, user) {
   if (!rule) return json({ error: "Not here." }, 404);
   if (rule[2] === "edit" && !can(user, "edit")) return json({ error: "Your account isn't set up to do that. Ask the owner." }, 403);
   const isThumb = rest.startsWith("thumb/");
-  const key = isThumb ? `ds/${rest}` : null;
+  // ds3/: pictures kept before Dec 2026 could be empty ones; they're no longer used
+  const key = isThumb ? `ds3/${rest}` : null;
   if (key) { const hit = await keptGet(env, key); if (hit) return hit; }
   const headers = { "X-User": user.name || "" };
   if (env.NAS_ACCESS_ID) { headers["CF-Access-Client-Id"] = env.NAS_ACCESS_ID; headers["CF-Access-Client-Secret"] = env.NAS_ACCESS_SECRET || ""; }
@@ -3072,7 +3074,9 @@ async function designsRoute(request, env, url, path, m, user) {
   out.set("Cache-Control", isThumb ? KEEP_FOREVER : "no-store");
   if (key) {
     const body = await r.arrayBuffer();
-    await keptPut(env, key, body, type || "image/jpeg");
+    // A tiny picture is an empty one (Design Search hasn't made it yet): show it, but ask again next time
+    if (body.byteLength >= 1500 && /^image\//.test(type || "image/jpeg")) await keptPut(env, key, body, type || "image/jpeg");
+    else out.set("Cache-Control", "no-store");
     return new Response(body, { headers: out });
   }
   return new Response(r.body, { status: r.status, headers: out });
@@ -3096,13 +3100,16 @@ async function filesRoute(request, env, url, path, m, user) {
       const inFile = /^(cdr|cdt|cmx|emb)$/.test(ext);
       // Kept by the file's last-changed time, so a changed file gets a new preview and the old one is never asked for again
       const mod = url.searchParams.get("m") || "";
-      const keyFor = n => `nas2/${n}/${encodeURIComponent(mod)}${p.split("/").map(encodeURIComponent).join("/")}`;
+      const keyFor = n => `nas3/${n}/${encodeURIComponent(mod)}${p.split("/").map(encodeURIComponent).join("/")}`;
       const key = keyFor(size);
       const cc = mod ? KEEP_FOREVER : "private, max-age=2592000";
       const hit = await keptGet(env, key, cc) || (size === 96 ? await keptGet(env, keyFor(320), cc) : null);   // a list icon can use the bigger picture
       if (hit) return hit;
       const send = async (body, type, status, keepFor) => {
-        const out = new Response(body, { status, headers: { "Content-Type": type, "Cache-Control": status === 200 ? (mod ? KEEP_FOREVER : "private, max-age=2592000") : "no-store", "X-Content-Type-Options": "nosniff" } });
+        // A tiny picture is an empty one (the shop computer couldn't draw it this time): don't keep it
+        if (status === 200 && body && body.byteLength < (size <= 96 ? 900 : 2000)) keepFor = 0;
+        const keepIt = status !== 200 || keepFor;
+        const out = new Response(body, { status, headers: { "Content-Type": type, "Cache-Control": status === 200 && keepIt ? (mod ? KEEP_FOREVER : "private, max-age=2592000") : "no-store", "X-Content-Type-Options": "nosniff" } });
         if (keepFor) await keptPut(env, key, status === 200 ? body : "No preview", type, status);
         return out;
       };
