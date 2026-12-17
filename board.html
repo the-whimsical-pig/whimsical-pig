@@ -280,6 +280,18 @@
   .mail-list { list-style: none; display: grid; }
   .mail-list li { border-top: 1px solid var(--soft); }
   .mail-list li:first-child { border-top: 0; }
+  #inbox > li.mgroup { border-top: 0; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 16px; padding: 4px 6px 6px; background: var(--card); }
+  #inbox > li.mgroup.has-new { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .mg-h { display: flex; align-items: center; gap: 12px; padding: 10px 10px 8px; flex-wrap: wrap; }
+  .mg-av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--accent); font: 700 1rem var(--sans); flex: none; }
+  .mg-who { display: grid; min-width: 0; flex: 1 1 200px; }
+  .mg-who small { color: var(--muted-c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mg-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.88rem; }
+  .mg-meta .mail-chip { border: 0; cursor: pointer; font: 700 0.78rem var(--sans); }
+  .mg-new { color: var(--accent); }
+  .mg-list { margin: 0; }
+  .mg-list li { border-top: 1px solid var(--soft); }
+  .mg-more { margin: 4px 10px 6px; font-size: 0.9rem; }
   .mail-row { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; align-items: start; width: 100%; text-align: left; background: none; border: 0; color: var(--text); padding: 11px 4px; cursor: pointer; font: inherit; }
   .mail-row:hover { background: var(--hover); }
   .mail-row .dot2 { width: 8px; height: 8px; border-radius: 50%; margin-top: 8px; }
@@ -1539,6 +1551,7 @@
       <div class="page-head"><h1>Email</h1><button class="btn white small" type="button" id="inbox-refresh">Refresh</button></div>
       <div class="mail-tools" id="mail-tools" hidden>
         <div class="seg small" id="mail-tabs" role="tablist"><button type="button" data-mt="all">All</button><button type="button" data-mt="unread">Unread <span></span></button><button type="button" data-mt="on">With an order <span></span></button></div>
+        <div class="seg small" id="mail-view" role="group" aria-label="How to show emails"><button type="button" data-mv="group">By customer</button><button type="button" data-mv="list">Every email</button></div>
         <label class="search"><span class="sr-only">Search emails</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="mail-q" type="search" placeholder="Search who or what it's about" autocomplete="off"></label>
       </div>
       <div class="panel">
@@ -3279,7 +3292,9 @@
   }
   $("inbox-refresh").onclick = () => loadInbox(true);
   // Tabs and search on the Email page
-  let mailTab = "all";
+  let mailTab = "all", mailView = localStorage.getItem("wp-mail-view") || "group";
+  const mailOpenGroups = new Set();
+  document.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => { mailView = b.dataset.mv; localStorage.setItem("wp-mail-view", mailView); mailDraw(); });
   const MAIL_TABS = { all: () => true, on: m => m.orders.some(o => !o.done), unread: m => !m.read };
   function mailCounts() {
     document.querySelectorAll("[data-mt]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.mt === mailTab); const sp = b.querySelector("span"); if (sp) { const n = inbox.filter(MAIL_TABS[b.dataset.mt]).length; sp.textContent = n || ""; } });
@@ -3287,8 +3302,38 @@
   function mailDraw() {
     const q = $("mail-q").value.trim().toLowerCase();
     const shown = inbox.filter(MAIL_TABS[mailTab]).filter(m => !q || `${m.from.name} ${m.from.email} ${m.subject} ${m.preview} ${m.orders.map(o => o.customer + " " + o.so).join(" ")}`.toLowerCase().includes(q));
-    $("inbox").innerHTML = mailRows(shown, true) || `<li class="muted" style="padding:14px 4px">${q ? "Nothing matches that." : mailTab === "unread" ? "All read. 🎉" : "No emails."}</li>`;
-    wireMail($("inbox"), shown); mailCounts();
+    const empty = `<li class="muted" style="padding:14px 4px">${q ? "Nothing matches that." : mailTab === "unread" ? "All read. 🎉" : "No emails."}</li>`;
+    document.querySelectorAll("[data-mv]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mv === mailView));
+    if (mailView === "list" || !shown.length) {
+      $("inbox").innerHTML = mailRows(shown, true) || empty;
+      wireMail($("inbox"), shown); mailCounts(); return;
+    }
+    // One card per customer: the order's customer when the email matches an order, else whoever sent it
+    const groups = new Map();
+    for (const m of shown) {
+      const o = (m.orders || []).find(x => !x.done) || (m.orders || [])[0];
+      const addr = String((m.sent ? (m.to[0] || {}).email : m.from.email) || "").toLowerCase();
+      const key = o && o.customer ? "c:" + o.customer.trim().toLowerCase() : "e:" + addr;
+      const g = groups.get(key) || { key, name: (o && o.customer) || (m.sent ? (m.to[0] || {}).name : m.from.name) || addr, addrs: new Set(), orders: new Map(), list: [] };
+      if (addr) g.addrs.add(addr);
+      for (const x of m.orders || []) if (!x.done) g.orders.set(x.id, x);
+      g.list.push(m); groups.set(key, g);
+    }
+    const gl = [...groups.values()];
+    $("inbox").innerHTML = gl.map((g, gi) => {
+      const unread = g.list.filter(m => !m.read).length, more = g.list.length - 1, open = mailOpenGroups.has(g.key);
+      return `<li class="mgroup${unread ? " has-new" : ""}">
+        <div class="mg-h"><span class="mg-av" aria-hidden="true">${esc((g.name || "?").trim().charAt(0).toUpperCase())}</span>
+          <span class="mg-who"><b>${esc(g.name)}</b><small>${esc([...g.addrs].slice(0, 2).join(", "))}</small></span>
+          <span class="mg-meta">${[...g.orders.values()].slice(0, 3).map(o => `<button type="button" class="mail-chip" data-oj="${o.id}">${o.so ? "SO " + esc(o.so) : "Order"}</button>`).join("")}
+            <span class="muted">${g.list.length} email${g.list.length > 1 ? "s" : ""}${unread ? ` · <b class="mg-new">${unread} new</b>` : ""}</span></span></div>
+        <ul class="mail-list mg-list" data-g="${gi}">${mailRows(open ? g.list : g.list.slice(0, 1), true)}</ul>
+        ${more ? `<button type="button" class="linkbtn mg-more" data-gmore="${gi}">${open ? "Show less" : `Show ${more} more from ${esc(g.name.split(/\s+/)[0])}`}</button>` : ""}</li>`;
+    }).join("");
+    $("inbox").querySelectorAll("[data-g]").forEach(ul => { const g = gl[+ul.dataset.g]; wireMail(ul, mailOpenGroups.has(g.key) ? g.list : g.list.slice(0, 1)); });
+    $("inbox").querySelectorAll(".mg-h [data-oj]").forEach(b => b.onclick = () => { const j = jobs.find(x => x.id === +b.dataset.oj); if (j) openJob(j); });
+    $("inbox").querySelectorAll("[data-gmore]").forEach(b => b.onclick = () => { const k = gl[+b.dataset.gmore].key; mailOpenGroups.has(k) ? mailOpenGroups.delete(k) : mailOpenGroups.add(k); mailDraw(); });
+    mailCounts();
   }
   document.querySelectorAll("[data-mt]").forEach(b => b.onclick = () => { mailTab = b.dataset.mt; mailDraw(); });
   $("mail-q").oninput = () => mailDraw();
@@ -5392,10 +5437,14 @@
       if (pf && pf.state === "changes" && j.stage !== "done") out.push({ key: `p:${j.id}:${pf.at}`, ic: "✏️", at: pf.at, title: `${name}: customer asked for proof changes in shopVOX`, sub: j.customer || "", go: () => openJob(j) });
     }
     // Customers answering a quote online
+    const okAt = {}; for (const e of events) if (e.kind === "proof_ok" || e.kind === "approved") okAt[e.job_id] = okAt[e.job_id] > e.at ? okAt[e.job_id] : e.at;
     for (const e of events) {
+      if ((e.kind === "proof_changes" || e.kind === "changes") && okAt[e.job_id] > e.at) continue;
       const q = quotes.find(x => x.id === e.job_id), j = jobs.find(x => x.id === e.job_id), who = e.customer || "A customer";
       const n = e.kind === "approved" ? { ic: "🎉", title: e.so ? `${who} approved the quote · SO ${e.so} made` : `${who} approved the quote · make the sales order`, sub: e.so ? "Made in shopVOX by itself. Add a due date." : e.err || "", go: () => j ? openJob(j) : q ? openQuote(q) : (location.hash = "#quotes") }
         : e.kind === "changes" ? { ic: "✏️", title: `${who} wants changes to the quote`, sub: e.note || "", go: () => q ? openQuote(q) : (location.hash = "#quotes") }
+        : e.kind === "proof_ok" ? { ic: "✅", title: `${e.so ? "SO " + e.so : who}: proof approved online`, sub: `${who}${e.note ? " · " + e.note : ""} · moved to Approved`, go: () => j ? openJob(j) : null }
+        : e.kind === "proof_changes" ? { ic: "✏️", title: `${e.so ? "SO " + e.so : who}: customer wants proof changes`, sub: e.note || "", go: () => j ? openJob(j) : null }
         : { ic: "👋", title: `${who} said no thanks to the quote`, sub: e.note || "", go: () => { location.hash = "#quotes"; } };
       out.push({ key: "e:" + e.id, at: e.at, ...n });
     }
@@ -5600,6 +5649,7 @@
         <ul class="pf-list" id="pf-list"></ul></div>
       ${kind === "proof" ? `<div class="pf-opts">
         ${svJob && may("shopvox") ? `<label><input type="checkbox" id="pf-sv" checked> Keep a copy as the proof in shopVOX (${esc(svJob.name || "job")})</label>` : ""}
+        <label><input type="checkbox" id="pf-link" checked> Add a link so they can approve it online or ask for changes</label>
         <label><input type="checkbox" id="pf-mark" checked> Mark this order "Proof sent"</label></div>` : ""}
       <div class="row"><button class="btn" type="submit">Send</button><span class="muted" id="pf-msg"></span></div></form>`;
     if (!mailDlg.open) mailDlg.showModal();
@@ -5627,7 +5677,17 @@
       if (kind === "proof" && !files.length) { $("pf-msg").textContent = "Add the proof file first."; return; }
       const msg = $("pf-msg"), btn = e.target.querySelector("button[type=submit]"); btn.disabled = true; msg.textContent = "Sending…";
       const fd = new FormData();
-      fd.append("to", $("pf-to").value); fd.append("subject", $("pf-subj").value); fd.append("text", $("pf-text").value); fd.append("job_id", c.id);
+      let text = $("pf-text").value;
+      if (kind === "proof" && $("pf-link") && $("pf-link").checked) {
+        // A page where they see the proof and press Approve or Ask for changes
+        try {
+          const l = await api(`/api/orders/board/${c.id}/proof-link`, "POST");
+          const add = `To approve it or ask for changes, open this link:\n${l.url}`;
+          text = /\n(Thank you|Thanks)/.test(text) ? text.replace(/\n(Thank you|Thanks)/, `\n${add}\n\n$1`) : `${text}\n\n${add}`;
+          fd.append("proof_token", l.token);
+        } catch (err) { msg.textContent = err.message; btn.disabled = false; return; }
+      }
+      fd.append("to", $("pf-to").value); fd.append("subject", $("pf-subj").value); fd.append("text", text); fd.append("job_id", c.id);
       for (const f of files) fd.append("file", f, f.name);
       try {
         const res = await fetch("/api/orders/mail/send-files", { method: "POST", body: fd, credentials: "same-origin" });
@@ -5647,7 +5707,7 @@
         msg.textContent = notes.join(" · ");
         setTimeout(() => { if (mailDlg.open) mailDlg.close(); }, notes.length > 2 ? 4000 : 900);
         if (current && current.id === c.id) { loadOrderMail(true); loadHistory(); if (kind === "proof") loadSv(true); }
-        toast(kind === "quote" ? `✓ Quote emailed to ${$("pf-to").value}. Their answer shows on the Email page.` : kind === "proof" ? `✓ Proof sent to ${$("pf-to").value}. When they answer, it shows on this order's Emails tab.` : `✓ Order emailed to ${$("pf-to").value}`);
+        toast(kind === "quote" ? `✓ Quote emailed to ${$("pf-to").value}. Their answer shows on the Email page.` : kind === "proof" ? `✓ Proof sent to ${$("pf-to").value}. When they approve it or ask for changes, it shows in the bell.` : `✓ Order emailed to ${$("pf-to").value}`);
       } catch (err) { msg.textContent = err.message; btn.disabled = false; }
     };
   }

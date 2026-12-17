@@ -390,6 +390,11 @@ export default {
         env = await withKeys(env);
         return await quotePage(request, env, url, path);
       }
+      // A customer's proof: look at it, approve it or ask for changes (link in the proof email)
+      if (path.startsWith("/p/")) {
+        await ensureSchema(env.DB);
+        return await proofPage(request, env, url, path);
+      }
       if (isOrdersHost(url, env)) return ordersApp(request, env, url, path);
       return env.ASSETS.fetch(request);
     } catch (err) {
@@ -2149,7 +2154,7 @@ async function sendRequestToShopvox(env, id, origin) {
 // the quote or sales order in shopVOX. The lead links to it.
 
 const htmlEsc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-function pageHtml(title, body, status = 200, wide = false) {
+function pageHtml(title, body, status = 200, wide = false, pics = false) {
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>${htmlEsc(title)} · The Whimsical Pig</title><style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#141112;color:#f6eef0;font:16px/1.5 Lato,Arial,sans-serif;padding:16px;box-sizing:border-box}
@@ -2629,6 +2634,17 @@ async function ordersRoute(request, env, url, path, m) {
   // The link a customer opens to see their quote and answer it
   const qlm = path.match(/^\/api\/orders\/board\/(\d+)\/quote-link$/);
   if (qlm && m === "POST") return can(user, "edit") ? quoteLink(request, env, url, +qlm[1], user) : notAllowed();
+  const plm = path.match(/^\/api\/orders\/board\/(\d+)\/proof-link$/);
+  if (plm && m === "POST") {
+    if (!can(user, "edit")) return notAllowed();
+    const row = await env.DB.prepare(`SELECT id FROM board_jobs WHERE id = ?`).bind(+plm[1]).first();
+    if (!row) return json({ error: "That order isn't on the board any more." }, 404);
+    // A new link for each proof sent; older links say there's a newer one
+    const token = b64u(crypto.getRandomValues(new Uint8Array(18)));
+    await kvPut(env, "plink:" + token, { id: row.id, files: [], at: new Date().toISOString(), by: user.name || "" }, 0);
+    await kvPut(env, "plink_last:" + row.id, token, 0);
+    return json({ ok: true, token, url: `${url.origin}/p/${token}` });
+  }
   const bm = path.match(/^\/api\/orders\/board\/(\d+)(\/activity)?$/);
   if (bm && bm[2] && m === "GET") {
     const { results } = await env.DB.prepare(`SELECT who, what, at FROM board_activity WHERE job_id = ? ORDER BY id DESC LIMIT 50`).bind(+bm[1]).all();
@@ -4520,6 +4536,73 @@ async function quotePage(request, env, url, path) {
     <p class="hint" style="margin-top:18px">Questions? Just reply to our email or call the shop.</p>`);
 }
 
+// ---------------------------------------------------------------- proofs customers answer online
+async function proofPage(request, env, url, path) {
+  const [, token, part, idx] = path.match(/^\/p\/([A-Za-z0-9_-]{20,40})(?:\/(f)\/(\d+))?\/?$/) || [];
+  const shut = (t, msg, st = 404) => pageHtml(t, `<h1>${htmlEsc(t)}</h1><p>${msg}</p><p class="hint">The Whimsical Pig · Watertown, NY</p>`, st);
+  if (!token) return shut("Proof not found", "This link doesn't look right. Please reply to our email and we'll send it again.");
+  const pl = ((await kvGet(env, "plink:" + token)) || {}).value;
+  if (!pl) return shut("Proof not found", "This proof link isn't active any more. Please reply to our email and we'll help.");
+  // One of the proof's files
+  if (part === "f") {
+    const f = (pl.files || []).find(x => x.i === +idx), o = f && env.THUMBS ? await env.THUMBS.get(`proof/${token}/${f.i}`).catch(() => null) : null;
+    if (!o) return new Response("Not found", { status: 404 });
+    return new Response(o.body, { headers: { "Content-Type": f.type || "application/octet-stream", "Cache-Control": "private, max-age=86400",
+      "Content-Disposition": `inline; filename="${f.name.replace(/[^\w. -]/g, "_")}"`, "X-Content-Type-Options": "nosniff" } });
+  }
+  const row = await env.DB.prepare(`SELECT * FROM board_jobs WHERE id = ?`).bind(pl.id).first();
+  if (!row) return shut("Proof not found", "This order isn't available any more. Please reply to our email and we'll help.");
+  const first = String(row.contact || row.customer || "").split(/\s+/)[0], foot = `<p class="hint">The Whimsical Pig · Watertown, NY</p>`;
+  const latest = ((await kvGet(env, "plink_last:" + row.id)) || {}).value;
+  if (latest && latest !== token) return shut("There's a newer proof", "We sent you a newer proof for this order. Please open the link in our latest email.", 200);
+
+  if (request.method === "POST") {
+    const f = await request.formData().catch(() => null);
+    const action = f && String(f.get("action") || ""), note = cleanText(f && f.get("note"), 2000);
+    if (pl.answer && pl.answer.action === "approve") return pageHtml("Thanks", `<h1>Thanks!</h1><p>You've already approved this proof. We're on it.</p>${foot}`);
+    if ((pl.replies || 0) >= 10) return pageHtml("Thanks", `<h1>Thanks!</h1><p>We've got your messages and will get back to you soon.</p>${foot}`);
+    const who = { name: row.contact || row.customer || "The customer" };
+    if (action === "approve") {
+      await kvPut(env, "plink:" + token, { ...pl, answer: { action, note, at: new Date().toISOString() }, replies: (pl.replies || 0) + 1 }, 0);
+      await env.DB.prepare(`UPDATE board_jobs SET proof = 'approved', stage = CASE WHEN stage IN ('new', 'proof') THEN 'approved' ELSE stage END,
+          stage_at = CASE WHEN stage IN ('new', 'proof') THEN ? ELSE stage_at END, sorted = 1, updated_at = datetime('now') WHERE id = ?`).bind(todayNY(), row.id).run();
+      await logActivity(env, row.id, who, `Approved the proof online${note ? `: ${note}` : ""}`);
+      await appEvent(env, { kind: "proof_ok", job_id: row.id, customer: row.customer, so: row.so, note });
+      return pageHtml("Thank you", `<h1>Thank you${first ? ", " + htmlEsc(first) : ""}!</h1><p class="ok">Your proof is approved${row.so ? ` for order <b>#${htmlEsc(row.so)}</b>` : ""}.</p><p>We'll get started and let you know when it's ready.</p>${foot}`);
+    }
+    if (action === "changes") {
+      if (!note) return pageHtml("Your proof", `<h1>What would you like changed?</h1><p>Please go back and type what you'd like different.</p>`, 400);
+      await kvPut(env, "plink:" + token, { ...pl, answer: { action, note, at: new Date().toISOString() }, replies: (pl.replies || 0) + 1 }, 0);
+      await logActivity(env, row.id, who, `Asked for proof changes online: ${note}`);
+      await appEvent(env, { kind: "proof_changes", job_id: row.id, customer: row.customer, so: row.so, note });
+      return pageHtml("Thanks", `<h1>Thanks${first ? ", " + htmlEsc(first) : ""}!</h1><p>We'll make the changes and send you a new proof.</p>${foot}`);
+    }
+    return pageHtml("Your proof", `<h1>Something went wrong</h1><p>Please go back and try again.</p>`, 400);
+  }
+
+  const files = pl.files || [];
+  const shown = files.map(f => /^image\//.test(f.type)
+    ? `<a href="/p/${token}/f/${f.i}" target="_blank" rel="noopener"><img class="pf" src="/p/${token}/f/${f.i}" alt="${htmlEsc(f.name)}"></a>`
+    : `<p><a class="btn ghost w" href="/p/${token}/f/${f.i}" target="_blank" rel="noopener">Open ${htmlEsc(f.name)}</a></p>`).join("");
+  const done = pl.answer && pl.answer.action === "approve";
+  return pageHtml("Your proof", `<style>.pf{display:block;width:100%;border-radius:12px;border:1px solid rgba(231,163,184,.35);margin:0 0 12px;background:#fff}
+    textarea{width:100%;box-sizing:border-box;margin:6px 0 10px;padding:12px;border-radius:12px;border:1px solid rgba(231,163,184,.35);background:#141112;color:#f6eef0;font:15px Lato,Arial,sans-serif}
+    details{margin-top:12px;border:1px solid rgba(246,238,240,.12);border-radius:14px;padding:12px 16px}summary{cursor:pointer;font-weight:700;color:#e7a3b8}form{margin:0}
+    .btn.w{display:block;width:100%;box-sizing:border-box}.btn.ghost{background:transparent;border:1px solid rgba(231,163,184,.5);color:#e7a3b8}</style>
+    <p class="hint" style="margin:0">The Whimsical Pig · Proof${row.so ? ` for order #${htmlEsc(row.so)}` : ""}</p>
+    <h1>${first ? `Hi ${htmlEsc(first)}, here's` : "Here's"} your proof</h1>
+    <p class="hint">${row.what ? htmlEsc(row.what) + " · " : ""}Please check spelling, names, dates, colors and layout. Tap the picture to see it bigger.</p>
+    ${shown || `<p class="hint">The proof is attached to our email.</p>`}
+    ${done ? `<p class="ok">You approved this proof. Thank you! Need something changed after all? Just reply to our email.</p>` : `
+    ${pl.answer && pl.answer.action === "changes" ? `<p class="hint">You asked for changes: “${htmlEsc(pl.answer.note)}”. We'll send a new proof. You can still approve this one.</p>` : ""}
+    <form method="post"><input type="hidden" name="action" value="approve"><button class="btn w" type="submit">Approve this proof</button>
+      <p class="hint" style="text-align:center;margin:6px 0 0">Approving means it's right as shown, and we start making it.</p></form>
+    <details><summary>Ask for changes</summary><form method="post"><input type="hidden" name="action" value="changes">
+      <textarea name="note" rows="4" maxlength="2000" required placeholder="What would you like different? Spelling, size, color, placement…"></textarea>
+      <button class="btn ghost w" type="submit">Send my changes</button></form></details>`}
+    <p class="hint" style="margin-top:18px">Questions? Just reply to our email or call the shop.</p>`, 200, false, true);
+}
+
 async function mailRoute(request, env, url, path, m, user) {
   const owner = user.role === "owner";
   if (path === "/api/orders/mail/status" && m === "GET") {
@@ -4676,6 +4759,18 @@ async function mailRoute(request, env, url, path, m, user) {
     if (!r.ok) return json({ error: r.error }, 502);
     await forget();
     const jobId = Number(form.get("job_id")) || 0;
+    const ptoken = String(form.get("proof_token") || "");
+    if (/^[A-Za-z0-9_-]{20,40}$/.test(ptoken) && jobId) {
+      const pl = ((await kvGet(env, "plink:" + ptoken)) || {}).value;
+      if (pl && pl.id === jobId && !pl.files.length && env.THUMBS) {
+        const kept = [];
+        for (const [i, f] of files.entries()) {
+          const ok = await env.THUMBS.put(`proof/${ptoken}/${i}`, await f.arrayBuffer(), { httpMetadata: { contentType: f.type || "application/octet-stream" } }).then(() => true).catch(() => false);
+          if (ok) kept.push({ i, name: cleanText(f.name, 150) || "proof", type: f.type || "" });
+        }
+        await kvPut(env, "plink:" + ptoken, { ...pl, files: kept, sentAt: new Date().toISOString() }, 0);
+      }
+    }
     if (jobId) await logActivity(env, jobId, user, `Emailed the customer: ${subject}${files.length ? ` (${files.map(f => cleanText(f.name, 60)).join(", ")})` : ""}`);
     return json({ ok: true });
   }
