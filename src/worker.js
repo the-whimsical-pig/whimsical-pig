@@ -222,6 +222,9 @@ const MIGRATIONS = [
   `ALTER TABLE board_jobs ADD COLUMN finish_on TEXT NOT NULL DEFAULT ''`,
   // What each item is made of, with cost and price (from Figure price), as JSON
   `ALTER TABLE board_jobs ADD COLUMN parts TEXT NOT NULL DEFAULT ''`,
+  // The order's date in shopVOX, for finding past orders
+  `ALTER TABLE board_jobs ADD COLUMN ordered TEXT NOT NULL DEFAULT ''`,
+  `CREATE INDEX IF NOT EXISTS board_jobs_sv ON board_jobs (sv_id)`,
 ];
 
 // Keys and logins the owner can change in Settings (Settings → Keys & logins), so nobody needs the
@@ -2453,10 +2456,19 @@ async function ordersRoute(request, env, url, path, m) {
     const r = await syncShopvox(env, { minGapSeconds: now ? 15 : hooks ? 12 * 3600 : 110 });
     return json(r.connected === false ? r : { ...r, ...(await svStatus(env)) }, 200, { "Cache-Control": "no-store" });
   }
+  // Every order the shop ever made, brought in from shopVOX a page at a time (owner presses it once)
+  if (path === "/api/orders/board/import" && m === "GET") return json(((await kvGet(env, "sv_import")) || {}).value || {});
+  if (path === "/api/orders/board/import" && m === "POST") return can(user, "settings") ? importPast(request, env) : notAllowed();
+  // Find any order, open or long done
+  if (path === "/api/orders/board/find" && m === "GET") return findOrders(env, url, user);
   const bm = path.match(/^\/api\/orders\/board\/(\d+)(\/activity)?$/);
   if (bm && bm[2] && m === "GET") {
     const { results } = await env.DB.prepare(`SELECT who, what, at FROM board_activity WHERE job_id = ? ORDER BY id DESC LIMIT 50`).bind(+bm[1]).all();
     return json({ activity: results });
+  }
+  if (bm && !bm[2] && m === "GET") {
+    const r = await env.DB.prepare(`SELECT * FROM board_jobs WHERE id = ?`).bind(+bm[1]).first();
+    return r ? json({ job: jobFor(user, boardRow(r)) }) : json({ error: "Not found" }, 404);
   }
   if (bm && !bm[2] && m === "PUT") return saveBoardJob(request, env, +bm[1], user);
   if (bm && !bm[2] && m === "DELETE") {
@@ -3390,6 +3402,7 @@ function svOrder(o) {
     company_id: svPick(o, "company.id", "companyId"),
     contact: svPick(o, "primaryContact.name", "contact.name", "primaryContactName"),
     total: o.totalPriceWithTaxInDollars ?? null, balance: o.balanceInDollars ?? null,
+    ordered: svDate(svPick(o, "txnDate", "txn_date", "createdAt")),
   };
 }
 // Put one shopVOX sales order on the board, or bring its card up to date.
@@ -3402,8 +3415,8 @@ async function svUpsert(env, raw, force) {
     .bind(o.sv_id || "-", o.so || "-").first();
   if (!have) {
     if (closed && !force) return { result: "" };
-    const ins = await env.DB.prepare(`INSERT INTO board_jobs (sv_id, sv_state, so, customer, what, due, email, phone, company_id, total, balance, stage_at, sv_updated, sorted, contact) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
-      .bind(o.sv_id, o.state, o.so, o.customer, o.what.slice(0, 300), o.due, o.email, o.phone, o.company_id, o.total, o.balance, todayNY(), o.updated || "", force ? 1 : 0, o.contact.slice(0, 120)).first();
+    const ins = await env.DB.prepare(`INSERT INTO board_jobs (sv_id, sv_state, so, customer, what, due, email, phone, company_id, total, balance, stage_at, sv_updated, sorted, contact, ordered) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
+      .bind(o.sv_id, o.state, o.so, o.customer, o.what.slice(0, 300), o.due, o.email, o.phone, o.company_id, o.total, o.balance, todayNY(), o.updated || "", force ? 1 : 0, o.contact.slice(0, 120), o.ordered || todayNY()).first();
     if (!force) await logActivity(env, ins.id, null, "Came in from shopVOX");
     return { id: ins.id, result: "added" };
   }
@@ -3413,7 +3426,7 @@ async function svUpsert(env, raw, force) {
     what: (o.what || have.what).slice(0, 300), due: o.due || have.due, email: have.email || o.email, phone: have.phone || o.phone,
     stage: closed && have.stage !== "done" ? "done" : have.stage,
     company_id: o.company_id || have.company_id, contact: (o.contact || have.contact || "").slice(0, 120), total: o.total ?? have.total, balance: o.balance ?? have.balance,
-    sv_updated: o.updated || have.sv_updated,
+    sv_updated: o.updated || have.sv_updated, ordered: have.ordered || o.ordered || "",
   };
   // shopVOX's "last changed" time moved: the saved details of this order are old now
   if (o.updated && o.updated !== have.sv_updated && next.sv_id) await svForget(env, "so:" + next.sv_id);
@@ -3424,6 +3437,67 @@ async function svUpsert(env, raw, force) {
     .bind(...keys.map(k => next[k]), have.id).run();
   if (keys.includes("stage")) await logActivity(env, have.id, null, "Closed in shopVOX, so it left the board");
   return { id: have.id, result: "changed" };
+}
+
+// ---- Past orders: every sales order in shopVOX, kept in the app so any of them can be found fast.
+// One shopVOX call reads 200 orders. Closed ones (and any over a year old) go in as done, so the
+// board doesn't fill up with old work; open recent ones go on the board as usual.
+async function importPast(request, env) {
+  if (!shopvoxReady(env)) return json({ error: "shopVOX isn't connected yet." }, 400);
+  const page = Math.max(1, Math.min(500, Number((await readJson(request)).page) || 1));
+  const r = await shopvoxCall(env, "GET", `/sales_orders?page=${page}&per_page=${SV_PAGE}`);
+  await svCount(env, 1);
+  if (r.status === 429) return json({ ok: true, slow: true, wait: Math.min(300, Math.max(30, r.retryAfter || 60)), more: true, page });
+  if (!r.ok) return json({ error: shopvoxError(r) }, 502);
+  const list = svList(r.data).map(raw => ({ raw, o: svOrder(raw) })).filter(x => x.o.sv_id);
+  const have = new Set();
+  for (let i = 0; i < list.length; i += 90) {
+    const ids = list.slice(i, i + 90).map(x => x.o.sv_id);
+    const { results } = await env.DB.prepare(`SELECT sv_id FROM board_jobs WHERE sv_id IN (${ids.map(() => "?").join(",")})`).bind(...ids).all();
+    for (const x of results) have.add(x.sv_id);
+  }
+  const yearAgo = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+  const add = [], fill = [];
+  let added = 0;
+  for (const { raw, o } of list) {
+    const old = SV_CLOSED.test(o.state) || (o.ordered && o.ordered < yearAgo) || (!o.ordered && o.due && o.due < yearAgo);
+    if (have.has(o.sv_id)) {
+      if (o.ordered) fill.push(env.DB.prepare(`UPDATE board_jobs SET ordered = ? WHERE sv_id = ? AND ordered = ''`).bind(o.ordered, o.sv_id));
+      continue;
+    }
+    if (!old) { const u = await svUpsert(env, raw); if (u.result === "added") added++; continue; }
+    add.push(env.DB.prepare(`INSERT INTO board_jobs (sv_id, sv_state, so, customer, what, due, email, phone, company_id, total, balance, stage, stage_at, sv_updated, sorted, contact, ordered, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'done', ?, ?, 1, ?, ?, '2000-01-01 00:00:00')`)
+      .bind(o.sv_id, o.state, o.so, o.customer, o.what.slice(0, 300), o.due, o.email, o.phone, o.company_id, o.total, o.balance, o.ordered || o.due || "", o.updated || "", o.contact.slice(0, 120), o.ordered || ""));
+  }
+  for (let i = 0; i < add.length; i += 50) await env.DB.batch(add.slice(i, i + 50));
+  for (let i = 0; i < fill.length; i += 50) await env.DB.batch(fill.slice(i, i + 50));
+  added += add.length;
+  const prev = ((await kvGet(env, "sv_import")) || {}).value || {};
+  const more = list.length >= Math.min(SV_PAGE, 100) && page < 500;
+  const { n } = await env.DB.prepare(`SELECT COUNT(*) AS n FROM board_jobs WHERE sv_id != ''`).first();
+  const st = { page, done: !more, at: Date.now(), added: (page === 1 ? 0 : prev.added || 0) + added, total: n };
+  await kvPut(env, "sv_import", st, 0);
+  return json({ ok: true, ...st, more, read: list.length });
+}
+async function findOrders(env, url, user) {
+  const q = cleanText(url.searchParams.get("q"), 80);
+  const year = /^\d{4}$/.test(url.searchParams.get("year") || "") ? url.searchParams.get("year") : "";
+  const where = [], args = [];
+  if (q) {
+    const words = q.split(/\s+/).filter(Boolean).slice(0, 5);
+    for (const w of words) {
+      const like = "%" + w.replace(/[%_]/g, "") + "%";
+      where.push(`(customer LIKE ? OR so LIKE ? OR what LIKE ? OR email LIKE ? OR contact LIKE ? OR phone LIKE ?)`);
+      args.push(like, w.replace(/^#|^so/i, "") + "%", like, like, like, like);
+    }
+  }
+  if (year) { where.push(`COALESCE(NULLIF(ordered, ''), due) LIKE ?`); args.push(year + "%"); }
+  const { results } = await env.DB.prepare(`SELECT * FROM board_jobs ${where.length ? "WHERE " + where.join(" AND ") : ""}
+      ORDER BY COALESCE(NULLIF(ordered, ''), due, '') DESC, id DESC LIMIT 80`).bind(...args).all();
+  const { n } = await env.DB.prepare(`SELECT COUNT(*) AS n FROM board_jobs`).first();
+  const imp = ((await kvGet(env, "sv_import")) || {}).value || {};
+  return json({ jobs: results.map(r => jobFor(user, boardRow(r))), count: n, imported: imp });
 }
 
 // ---- Webhooks: shopVOX tells us when something changes, so we don't have to keep asking.
@@ -3617,8 +3691,8 @@ function svOrderView(o) {
       fields: (l.customFields || []).filter(f => f && f.name && f.value != null && f.value !== "").map(f => ({ name: f.name, value: String(f.value) })) })),
     related: (o.relatedTransactions || []).map(t => ({ kind: String(t.className || t.type || t.txnType || "").replace(/WorkOrder/, "Sales order"),
       number: t.txnNumber || t.number || "", state: t.workflowState || "", total: t.totalPriceWithTaxInDollars ?? null })),
-    payments: (o.orderPayments || []).map(p => { const x = p.payment || p; return { amount: x.amountInDollars ?? p.amountInDollars ?? null,
-      on: svDate(x.paidOn || x.createdAt || p.createdAt), how: svName(x.paymentMethod) || x.ccType || "", number: x.txnNumber || x.checkNumber || "" }; }),
+    payments: (o.orderPayments || []).map(p => { const x = p.payment || p; return { amount: Number(p.orderPaymentAmount ?? x.amountInDollars ?? p.amountInDollars) || null,
+      on: svDate(p.orderPaymentPaidOn || x.paidOn || x.createdAt || p.createdAt), how: svName(x.paymentMethod) || x.ccType || "", number: p.orderPaymentTxnNumber || x.txnNumber || x.checkNumber || "" }; }),
     signed: (o.signatures || []).length,
   };
 }
@@ -4030,7 +4104,9 @@ const msId = v => /^[A-Za-z0-9=+\/_\-]{1,400}$/.test(String(v || "")) ? String(v
 const MAIL_FREE = /^(gmail|googlemail|yahoo|ymail|hotmail|outlook|live|msn|aol|icloud|me|mac|comcast|verizon|att|sbcglobal|protonmail|proton|gmx|mail|rr|twcny\.rr|nycap\.rr|frontiernet|charter|spectrum|windstream|optonline|cox|earthlink)\.(com|net|me|org)$|\.mil$|\.gov$|\.edu$/i;
 const MAIL_ROBOT = /(^|[._-])(no-?reply|do-?not-?reply|notifications?|mailer|bounce|postmaster|alerts?)([._-]|@)|@(.*\.)?(shopvox\.com|thewhimsicalpig\.com|square(up)?\.com|paypal\.com)$/i;
 async function mailMatch(env, list) {
-  const { results } = await env.DB.prepare(`SELECT id, email, customer, so, stage, request_id FROM board_jobs WHERE stage != 'done' OR updated_at > datetime('now', '-90 days')`).all();
+  // Open orders first, then the newest: an email goes with the work that's going on now
+  const { results } = await env.DB.prepare(`SELECT id, email, customer, so, stage, request_id FROM board_jobs WHERE stage != 'done' OR updated_at > datetime('now', '-90 days')
+      ORDER BY CASE WHEN stage = 'done' THEN 1 ELSE 0 END, id DESC`).all();
   const refs = (await env.DB.prepare(`SELECT ref, job_id FROM requests WHERE job_id IS NOT NULL AND created_at > datetime('now', '-365 days')`).all()).results;
   const own = ((((await kvGet(env, "ms_mail")) || {}).value || {}).account || "").toLowerCase();
   const card = (j, how) => ({ id: j.id, customer: j.customer, so: j.so, done: j.stage === "done", how });
@@ -4040,14 +4116,14 @@ async function mailMatch(env, list) {
     if (j.so) bySo[String(j.so)] = j;
     for (const e of String(j.email || "").toLowerCase().split(/[,;\s]+/).filter(x => x.includes("@"))) {
       (byEmail[e] = byEmail[e] || []).push(j);
-      const d = e.split("@")[1]; if (d && !MAIL_FREE.test(d)) (byDomain[d] = byDomain[d] || new Set()).add(j);
+      const d = e.split("@")[1]; if (d && !MAIL_FREE.test(d) && j.stage !== "done") (byDomain[d] = byDomain[d] || new Set()).add(j);
     }
   }
   const byRef = {}; for (const r of refs) if (byId[r.job_id]) byRef[String(r.ref).toUpperCase()] = byId[r.job_id];
   const add = [];
   const out = list.map(x => {
     const from = x.from.email, text = `${x.subject} ${x.preview}`;
-    if (byEmail[from]) return { ...x, orders: byEmail[from].map(j => card(j, "email")), maybe: [] };
+    if (byEmail[from]) { const open = byEmail[from].filter(j => j.stage !== "done"); return { ...x, orders: (open.length ? open.slice(0, 3) : byEmail[from].slice(0, 1)).map(j => card(j, "email")), maybe: [] }; }
     const hits = new Map();
     for (const mm of text.matchAll(/(?:\bS\.?\s?O\.?\s*#?|\bsales\s+order\s*#?|\border\s*#|#)\s*(\d{3,6})\b/gi)) { const j = bySo[mm[1]]; if (j) hits.set(j.id, card(j, "so")); }
     for (const mm of text.matchAll(/\bWP-[A-Z0-9-]{4,20}\b/gi)) { const j = byRef[mm[0].toUpperCase()]; if (j) hits.set(j.id, card(j, "ref")); }
@@ -4066,6 +4142,19 @@ async function mailMatch(env, list) {
     await env.DB.prepare(`UPDATE board_jobs SET email = ? WHERE id = ?`).bind(j.email, id).run();
   }
   return out;
+}
+
+const MAIL_TEMPLATES = [
+  { name: "Got it", text: "Hi {first},\n\nThanks for reaching out! We got your message and we're on it. We'll be in touch soon.\n\nThank you!\nThe Whimsical Pig" },
+  { name: "Ready for pickup", text: "Hi {first},\n\nGood news: your order{so} is ready for pickup at The Whimsical Pig. Stop by any time we're open.\n\nThank you!\nThe Whimsical Pig" },
+  { name: "Here's the price", text: "Hi {first},\n\nThanks for asking! For {what}, the price would be $____.\n\nIf that works for you, just reply and we'll get started.\n\nThank you!\nThe Whimsical Pig" },
+  { name: "Need a bit more info", text: "Hi {first},\n\nThanks for your order! Before we start, could you send us:\n\n- \n\nThank you!\nThe Whimsical Pig" },
+  { name: "Proof is ready", text: "Hi {first},\n\nYour proof{so} is ready. Please take a look and let us know if it's good to go or what you'd like changed.\n\nThank you!\nThe Whimsical Pig" },
+  { name: "Thank you", text: "Hi {first},\n\nThank you so much for your order! We hope you love it.\n\nThe Whimsical Pig" },
+];
+async function mailTemplates(env) {
+  const v = ((await kvGet(env, "mail_templates")) || {}).value;
+  return Array.isArray(v) && v.length ? v : MAIL_TEMPLATES;
 }
 
 async function mailRoute(request, env, url, path, m, user) {
@@ -4126,6 +4215,15 @@ async function mailRoute(request, env, url, path, m, user) {
     return json({ ...v, list: await mailMatch(env, v.list) });
   }
   // Done with an email: it goes to Outlook's Archive folder (still there to find later)
+  // Ready-made answers ("Your order is ready", "Got it"…), the same for everyone; the owner can change them
+  if (path === "/api/orders/mail/templates" && m === "GET") return json({ list: await mailTemplates(env) });
+  if (path === "/api/orders/mail/templates" && m === "PUT") {
+    if (!can(user, "settings")) return json({ error: "Only someone who can change settings can change the answers." }, 403);
+    const b = await readJson(request);
+    const list = (Array.isArray(b.list) ? b.list : []).slice(0, 20).map(t => ({ name: cleanText(t && t.name, 60), text: String((t && t.text) || "").slice(0, 4000) })).filter(t => t.name && t.text.trim());
+    await kvPut(env, "mail_templates", list, 0);
+    return json({ list });
+  }
   if (path === "/api/orders/mail/archive" && m === "POST") {
     if (!can(user, "edit")) return json({ error: "Your account isn't set up to do that. Ask the owner." }, 403);
     const id = msId((await readJson(request)).id);
