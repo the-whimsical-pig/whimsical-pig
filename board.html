@@ -602,6 +602,26 @@
   .due-quick { margin-top: 2px; }
   .due-quick button { min-height: 32px; padding: 3px 11px; font-size: 0.8rem; }
   dialog.is-new .only-open { display: none; }
+  /* New sales order: a roomier window */
+  dialog.is-new { width: min(1100px, 96vw); }
+  dialog.is-new .items td { padding: 10px 8px; }
+  dialog.is-new .items td input { padding: 11px 12px; font-size: 1rem; }
+  dialog.is-new .items input.qty { width: 84px; } dialog.is-new .items input.price { width: 120px; }
+  dialog.is-new .items td:first-child { min-width: 320px; }
+  dialog.is-new .calc { padding: 18px 20px; border-radius: 14px; }
+  dialog.is-new .calc-sec + .calc-sec { margin-top: 18px; padding-top: 16px; }
+  dialog.is-new .calc-sec h4, dialog.is-new .calc-h { font-size: 1.05rem; margin-bottom: 12px; }
+  dialog.is-new .calc-attrs { gap: 12px 18px; }
+  dialog.is-new .calc-num { width: 160px; }
+  dialog.is-new .calc-num input, dialog.is-new .calc-slot .field input, dialog.is-new .calc-t td input { padding: 11px 12px; font-size: 1rem; }
+  dialog.is-new .calc .calc-opt { padding: 10px 16px; font-size: 0.95rem; }
+  dialog.is-new .calc-dd { gap: 16px 18px; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+  dialog.is-new .calc-cost { font-size: 0.88rem; padding-top: 4px; }
+  dialog.is-new .calc-t td { padding: 8px 6px; }
+  dialog.is-new .it-f { padding: 14px 16px; gap: 12px 16px; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+  dialog.is-new .it-f .field input, dialog.is-new .it-f .field textarea { padding: 11px 12px; font-size: 1rem; }
+  dialog.is-new .it-note { font-size: 0.88rem; margin-top: 8px; }
+  dialog.is-new .calc-foot b { font-size: 1.2rem; }
   dialog.is-new .dlg-head { background: var(--sel); }
   .dlg-foot { position: sticky; bottom: -24px; background: var(--card); padding-bottom: 14px; z-index: 2; }
   .card-wrap { transition: box-shadow 0.15s, transform 0.15s; }
@@ -638,8 +658,9 @@
   .calc-foot b { font-size: 1.05rem; }
   .cust-contact { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 0.88rem; }
   .cust-contact select { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--field); border-radius: 8px; background: var(--card); color: var(--text); font-size: 0.9rem; }
+  .note-warn { background: var(--chip); border-left: 4px solid var(--pink); border-radius: 8px; padding: 10px 12px; font-size: 0.92rem; margin: 8px 0 0; }
   .sug-box { position: fixed; z-index: 1000; overflow-y: auto; background: var(--card); border: 1px solid var(--field); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22); padding: 4px; }
-  .sug-box button { display: block; width: 100%; text-align: left; padding: 9px 10px; border: 0; border-radius: 7px; background: none; color: var(--text); font: inherit; font-size: 0.93rem; cursor: pointer; min-height: 38px; }
+  .sug-box button { display: block; width: 100%; text-align: left; padding: 11px 12px; border: 0; border-radius: 7px; background: none; color: var(--text); font: inherit; font-size: 0.93rem; cursor: pointer; min-height: 38px; }
   .sug-box button:hover, .sug-box button.on { background: var(--sel); }
   .sug-more { display: block; padding: 6px 10px; font-size: 0.8rem; color: var(--muted-c); }
   .small-toggle { font-size: 0.88rem; font-weight: 400; }
@@ -1120,6 +1141,7 @@
         <span class="label">Items and prices</span><datalist id="sv-prods"></datalist>
         <div class="table-scroll"><table class="list items"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price each</th><th class="num">Total</th><th></th></tr></thead><tbody id="new-items"></tbody></table></div>
         <div class="row"><button class="btn white small" type="button" id="add-item">+ Add an item</button><span class="muted" id="items-total"></span></div>
+        <p class="note-warn" id="items-hint" hidden></p>
         <label class="sv-toggle small-toggle"><input type="checkbox" id="send-pricing"> Test: also try to fill in shopVOX's Modifiers and Dropdown Menus (use a test customer the first time)</label>
         <p class="muted" style="font-size:0.88rem">Tax is added by shopVOX. Items can only be added while making the order; to change them later, use shopVOX.</p>
       </div>
@@ -1673,7 +1695,6 @@
   let pb = null, pbWait = null, pbAll = null;
   const pbEmpty = () => ({ mat: new Map(), byType: {}, prod: new Map(), mods: new Map(), tpl: {}, meta: null });
   function pbLoad(again) {
-    if (!may("money")) return Promise.resolve(pb = pb || pbEmpty());
     if (pb && !again) return Promise.resolve(pb);
     if (pbWait && !again) return pbWait;
     return pbWait = api("/api/orders/sv/pricebook").then(d => {
@@ -1947,6 +1968,7 @@
       <td class="num" id="it-t${i}">${usd((+it.qty || 0) * (+it.price || 0))}</td>
       <td class="it-acts">${canFigure(prodOf(it.product)) && may("money") ? `<button class="btn white small" type="button" data-fig="${i}" aria-expanded="${!!it.calc}">${it.calc ? "Hide" : "Figure price"}</button>` : ""}<button class="rm" type="button" data-rmi="${i}" aria-label="Remove item">Remove</button></td></tr>${it.calc ? `<tr class="it-calc"><td colspan="5">${calcHtml(it, i)}</td></tr>` : ""}${itemFields(it, i)}`).join("");
     items.forEach((it, i) => { if (it.calc) calcWire(i); });
+    itemsHint();
     $("new-items").querySelectorAll("[data-fig]").forEach(b => b.onclick = async () => {
       const it = items[+b.dataset.fig];
       if (it.calc) { it.calcKeep = it.calc; it.calc = null; } else { await pbLoad(); if (it.calcKeep && it.calcKeep.product === it.product) it.calc = it.calcKeep; else { calcStart(it); it.calc.product = it.product; } }
@@ -1969,6 +1991,11 @@
     });
     $("new-items").querySelectorAll("[data-rmi]").forEach(b => b.onclick = () => { items.splice(+b.dataset.rmi, 1); if (!items.length) items.push({ name: "", qty: 1, price: "" }); drawItems(); });
     itemsTotal();
+  }
+  function itemsHint() {
+    const h = $("items-hint"); if (!h) return;
+    h.hidden = !(svProducts && !prodNames.length);
+    h.innerHTML = may("settings") ? `No products to pick from yet. In <a href="#settings">Settings &amp; Help</a>, press <b>Load price lists</b> and pick the files exported from shopVOX, then <b>Learn products from shopVOX</b>.` : "No products to pick from yet. Ask the owner to load the price lists in Settings.";
   }
   function itemsTotal() { const t = draft.items.reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0); $("items-total").textContent = t ? `Total before tax: ${usd(t)}` : ""; }
   $("add-item").onclick = () => { draft.items.push({ name: "", qty: 1, price: "" }); drawItems(); $("it-n" + (draft.items.length - 1)).focus(); };
