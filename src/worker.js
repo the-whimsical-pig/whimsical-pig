@@ -2832,22 +2832,31 @@ async function fileInside(env, p) {
 // ---------- Design search: the shop's own search website on the shop computer (start_search_server.bat) ----------
 // Reached through the Cloudflare tunnel (SEARCH_URL, locked by the same Access service token as the NAS).
 // Only looking things up is passed on: moving, renaming and other changes stay on the shop computer.
+// [method, path, who may] — "any": anyone logged in; "edit": people who can change orders
 const DS_PASS = [
-  ["GET", /^api\/search$/], ["GET", /^api\/similar\/-?\d+$/], ["GET", /^api\/design\/-?\d+$/], ["GET", /^api\/facets$/],
-  ["GET", /^api\/nas\/search$/], ["GET", /^api\/nas\/status$/], ["POST", /^api\/image$/], ["GET", /^api\/zip$/],
-  ["GET", /^thumb\/-?\d+$/], ["GET", /^file\/-?\d+\/\d+$/], ["GET", /^download\/-?\d+\/\d+$/], ["GET", /^nfile\/\d+$/], ["GET", /^ndownload\/\d+$/],
+  ["GET", /^api\/(search|facets|synonyms|collections|review|missing|tree|actions|process|zip|nas\/search|nas\/status)$/, "any"],
+  ["GET", /^api\/(similar|design)\/-?\d+$/, "any"],
+  ["GET", /^(thumb\/-?\d+|file\/-?\d+\/\d+|download\/-?\d+\/\d+|nfile\/\d+|ndownload\/\d+)$/, "any"],
+  ["POST", /^api\/(image|vote|collections)$/, "any"],
+  ["POST", /^api\/(fav|note)\/\d+$/, "any"],
+  ["POST", /^api\/collections\/\d+\/(rename|item)$/, "any"],
+  ["POST", /^api\/(synonyms|upload|folder|process)$/, "edit"],
+  ["POST", /^api\/(move|undo|review)\/-?\d+$/, "edit"],
+  ["POST", /^api\/rename\/-?\d+\/\d+$/, "edit"],
 ];
 async function designsRoute(request, env, url, path, m, user) {
   const rest = path.slice("/api/orders/designs/".length);
   if (!env.SEARCH_URL) return json({ error: "Design search isn't connected yet." }, 404);
-  if (!DS_PASS.some(([mm, re]) => mm === m && re.test(rest))) return json({ error: "Not here." }, 404);
+  const rule = DS_PASS.find(([mm, re]) => mm === m && re.test(rest));
+  if (!rule) return json({ error: "Not here." }, 404);
+  if (rule[2] === "edit" && !can(user, "edit")) return json({ error: "Your account isn't set up to do that. Ask the owner." }, 403);
   const isThumb = rest.startsWith("thumb/");
   const key = isThumb ? new Request(`https://ds-thumb.cache/${rest}?v=${encodeURIComponent(url.searchParams.get("v") || "")}`) : null;
   if (key) { const hit = await caches.default.match(key); if (hit) return hit; }
   const headers = { "X-User": user.name || "" };
   if (env.NAS_ACCESS_ID) { headers["CF-Access-Client-Id"] = env.NAS_ACCESS_ID; headers["CF-Access-Client-Secret"] = env.NAS_ACCESS_SECRET || ""; }
   if (m === "POST") headers["Content-Type"] = request.headers.get("Content-Type") || "";
-  const long = /^(file|download|nfile|ndownload|api\/zip)/.test(rest);
+  const long = /^(file|download|nfile|ndownload|api\/(zip|upload))/.test(rest);
   const down = "The design search on the shop computer isn't answering. Make sure that computer is on and Design Search is running.";
   let r;
   try {
@@ -3022,8 +3031,17 @@ async function filesRoute(request, env, url, path, m, user) {
     }
     if (path === "/api/orders/files/rename") {
       if (!owner || p.split("/").length < 3) return notAllowed();   // not the shares themselves
-      const name = nasName((await readJson(request)).name);
+      const b = await readJson(request);
+      let name = nasName(b.name);
       if (!name) return json({ error: "Type the new name." }, 400);
+      // A file keeps its file type (.EMB stays .EMB), whatever was typed at the end
+      const ext = b.dir ? "" : (nasName(p).match(/(\.[A-Za-z0-9]{1,8})$/) || [, ""])[1];
+      if (ext) {
+        if (name.toLowerCase().endsWith(ext.toLowerCase())) name = name.slice(0, -ext.length);
+        name = name.replace(/[ .]+$/, "");
+        if (!name) return json({ error: "Type the new name." }, 400);
+        name += ext;
+      }
       const to = nasParent(p) + "/" + name;
       const r = await nasFetch(env, "MOVE", p, { headers: { Destination: nasHref(env, to), Overwrite: "F" } });
       if (r.status === 412) return json({ error: "There's already something with that name here." }, 400);
