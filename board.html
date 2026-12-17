@@ -636,6 +636,7 @@
   .calc-kind { color: var(--muted-c); font-size: 0.8rem !important; white-space: nowrap; }
   .calc-foot { justify-content: space-between; margin-top: 8px; gap: 8px; }
   .calc-foot b { font-size: 1.05rem; }
+  .small-toggle { font-size: 0.88rem; font-weight: 400; }
   .calc-sec + .calc-sec { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
   .calc-sec h4, .calc-h { margin: 0 0 8px; font-size: 0.95rem; }
   .calc-sec h4 small { font-weight: 400; margin-left: 6px; }
@@ -1008,8 +1009,8 @@
         <p class="muted">New sales orders offer the shop's shopVOX products, with the same fields (like Plate Style) and the last price used. shopVOX doesn't let other apps read its product list, so the app learns them from your sales orders: every order you open teaches it, and this button reads the last few hundred at once (about 20 shopVOX calls each step).</p>
         <div class="form-foot"><span class="muted" id="prod-status"></span><button class="btn white" type="button" id="prod-learn">Learn products from shopVOX</button></div>
         <h3 style="margin-top:18px">Price lists</h3>
-        <p class="muted">With the price lists loaded, <b>Figure price</b> on a new sales order adds up framing the way shopVOX does: moulding by the foot, mats and foam board by the square inch or whole sheet, glass, and extras like Rush or Shadowbox. In shopVOX, export <b>Materials</b>, <b>Products</b> and <b>Modifiers</b> as CSV files, then pick them here (you can pick all at once). Load them again when prices change.</p>
-        <div class="form-foot"><span class="muted" id="pb-status"></span><label class="btn white" for="pb-files">Load price lists (CSV)</label><input type="file" id="pb-files" accept=".csv,text/csv" multiple class="sr-only"></div>
+        <p class="muted">With the price lists loaded, <b>Figure price</b> on a new sales order adds up framing the way shopVOX does: moulding by the foot, mats and foam board by the square inch or whole sheet, glass, and extras like Rush or Shadowbox. In shopVOX, export <b>Materials</b>, <b>Products</b> and <b>Modifiers</b> as CSV files, then pick them here with the pricing templates text file (you can pick all at once). Load them again when prices change.</p>
+        <div class="form-foot"><span class="muted" id="pb-status"></span><label class="btn white" for="pb-files">Load price lists</label><input type="file" id="pb-files" accept=".csv,.txt,text/csv,text/plain" multiple class="sr-only"></div>
       </div>
       <div class="panel" id="sup-panel">
         <h2>Suppliers</h2>
@@ -1113,6 +1114,7 @@
         <span class="label">Items and prices</span><datalist id="sv-prods"></datalist>
         <div class="table-scroll"><table class="list items"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price each</th><th class="num">Total</th><th></th></tr></thead><tbody id="new-items"></tbody></table></div>
         <div class="row"><button class="btn white small" type="button" id="add-item">+ Add an item</button><span class="muted" id="items-total"></span></div>
+        <label class="sv-toggle small-toggle"><input type="checkbox" id="send-pricing"> Test: also try to fill in shopVOX's Modifiers and Dropdown Menus (use a test customer the first time)</label>
         <p class="muted" style="font-size:0.88rem">Tax is added by shopVOX. Items can only be added while making the order; to change them later, use shopVOX.</p>
       </div>
     </div>
@@ -1622,7 +1624,7 @@
   // PRICING-END
   // The price lists (loaded in Settings) plus every material seen on an order
   let pb = null, pbWait = null;
-  const pbEmpty = () => ({ mat: new Map(), byType: {}, prod: new Map(), mods: new Map(), meta: null });
+  const pbEmpty = () => ({ mat: new Map(), byType: {}, prod: new Map(), mods: new Map(), tpl: {}, meta: null });
   function pbLoad(again) {
     if (!may("money")) return Promise.resolve(pb = pb || pbEmpty());
     if (pb && !again) return Promise.resolve(pb);
@@ -1638,20 +1640,29 @@
         for (const x of d.book.mods) b.mods.set(x[0], { n: x[0], l: x[1], t: x[2], u: x[3] });
       }
       for (const [t, set] of Object.entries(types)) b.byType[t] = [...set].sort((x, y) => x.localeCompare(y));
+      b.tpl = (d.book && d.book.templates) || {};
       b.meta = d.meta; pb = b; pbLists = {}; return pb;
     }).catch(() => pb = pb || pbEmpty());
   }
   // A product: learned from orders (fields, last price, how it's priced), else from the price lists
   const prodOf = n => { const k = String(n || "").trim().toLowerCase(); if (!k) return null;
     const l = (svProducts || []).find(p => p.product.toLowerCase() === k), f = pb && pb.prod.get(k);
-    return l ? (f ? { ...l, ptype: f.ptype, pricing: f.pricing, listPrice: f.price } : l) : f || null; };
+    const t = pb && pb.tpl[k], p = l ? (f ? { ...l, ptype: f.ptype, pricing: f.pricing, listPrice: f.price } : l) : f || (t ? { product: t.product, type: "Product", saleType: "In House", uom: "Each", taxable: true, fields: {}, n: 0, ptype: t.ptype, pricing: t.pt } : null);
+    return p && t ? { ...p, svTpl: t } : p; };
   function fillProducts() {
     const names = new Set((svProducts || []).map(p => p.product));
-    if (pb) for (const p of pb.prod.values()) names.add(p.product);
+    if (pb) { for (const p of pb.prod.values()) names.add(p.product); for (const t of Object.values(pb.tpl || {})) names.add(t.product); }
     $("sv-prods").innerHTML = [...names].map(n => `<option value="${esc(n)}"></option>`).join("");
   }
   // One datalist per kind of material, made the first time it's needed
   let pbLists = {};
+  function pbAllowed(names) {
+    const key = "a:" + names.join("\u0001");
+    if (pbLists[key]) return pbLists[key];
+    const id = "pbl-" + Object.keys(pbLists).length, dl = document.createElement("datalist"); dl.id = id;
+    dl.innerHTML = names.map(n => `<option value="${esc(n)}"></option>`).join(""); document.body.appendChild(dl);
+    return pbLists[key] = id;
+  }
   function pbList(type) {
     if (!pb) return "";
     const t = pb.byType[type] ? type : "";
@@ -1673,9 +1684,11 @@
     }
   }
   // Can this item be figured? (it has a shopVOX recipe, or it's framing priced by size)
-  const canFigure = p => !!(p && ((p.tpl && p.tpl.items && p.tpl.items.length) || p.pricing === "formula" || (/framing/i.test(p.ptype || "") && !p.pricing)));
+  const canFigure = p => !!(p && (p.svTpl || (p.tpl && p.tpl.items && p.tpl.items.length) || p.pricing === "formula" || (/framing/i.test(p.ptype || "") && !p.pricing)));
   function calcStart(it) {
-    const p = prodOf(it.product), tpl = p && p.tpl, A = { Width: "", Height: "" }, attrs = [];
+    const p = prodOf(it.product);
+    if (p && p.svTpl) return calcFromTemplate(it, p);
+    const tpl = p && p.tpl, A = { Width: "", Height: "" }, attrs = [];
     const label = n => (pb && pb.mods.get(n) && pb.mods.get(n).l) || n.replace(/_/g, " ");
     for (const a of (tpl && tpl.attrs) || [{ n: "Width", t: "n", u: "Inches" }, { n: "Height", t: "n", u: "Inches" }]) {
       if (!/^(Area|Total_Area)$/.test(a.n)) attrs.push({ n: a.n, l: a.l || label(a.n), t: a.t, u: a.u }), A[a.n] = a.t === "b" ? false : "";
@@ -1690,11 +1703,19 @@
     rows.forEach(r => { if (r.n) calcMat(r, r.n, true); });
     it.calc = { pt: (tpl && tpl.pt) || (p && p.pricing === "formula" ? "formula" : p && p.pricing ? "basic" : "formula"), base: p ? (p.listPrice || p.price || 0) : 0, A, attrs, rows };
   }
+  // From the product's own shopVOX template: its modifiers (with shopVOX's starting values), parts and dropdown menus
+  function calcFromTemplate(it, p) {
+    const t = p.svTpl, A = {}, attrs = [];
+    for (const a of t.attrs) { attrs.push({ n: a.n, l: a.l, t: a.t, u: a.u }); A[a.n] = a.t === "b" ? !!a.v : (a.v === 0 || a.v === "" ? "" : a.v); }
+    const rows = t.items.map(x => ({ ...x, n: x.r ? "" : x.n }));
+    rows.forEach(r => { if (r.n && !r.r) calcMat(r, r.n, true); });
+    it.calc = { pt: t.pt || "formula", base: t.min || p.listPrice || p.price || 0, A, attrs, rows, svId: t.id };
+  }
   // Use today's price from the price lists for a part
   function calcMat(r, name, keepRecipe) {
     r.n = name; const m = pb && pb.mat.get(String(name).trim().toLowerCase());
     if (!m) return false;
-    for (const k of ["p", "f", "u", "sw", "sh", "cw", "oc", "sc", "lc", "mc", "pn"]) if (m[k] !== undefined) r[k] = m[k];
+    for (const k of ["p", "f", "u", "sw", "sh", "cw", "oc", "sc", "lc", "mc", "pn"]) if (m[k] !== undefined && !(k === "f" && r.r && r.f)) r[k] = m[k];
     if (!keepRecipe || !r.s) r.s = m.s; r.k = "Material"; r.m = m.m || 1; r.cat = m.cat || r.cat;
     return true;
   }
@@ -1707,7 +1728,7 @@
     const cost = (k) => `<small class="calc-cost"><span id="cq-${i}-${k}"></span>${money ? ` <b id="cv-${i}-${k}"></b>` : ""}</small>`;
     // The dropdown menus (moulding, mats, glass…), as in shopVOX
     const slots = c.rows.map((r, k) => !r.r ? "" : `<div class="calc-slot"><label class="field"><span>${esc(r.slot || r.s)}</span>
-      <input data-cr="${i}:${k}" value="${esc(r.n)}" list="${pbList(r.s)}" placeholder="${esc(r.hint ? "e.g. " + r.hint : "Type to search")}"></label>${cost(k)}</div>`).join("");
+      <input data-cr="${i}:${k}" value="${esc(r.n)}" list="${r.allowed && r.allowed.length ? pbAllowed(r.allowed) : pbList(r.s)}" placeholder="${esc(r.allowed && r.allowed.length ? `Pick one of ${r.allowed.length}` : r.hint ? "e.g. " + r.hint : "Type to search")}"></label>${cost(k)}</div>`).join("");
     // Other parts in the price (hardware, parts added here)
     const rows = c.rows.map((r, k) => r.r || r.flt || /pbase/i.test(r.f || "") ? "" : `<tr>
       <td class="calc-kind">${esc(r.s || (r.k === "LaborRate" ? "Labor" : r.k) || "Part")}</td>
@@ -1718,7 +1739,7 @@
     return `<div class="calc">
       <section class="calc-sec"><h4>Modifiers <small class="muted" id="calc-area-${i}"></small></h4><div class="calc-attrs">${attrs}</div></section>
       ${slots ? `<section class="calc-sec"><h4>Dropdown Menus</h4><div class="calc-dd">${slots}</div></section>` : ""}
-      <section class="calc-sec"><h4>${slots ? "Also in the price" : "Parts"}</h4>
+      <section class="calc-sec"><h4>${c.pt === "basic" && +c.base > 0 ? "Parts used (the package price covers them)" : slots ? "Also in the price" : "Parts"}</h4>
       ${rows ? `<div class="table-scroll"><table class="calc-t"><tbody>${rows}</tbody></table></div>` : ""}
       <div class="row calc-foot"><span><button class="btn white small" type="button" data-cadd="${i}">+ Add a part</button>
         <select class="sup-sel" data-ctype="${i}" aria-label="Kind of part">${Object.keys((pb && pb.byType) || {}).sort().map(t => `<option${t === "Hanging Hardware" ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></span>
@@ -1787,9 +1808,52 @@
     const head = (rows.shift() || []).map(h => h.replace(/^\uFEFF/, "").trim());
     return rows.filter(r => r.length > 1).map(r => Object.fromEntries(head.map((h, k) => [h, (r[k] || "").trim()])));
   }
+  // shopVOX pricing templates (the text file pulled from shopVOX): every product's modifiers, parts and dropdown menus
+  function parseTemplates(text) {
+    const out = {}, money = v => +String(v || "").replace(/[$,]/g, "") || 0;
+    const KEYS = ["include in base price", "go over per unit", "type/category", "item formula", "default qty", "% of base", "per unit", "formula", "filter", "multiplier", "optional", "dropdown", "units", "cost", "price", "markup", "setup", "labor", "machine", "other", "type", "value", "kind", "sub", "min"];
+    const kv = line => { const o = {}; for (const part of line.split("|")) { const p = part.trim(), lo = p.toLowerCase(), k = KEYS.find(k => lo.startsWith(k + " ") || lo.startsWith(k + ":") || lo === k); if (k) o[k] = p.slice(k.length).replace(/^:/, "").trim(); } return o; };
+    for (const block of String(text).replace(/\r/g, "").split(/\n=+\nPRODUCT: /).slice(1)) {
+      const lines = block.split("\n"), name = lines[0].trim(), t = { product: name, attrs: [], items: [], pt: "", min: 0, id: "" };
+      let sec = "", kind = "", cur = null;
+      for (const raw of lines.slice(1)) {
+        const line = raw.replace(/\s+$/, "");
+        let m;
+        if ((m = line.match(/^Product ID:\s*(\S+)/))) t.id = m[1];
+        else if ((m = line.match(/^Pricing type:\s*(\w+)/))) t.pt = m[1].toLowerCase();
+        else if ((m = line.match(/Min unit price:\s*\$([\d.,]+)/))) t.min = money(m[1]);
+        if (/^Product type:/.test(line)) { const a = line.match(/Product type:\s*(.*?)\s{2,}/); t.ptype = a ? a[1] : ""; }
+        if (/^MODIFIERS/.test(line)) { sec = "mod"; continue; }
+        if (/^FIXED PRICING ITEMS/.test(line)) { sec = "fixed"; continue; }
+        if (/^REQUIREMENTS/.test(line)) { sec = "req"; continue; }
+        if (!line.trim() || /^\s*\(none\)/.test(line)) continue;
+        if (sec === "mod" && (m = line.match(/^\s+\d+\.\s+(\S+)\s+\["(.*)"\]\s*\|(.*)$/))) {
+          const o = kv(m[3]); t.attrs.push({ n: m[1], l: m[2], t: /bool/i.test(o.type || "") ? "b" : "n", u: o.units || "", v: /bool/i.test(o.type || "") ? o.value === "true" : (+o.value || "") });
+        } else if (sec === "fixed" && (m = line.match(/^\s+-- (\w+) --/))) kind = m[1];
+        else if (sec === "fixed" && (m = line.match(/^\s+\d+\.\s+(.*?)(?:\s{2}\(type: (.*?), category: (.*?)\))?$/))) {
+          cur = { n: m[1].trim(), s: m[2] || "", cat: m[3] || "", k: kind || "Material", m: 1, pu: 1, b: 0 }; t.items.push(cur);
+        } else if (sec === "req" && (m = line.match(/^\s+\d+\.\s+(.*?)\s\|\s(\w+)\s\|\s(.*)$/))) {
+          const o = kv(m[3]); cur = { n: "", slot: m[1].trim(), s: o["type/category"] || "", k: m[2], r: 1, m: 1, pu: 1, b: 1, allowed: null }; t.items.push(cur);
+        } else if (cur && /^\s+formula:/.test(line)) {
+          const o = kv(line);
+          cur.f = o.formula || (o["item formula"] ? "None" : ""); if (o["item formula"]) cur.xf = o["item formula"];
+          if (o.filter) cur.flt = o.filter;
+          cur.m = +o.multiplier || 1; cur.pu = o["per unit"] === "false" ? 0 : 1; cur.b = o["include in base price"] === "true" ? 1 : 0; cur.pob = +o["% of base"] || 0;
+          if (cur.r) cur.opt = o.optional === "true";
+        } else if (cur && /^\s+units /.test(line)) {
+          const o = kv(line);
+          cur.u = o.units || ""; cur.p = money(o.price); cur.sc = money(o.setup); cur.lc = money(o.labor); cur.mc = money(o.machine); cur.oc = money(o.other);
+        } else if (cur && cur.r && /allowed items \(/.test(line)) cur.allowed = [];
+        else if (cur && cur.r && cur.allowed && (m = line.match(/^\s+- (.*?) \[\w+\]$/))) { if (m[1] !== "None") cur.allowed.push(m[1]); }
+      }
+      if (name) out[name.toLowerCase()] = t;
+    }
+    return out;
+  }
   function pbFromCsv(texts) {
-    const out = { materials: [], products: [], mods: [], kinds: [] }, n = v => +v || 0, yes = v => /^(yes|true)$/i.test(v || "");
+    const out = { materials: [], products: [], mods: [], templates: {}, kinds: [] }, n = v => +v || 0, yes = v => /^(yes|true)$/i.test(v || "");
     for (const t of texts) {
+      if (/REQUIREMENTS|PRICING TEMPLATES/.test(t.slice(0, 20000)) && /\nPRODUCT: /.test(t)) { const got = parseTemplates(t); Object.assign(out.templates, got); out.kinds.push(`${Object.keys(got).length} product templates`); continue; }
       const rows = parseCsv(t); if (!rows.length) continue; const h = rows[0];
       if ("Sheet Cost" in h && "Name" in h) {
         out.kinds.push(`${rows.length} materials`);
@@ -1806,14 +1870,14 @@
   }
   function pbStatus() {
     const m = pb && pb.meta;
-    $("pb-status").textContent = m ? `Price lists: ${m.materials.toLocaleString()} materials, ${m.products} products, ${m.mods} options · loaded ${new Date(m.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}${m.by ? " by " + m.by : ""}.` : "No price lists loaded yet.";
+    $("pb-status").textContent = m ? `Price lists: ${m.materials.toLocaleString()} materials, ${m.products} products, ${m.mods} options${m.templates ? `, ${m.templates} product templates` : ""} · loaded ${new Date(m.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}${m.by ? " by " + m.by : ""}.` : "No price lists loaded yet.";
   }
   $("pb-files").onchange = async e => {
     const files = [...e.target.files]; if (!files.length) return;
     const st = $("pb-status"); st.textContent = "Reading the files…";
     try {
       const got = pbFromCsv(await Promise.all(files.map(f => f.text())));
-      if (!got.materials.length && !got.products.length && !got.mods.length) { st.textContent = "Those don't look like shopVOX exports (materials, products or modifiers)."; return; }
+      if (!got.materials.length && !got.products.length && !got.mods.length && !Object.keys(got.templates).length) { st.textContent = "Those don't look like shopVOX exports (materials, products, modifiers or pricing templates)."; return; }
       // Files not picked this time keep what was loaded before
       const old = pb && pb.meta ? (await api("/api/orders/sv/pricebook")).book : null;
       const keep = (now, before) => now.length ? now : (before || []);
@@ -1822,7 +1886,7 @@
       if (old && old.materials && got.materials.length) { const seen = new Set(got.materials.map(x => x[0].toLowerCase())); materials = got.materials.concat(old.materials.filter(x => !seen.has(String(x[0]).toLowerCase()))); }
       else if (!got.materials.length) materials = (old && old.materials) || [];
       st.textContent = `Saving ${got.kinds.join(", ")}…`;
-      await api("/api/orders/sv/pricebook", "PUT", { materials, products: keep(got.products, old && old.products), mods: keep(got.mods, old && old.mods) });
+      await api("/api/orders/sv/pricebook", "PUT", { materials, products: keep(got.products, old && old.products), mods: keep(got.mods, old && old.mods), templates: { ...((old && old.templates) || {}), ...got.templates } });
       await pbLoad(true); fillProducts(); pbStatus();
     } catch (err) { st.textContent = err.message; }
     e.target.value = "";
@@ -3377,6 +3441,15 @@
     } else $("job-files").hidden = true;
   }
   let savedTimer, toastTimer;
+  // What shopVOX kept when the app tried to fill in Modifiers and Dropdown Menus
+  function sendCheckSay(so, list) {
+    const lines = list.filter(c => c.sizes_sent || c.dropdowns_sent).map(c => {
+      const kept = c.refused ? `shopVOX refused them (${c.refused}), so the order was made without them`
+        : `Modifiers ${c.sizes}/${c.sizes_sent} kept · Dropdown Menus ${c.dropdowns}/${c.dropdowns_sent} kept`;
+      return `${c.item}: ${kept}${c.price_ok ? "" : ` · shopVOX changed the price to ${usd(c.price_now)}, check it`}${c.product ? "" : " · not linked to the product"}`;
+    });
+    if (lines.length) alert(`Sales order ${so}\n\n${lines.join("\n")}\n\nPlease tell Claude what this says.`);
+  }
   function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.hidden = true, 5000); }
   function flashSaved() { $("saved").textContent = "Saved ✓"; clearTimeout(savedTimer); savedTimer = setTimeout(() => $("saved").textContent = "", 2500); }
   async function change(c) {
@@ -3411,13 +3484,17 @@
       $("create").disabled = true;
       const d = toSv
         ? await api("/api/orders/sv/sales_orders", "POST", { ...draft, company_id: found[draft.customer.trim()] || "",
-            items: draft.items.filter(it => it.name.trim()).map(({ calc, calcKeep, autoF, ...it }) => it) })
+            send_pricing: $("send-pricing").checked,
+            items: draft.items.filter(it => it.name.trim()).map(({ calc, calcKeep, autoF, ...it }) => calc ? { ...it,
+              mods: Object.fromEntries(Object.entries(calc.A).filter(([, v]) => v !== "" && v !== null)),
+              picks: calc.rows.filter(r => r.r && r.n).map(r => ({ slot: r.slot || r.s, name: r.n })), sv_product_id: calc.svId || "" } : it) })
         : await api("/api/orders/board", "POST", draft);
       $("create").disabled = false;
       jobs.push(d.job); web = web.filter(w => w.id !== draft.request_id);
       dlgEl.close(); render();
       openJob(d.job);
       toast(toSv ? `✓ Sales order ${d.job.so} is made in shopVOX and on the board` : "✓ Added to the board");
+      if (d.check && d.check.length) sendCheckSay(d.job.so, d.check);
     } catch (err) { $("saved").textContent = err.message; $("create").disabled = false; }
   };
   $("del").onclick = async () => {
