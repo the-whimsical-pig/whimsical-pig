@@ -636,6 +636,12 @@
   .calc-kind { color: var(--muted-c); font-size: 0.8rem !important; white-space: nowrap; }
   .calc-foot { justify-content: space-between; margin-top: 8px; gap: 8px; }
   .calc-foot b { font-size: 1.05rem; }
+  .cust-contact { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 0.88rem; }
+  .cust-contact select { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--field); border-radius: 8px; background: var(--card); color: var(--text); font-size: 0.9rem; }
+  .sug-box { position: fixed; z-index: 1000; overflow-y: auto; background: var(--card); border: 1px solid var(--field); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22); padding: 4px; }
+  .sug-box button { display: block; width: 100%; text-align: left; padding: 9px 10px; border: 0; border-radius: 7px; background: none; color: var(--text); font: inherit; font-size: 0.93rem; cursor: pointer; min-height: 38px; }
+  .sug-box button:hover, .sug-box button.on { background: var(--sel); }
+  .sug-more { display: block; padding: 6px 10px; font-size: 0.8rem; color: var(--muted-c); }
   .small-toggle { font-size: 0.88rem; font-weight: 400; }
   .calc-sec + .calc-sec { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
   .calc-sec h4, .calc-h { margin: 0 0 8px; font-size: 0.95rem; }
@@ -1566,7 +1572,48 @@
   // ---------- new order: items and customer lookup ----------
   let found = {};   // customer name -> shopVOX id, from the last lookups
   // Products learned from shopVOX, for the item boxes
-  let svProducts = null;
+  let svProducts = null, prodNames = [];
+  // ---------- suggestion box: a list under a box as you type (works the same on every phone and browser) ----------
+  const sugSources = { prods: () => prodNames };
+  let sugBox = null, sugFor = null, sugAt = -1;
+  function sugClose() { if (sugBox) sugBox.hidden = true; sugFor = null; sugAt = -1; }
+  function sugOpen(inp) {
+    const src = sugSources[inp.dataset.sug]; if (!src) return sugClose();
+    const q = inp.value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean), all = src() || [];
+    let list = words.length ? all.filter(n => { const l = n.toLowerCase(); return words.every(w => l.includes(w)); }) : all.slice(0, 200);
+    if (q) list = list.slice(0, 500).sort((a, b) => (b.toLowerCase().startsWith(q) ? 1 : 0) - (a.toLowerCase().startsWith(q) ? 1 : 0));
+    list = list.slice(0, 50);
+    if (!list.length || (list.length === 1 && list[0].toLowerCase() === q)) return sugClose();
+    const host = inp.closest("dialog") || document.body;
+    if (!sugBox || sugBox.parentNode !== host) { if (sugBox) sugBox.remove(); sugBox = document.createElement("div"); sugBox.className = "sug-box"; sugBox.setAttribute("role", "listbox"); host.appendChild(sugBox); }
+    sugFor = inp; sugAt = -1;
+    sugBox.innerHTML = list.map((n, k) => `<button type="button" role="option" data-k="${k}">${esc(n)}</button>`).join("") + (all.length > list.length && !q ? `<span class="sug-more">Type to find more (${all.length.toLocaleString()} in all)</span>` : "");
+    sugBox.querySelectorAll("button").forEach(bt => {
+      bt.onmousedown = e => e.preventDefault();
+      bt.onclick = () => sugPick(list[+bt.dataset.k]);
+    });
+    const r = inp.getBoundingClientRect(), below = window.innerHeight - r.bottom;
+    Object.assign(sugBox.style, { left: r.left + "px", width: Math.max(r.width, 260) + "px",
+      ...(below < 220 && r.top > below ? { top: "", bottom: (window.innerHeight - r.top + 2) + "px", maxHeight: Math.min(300, r.top - 10) + "px" } : { bottom: "", top: (r.bottom + 2) + "px", maxHeight: Math.min(300, below - 10) + "px" }) });
+    if (r.left + Math.max(r.width, 260) > window.innerWidth) sugBox.style.left = Math.max(4, window.innerWidth - Math.max(r.width, 260) - 4) + "px";
+    sugBox.hidden = false;
+  }
+  function sugPick(v) {
+    const inp = sugFor; if (!inp) return; sugClose();
+    inp.value = v; inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  document.addEventListener("input", e => { if (e.target.dataset && e.target.dataset.sug) sugOpen(e.target); });
+  document.addEventListener("focusin", e => { if (e.target.dataset && e.target.dataset.sug) sugOpen(e.target); else if (sugFor && e.target !== sugFor) sugClose(); });
+  document.addEventListener("focusout", e => { if (e.target === sugFor) setTimeout(() => { if (document.activeElement !== sugFor) sugClose(); }, 150); });
+  document.addEventListener("keydown", e => {
+    if (!sugFor || e.target !== sugFor || !sugBox || sugBox.hidden) return;
+    const bts = [...sugBox.querySelectorAll("button")];
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sugAt = (sugAt + (e.key === "ArrowDown" ? 1 : -1) + bts.length) % bts.length; bts.forEach((b, k) => b.classList.toggle("on", k === sugAt)); bts[sugAt].scrollIntoView({ block: "nearest" }); }
+    else if (e.key === "Enter" && sugAt >= 0) { e.preventDefault(); bts[sugAt].click(); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); sugClose(); }
+  }, true);
+  document.addEventListener("scroll", e => { if (sugFor && !(sugBox && sugBox.contains(e.target))) sugOpen(sugFor); }, true);
+  window.addEventListener("resize", () => { if (sugFor) sugOpen(sugFor); });
   async function loadProducts() { try { svProducts = (await api("/api/orders/sv/products")).products || []; } catch { svProducts = svProducts || []; } await pbLoad(); fillProducts(); return svProducts; }
   // ---------- shopVOX prices: the shop's price lists and a calculator that adds up a price the way shopVOX does ----------
   // PRICING-START
@@ -1623,7 +1670,7 @@
   }
   // PRICING-END
   // The price lists (loaded in Settings) plus every material seen on an order
-  let pb = null, pbWait = null;
+  let pb = null, pbWait = null, pbAll = null;
   const pbEmpty = () => ({ mat: new Map(), byType: {}, prod: new Map(), mods: new Map(), tpl: {}, meta: null });
   function pbLoad(again) {
     if (!may("money")) return Promise.resolve(pb = pb || pbEmpty());
@@ -1641,7 +1688,7 @@
       }
       for (const [t, set] of Object.entries(types)) b.byType[t] = [...set].sort((x, y) => x.localeCompare(y));
       b.tpl = (d.book && d.book.templates) || {};
-      b.meta = d.meta; pb = b; pbLists = {}; return pb;
+      b.meta = d.meta; pb = b; pbLists = {}; pbAll = null; return pb;
     }).catch(() => pb = pb || pbEmpty());
   }
   // A product: learned from orders (fields, last price, how it's priced), else from the price lists
@@ -1652,25 +1699,16 @@
   function fillProducts() {
     const names = new Set((svProducts || []).map(p => p.product));
     if (pb) { for (const p of pb.prod.values()) names.add(p.product); for (const t of Object.values(pb.tpl || {})) names.add(t.product); }
-    $("sv-prods").innerHTML = [...names].map(n => `<option value="${esc(n)}"></option>`).join("");
+    prodNames = [...names].sort((x, y) => x.localeCompare(y));
   }
   // One datalist per kind of material, made the first time it's needed
   let pbLists = {};
-  function pbAllowed(names) {
-    const key = "a:" + names.join("\u0001");
-    if (pbLists[key]) return pbLists[key];
-    const id = "pbl-" + Object.keys(pbLists).length, dl = document.createElement("datalist"); dl.id = id;
-    dl.innerHTML = names.map(n => `<option value="${esc(n)}"></option>`).join(""); document.body.appendChild(dl);
-    return pbLists[key] = id;
-  }
+  // Lists the suggestion box offers (see sugOpen): a dropdown's allowed choices, or every material of a kind
+  function pbAllowed(names) { const key = "a:" + names.join("\u0001"); sugSources[key] = () => names; return key; }
   function pbList(type) {
-    if (!pb) return "";
-    const t = pb.byType[type] ? type : "";
-    if (pbLists[t]) return pbLists[t];
-    const id = "pbl-" + Object.keys(pbLists).length, dl = document.createElement("datalist"); dl.id = id;
-    const names = t ? pb.byType[t] : [].concat(...Object.values(pb.byType));
-    dl.innerHTML = names.map(n => `<option value="${esc(n)}"></option>`).join(""); document.body.appendChild(dl);
-    return pbLists[t] = id;
+    const t = pb && pb.byType[type] ? type : "", key = "t:" + t;
+    sugSources[key] = () => !pb ? [] : t ? pb.byType[t] : (pbAll = pbAll || [].concat(...Object.values(pb.byType)));
+    return key;
   }
   // shopVOX's dropdown menus for framing, in the order shopVOX shows them
   const FRAME_SLOTS = [["Mats", 4], ["Foamcore", 1], ["Glass Lites", 1], ["Moulding", 2]];
@@ -1728,11 +1766,11 @@
     const cost = (k) => `<small class="calc-cost"><span id="cq-${i}-${k}"></span>${money ? ` <b id="cv-${i}-${k}"></b>` : ""}</small>`;
     // The dropdown menus (moulding, mats, glass…), as in shopVOX
     const slots = c.rows.map((r, k) => !r.r ? "" : `<div class="calc-slot"><label class="field"><span>${esc(r.slot || r.s)}</span>
-      <input data-cr="${i}:${k}" value="${esc(r.n)}" list="${r.allowed && r.allowed.length ? pbAllowed(r.allowed) : pbList(r.s)}" placeholder="${esc(r.allowed && r.allowed.length ? `Pick one of ${r.allowed.length}` : r.hint ? "e.g. " + r.hint : "Type to search")}"></label>${cost(k)}</div>`).join("");
+      <input data-cr="${i}:${k}" value="${esc(r.n)}" data-sug="${esc(r.allowed && r.allowed.length ? pbAllowed(r.allowed) : pbList(r.s))}" autocomplete="off" placeholder="${esc(r.allowed && r.allowed.length ? `Pick one of ${r.allowed.length}` : r.hint ? "e.g. " + r.hint : "Type to search")}"></label>${cost(k)}</div>`).join("");
     // Other parts in the price (hardware, parts added here)
     const rows = c.rows.map((r, k) => r.r || r.flt || /pbase/i.test(r.f || "") ? "" : `<tr>
       <td class="calc-kind">${esc(r.s || (r.k === "LaborRate" ? "Labor" : r.k) || "Part")}</td>
-      <td><input data-cr="${i}:${k}" value="${esc(r.n)}" list="${pbList(r.s)}" placeholder="Type to search" aria-label="${esc(r.s || "Part")}"></td>
+      <td><input data-cr="${i}:${k}" value="${esc(r.n)}" data-sug="${esc(pbList(r.s))}" autocomplete="off" placeholder="Type to search" aria-label="${esc(r.s || "Part")}"></td>
       <td class="num muted" id="cq-${i}-${k}"></td>
       ${money ? `<td class="num" id="cv-${i}-${k}"></td>` : ""}
       <td><button class="rm" type="button" data-crm="${i}:${k}" aria-label="Remove part">✕</button></td></tr>`).join("");
@@ -1897,13 +1935,13 @@
     if (!names.length && !canFigure(p) && p.price == null && !p.listPrice) return "";
     return `<tr class="it-fields"><td colspan="5">${names.length && it.calc ? `<h4 class="calc-h">Custom Fields</h4>` : ""}<div class="it-f">${names.map((n, k) => { const f = p.fields[n];
       return `<label class="field"><span>${esc(n)}</span>${/text_area/.test(f.type) ? `<textarea data-itf="${i}" data-fn="${esc(n)}" rows="2">${esc((it.fields || {})[n] || "")}</textarea>`
-        : `<input data-itf="${i}" data-fn="${esc(n)}" value="${esc((it.fields || {})[n] || "")}"${f.options.length ? ` list="itf-${i}-${k}"` : ""}>${f.options.length ? `<datalist id="itf-${i}-${k}">${f.options.map(o => `<option value="${esc(o)}"></option>`).join("")}</datalist>` : ""}`}</label>`; }).join("")}
+        : `<input data-itf="${i}" data-fn="${esc(n)}" value="${esc((it.fields || {})[n] || "")}"${f.options.length ? ` data-sug="${esc(pbAllowed(f.options))}" autocomplete="off"` : ""}>`}</label>`; }).join("")}
       </div><p class="muted it-note">shopVOX product <b>${esc(p.product)}</b>${p.price != null ? ` · last sold for ${usd(p.price)}${p.uom && p.uom !== "Each" ? " / " + esc(p.uom) : ""}` : p.listPrice || (p.listed && p.price) ? ` · list price ${usd(p.listPrice || p.price)}` : ""}.${canFigure(p) && !it.calc ? " Press <b>Figure price</b> to add it up from sizes, moulding and mats." : ""}</p></td></tr>`;
   }
   function drawItems() {
     const items = draft.items;
     $("new-items").innerHTML = items.map((it, i) => `<tr>
-      <td><label class="sr-only" for="it-n${i}">Item</label><input id="it-n${i}" data-it="${i}:name" value="${esc(it.name)}" list="sv-prods" placeholder="Pick a shopVOX product or type an item"></td>
+      <td><label class="sr-only" for="it-n${i}">Item</label><input id="it-n${i}" data-it="${i}:name" value="${esc(it.name)}" data-sug="prods" autocomplete="off" placeholder="Pick a shopVOX product or type an item"></td>
       <td class="num"><label class="sr-only" for="it-q${i}">Quantity</label><input id="it-q${i}" class="qty" data-it="${i}:qty" type="number" min="1" step="any" value="${esc(it.qty)}"></td>
       <td class="num"><label class="sr-only" for="it-p${i}">Price each</label><input id="it-p${i}" class="price" data-it="${i}:price" type="number" min="0" step="0.01" value="${esc(it.price)}" placeholder="0.00"></td>
       <td class="num" id="it-t${i}">${usd((+it.qty || 0) * (+it.price || 0))}</td>
@@ -1946,7 +1984,8 @@
     if (!draft || !shopvox || !$("make-sv").checked) return;
     clearTimeout(lookTimer);
     const q = e.target.value.trim(), box = $("cust-hits");
-    if (found[q]) { box.hidden = false; box.innerHTML = `<span class="note ok">✓ ${esc(q)} is a shopVOX customer</span>`; return; }
+    if (draft.contact_for && draft.contact_for !== q) { draft.contact_id = ""; draft.contact_for = ""; }
+    if (found[q]) { box.hidden = false; box.innerHTML = `<span class="note ok">✓ ${esc(q)} is a shopVOX customer</span>`; custFill(found[q], q); return; }
     if (q.length < 2) { box.hidden = true; return; }
     box.hidden = false; box.innerHTML = `<span class="note">Looking in shopVOX…</span>`;
     const seq = ++lookSeq;
@@ -1960,10 +1999,29 @@
       box.querySelectorAll("[data-cust]").forEach(b => b.onclick = () => {
         $("f-customer").value = b.dataset.cust; draft.customer = b.dataset.cust;
         box.innerHTML = `<span class="note ok">✓ ${esc(b.dataset.cust)} is a shopVOX customer</span>`;
+        custFill(found[b.dataset.cust], b.dataset.cust);
         $("f-what").focus();
       });
     }, 350);
   });
+
+  // A shopVOX customer was picked: fill in their phone, email and contact, and show what shopVOX knows about them
+  async function custFill(id, name) {
+    if (!id || (draft && draft.contact_for === name)) return;
+    let c; try { c = await api(`/api/orders/sv/customers/${id}`); } catch (err) { return; }
+    if (!draft || draft.customer.trim() !== name || c.error) return;
+    draft.contact_for = name;
+    const set = (k, v) => { const el = $("f-" + k); if (!v || (el.value.trim() && el.dataset.auto !== "1")) return; el.value = v; el.dataset.auto = "1"; draft[k] = v; };
+    const pick = x => { set("phone", (x && x.phone) || c.phone); set("email", (x && x.email) || c.email); draft.contact_id = x ? x.id : ""; };
+    pick(c.contacts.find(x => x.id === c.contact_id));
+    const box = $("cust-hits"); box.hidden = false;
+    const facts = [c.phone, c.email, c.address, c.terms && "Terms: " + c.terms, c.tax_exempt && "Tax exempt", c.notes && "Notes: " + c.notes].filter(Boolean);
+    box.innerHTML = `<span class="note ok">✓ ${esc(name)} is a shopVOX customer</span>` +
+      (c.contacts.length ? `<label class="cust-contact"><span>Contact</span><select id="cust-contact">${c.contacts.map(x => `<option value="${esc(x.id)}"${x.id === draft.contact_id ? " selected" : ""}>${esc(x.name)}${x.title ? " · " + esc(x.title) : ""}${x.phone ? " · " + esc(x.phone) : ""}</option>`).join("")}</select></label>` : "") +
+      (facts.length ? `<span class="note">${facts.map(esc).join(" · ")}</span>` : "");
+    const sel = $("cust-contact"); if (sel) sel.onchange = () => pick(c.contacts.find(x => x.id === sel.value));
+  }
+  for (const k of ["phone", "email"]) $("f-" + k).addEventListener("input", e => { e.target.dataset.auto = ""; });
 
   // ---------- email (the shop's Outlook) ----------
   let mail = null, inbox = [];
