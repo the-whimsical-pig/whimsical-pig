@@ -2509,6 +2509,22 @@ const nasForget = async (...paths) => { for (const p of paths) await caches.defa
 // Previews come from the helper on the shop desktop (tools/nas-preview.ps1): small JPEGs it makes the way
 // File Explorer makes thumbnails, so photos load fast and CorelDRAW / Wilcom files get a picture too
 const NAS_THUMB_SIZES = [96, 320, 1600];
+// Previews are made once and kept: in the R2 bucket bound as THUMBS (kept for good), or without it in Cloudflare's cache (kept up to 30 days per data center)
+const KEEP_FOREVER = "private, max-age=31536000, immutable";
+async function keptGet(env, key, cc = KEEP_FOREVER) {
+  if (env.THUMBS) {
+    const o = await env.THUMBS.get(key).catch(() => null);
+    if (!o) return null;
+    const status = Number(o.customMetadata?.status) || 200;
+    return new Response(o.body, { status, headers: { "Content-Type": o.httpMetadata?.contentType || "image/jpeg", "Cache-Control": status === 200 ? cc : "private, max-age=86400", "X-Content-Type-Options": "nosniff" } });
+  }
+  const hit = await caches.default.match(new Request("https://kept.cache/" + key));
+  return hit || null;
+}
+async function keptPut(env, key, body, type, status = 200) {
+  if (env.THUMBS) return env.THUMBS.put(key, body, { httpMetadata: { contentType: type }, customMetadata: { status: String(status) } }).catch(() => {});
+  await caches.default.put(new Request("https://kept.cache/" + key), new Response(body, { status, headers: { "Content-Type": type, "Cache-Control": "max-age=2592000" } }));
+}
 
 // ---- Pictures stored inside design files, read straight from the NAS (no CorelDRAW or Wilcom needed)
 // CorelDRAW X4 and newer: a zip with metadata/thumbnails/thumbnail.bmp (and sometimes page previews).
@@ -2696,8 +2712,8 @@ async function designsRoute(request, env, url, path, m, user) {
   if (!rule) return json({ error: "Not here." }, 404);
   if (rule[2] === "edit" && !can(user, "edit")) return json({ error: "Your account isn't set up to do that. Ask the owner." }, 403);
   const isThumb = rest.startsWith("thumb/");
-  const key = isThumb ? new Request(`https://ds-thumb.cache/${rest}?v=${encodeURIComponent(url.searchParams.get("v") || "")}`) : null;
-  if (key) { const hit = await caches.default.match(key); if (hit) return hit; }
+  const key = isThumb ? `ds/${rest}` : null;
+  if (key) { const hit = await keptGet(env, key); if (hit) return hit; }
   const headers = { "X-User": user.name || "" };
   if (env.NAS_ACCESS_ID) { headers["CF-Access-Client-Id"] = env.NAS_ACCESS_ID; headers["CF-Access-Client-Secret"] = env.NAS_ACCESS_SECRET || ""; }
   if (m === "POST") headers["Content-Type"] = request.headers.get("Content-Type") || "";
@@ -2720,11 +2736,10 @@ async function designsRoute(request, env, url, path, m, user) {
   const type = out.get("Content-Type") || "";
   // Files open on our own address: keep anything that isn't a PDF or a picture from running as a page
   if (/^(file|nfile)\//.test(rest) && !/^(application\/pdf|image\/(jpeg|png|gif|webp|bmp))/.test(type)) out.set("Content-Security-Policy", "sandbox");
-  out.set("Cache-Control", isThumb ? "private, max-age=86400" : "no-store");
+  out.set("Cache-Control", isThumb ? KEEP_FOREVER : "no-store");
   if (key) {
     const body = await r.arrayBuffer();
-    const keep = new Response(body, { headers: out }); keep.headers.set("Cache-Control", "max-age=604800");
-    await caches.default.put(key, keep);
+    await keptPut(env, key, body, type || "image/jpeg");
     return new Response(body, { headers: out });
   }
   return new Response(r.body, { status: r.status, headers: out });
@@ -2746,12 +2761,16 @@ async function filesRoute(request, env, url, path, m, user) {
       const size = NAS_THUMB_SIZES.find(n => n >= (Number(url.searchParams.get("size")) || 96)) || 1600;
       const ext = (p.match(/\.(\w+)$/) || [, ""])[1].toLowerCase();
       const inFile = /^(cdr|cdt|cmx|emb)$/.test(ext);
-      const key = new Request(`https://nas-thumb.cache/v3/${size}/${encodeURIComponent(url.searchParams.get("m") || "")}${p.split("/").map(encodeURIComponent).join("/")}`);
-      const hit = await caches.default.match(key);
+      // Kept by the file's last-changed time, so a changed file gets a new preview and the old one is never asked for again
+      const mod = url.searchParams.get("m") || "";
+      const keyFor = n => `nas/${n}/${encodeURIComponent(mod)}${p.split("/").map(encodeURIComponent).join("/")}`;
+      const key = keyFor(size);
+      const cc = mod ? KEEP_FOREVER : "private, max-age=2592000";
+      const hit = await keptGet(env, key, cc) || (size === 96 ? await keptGet(env, keyFor(320), cc) : null);   // a list icon can use the bigger picture
       if (hit) return hit;
       const send = async (body, type, status, keepFor) => {
-        const out = new Response(body, { status, headers: { "Content-Type": type, "Cache-Control": status === 200 ? "private, max-age=604800" : "no-store", "X-Content-Type-Options": "nosniff" } });
-        if (keepFor) { const keep = out.clone(); keep.headers.set("Cache-Control", `max-age=${keepFor}`); await caches.default.put(key, keep); }
+        const out = new Response(body, { status, headers: { "Content-Type": type, "Cache-Control": status === 200 ? (mod ? KEEP_FOREVER : "private, max-age=2592000") : "no-store", "X-Content-Type-Options": "nosniff" } });
+        if (keepFor) await keptPut(env, key, status === 200 ? body : "No preview", type, status);
         return out;
       };
       const askHelper = async () => {
@@ -2776,7 +2795,7 @@ async function filesRoute(request, env, url, path, m, user) {
         if (!r) r = await askHelper();
         if (r && r.status === 200) return send(await r.arrayBuffer(), "image/jpeg", 200, 2592000);
         // "No preview for this kind of file" is kept an hour; "not on the NAS" (or the helper couldn't get in) isn't kept
-        if (r && r.status === 404) { const why = await r.text(); return send("No preview", "text/plain", 404, /kind of file/i.test(why) ? 3600 : 0); }
+        if (r && r.status === 404) { const why = await r.text(); return send("No preview", "text/plain", 404, /kind of file/i.test(why) && mod ? 1 : 0); }
         try { await r?.body?.cancel(); } catch {}
         return send("The preview took too long", "text/plain", 504, 0);
       }
