@@ -2872,20 +2872,6 @@ async function filePicture(env, p) {
   }
   return null;
 }
-// What's inside a file, for working out where a new kind of file keeps its picture (owner only)
-async function fileInside(env, p) {
-  const head = await nasBytes(env, p, 0, 4 * 1048576 - 1), b = head.bytes;
-  const hex = (x, n = 24) => [...x.subarray(0, n)].map(v => v.toString(16).padStart(2, "0")).join(" ");
-  const sigs = d => { const f = []; for (let i = 0; i + 8 < d.length && f.length < 6; i++) {
-    if (sigAt(d, i, [0x89, 0x50, 0x4e, 0x47])) f.push(`PNG@${i}`); else if (sigAt(d, i, [0xff, 0xd8, 0xff])) f.push(`JPEG@${i}`);
-    else if (u32(d, i) === 40 && dibAt(d, i)) f.push(`BITMAP@${i}`); } return f; };
-  const out = { path: p, size: head.total, start: hex(b, 32) };
-  const streams = cfbStreams(b);
-  if (streams) out.ole = streams.map(s => { const d = s.size <= 4e6 ? s.get() : new Uint8Array(0); return { name: s.name, size: s.size, start: hex(d, 24), pictures: sigs(d) }; });
-  else if (sigAt(b, 0, [0x50, 0x4b])) out.zip = "zip file";
-  else out.pictures = sigs(b);
-  return out;
-}
 
 // Follow the shop computer's own redirects (same address only, the Access key kept on each hop).
 // A redirect to Cloudflare's login page means the lock really is blocking: that comes back as it is.
@@ -3029,29 +3015,6 @@ async function filesRoute(request, env, url, path, m, user) {
         return send("The preview took too long", "text/plain", 504, 0);
       }
       return send("No preview", "text/plain", 404, 0);
-    }
-    // Owner check: what the shop computer's preview helper answers when the app asks it (no passwords shown)
-    if (path === "/api/orders/files/helper" && m === "GET") {
-      if (!owner) return notAllowed();
-      const base = (env.NAS_PREVIEW_URL || "").trim();
-      if (!base) return json({ NAS_PREVIEW_URL: "not set" });
-      let shown = base; try { const u = new URL(base); shown = u.origin + u.pathname; } catch { shown = "not a web address"; }
-      const ask = async (rel) => {
-        const t = Date.now();
-        try {
-          const r = await fetch(base.replace(/\/+$/, "") + rel, { headers: nasHeaders(env), redirect: "manual", signal: AbortSignal.timeout(15000) });
-          const type = r.headers.get("Content-Type") || "";
-          const body = /^image\//.test(type) ? `(a picture, ${(await r.arrayBuffer()).byteLength} bytes)` : (await r.text()).slice(0, 300);
-          return { status: r.status, type, server: r.headers.get("Server") || "", redirectsTo: (r.headers.get("Location") || "").slice(0, 120), answer: body, ms: Date.now() - t };
-        } catch (e) { return { error: String(e && e.message || e), ms: Date.now() - t }; }
-      };
-      const out = { NAS_PREVIEW_URL: shown, sendsAccessToken: !!env.NAS_ACCESS_ID, ping: await ask("/ping") };
-      if (p !== "/") out.thumb = await ask(`/thumb?path=${encodeURIComponent(p)}&size=320`);
-      return json(out, 200, { "Cache-Control": "no-store" });
-    }
-    if (path === "/api/orders/files/inside" && m === "GET") {
-      if (!owner || p.split("/").length < 3) return notAllowed();
-      return json(await fileInside(env, p), 200, { "Cache-Control": "no-store" });
     }
     if (path === "/api/orders/files/get" && m === "GET") {
       if (p === "/") return json({ error: "Pick a file." }, 400);
