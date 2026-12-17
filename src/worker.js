@@ -3682,6 +3682,25 @@ async function svRoute(request, env, url, path, m, user) {
     }));
   }
 
+  // One customer's details, to fill in a new order: phone, email, contacts, address, notes (kept a day)
+  const cm = path.match(/^\/api\/orders\/sv\/customers\/([0-9a-f-]{36})$/i);
+  if (cm && m === "GET") {
+    const id = cm[1];
+    return json(await svCached(env, "coid:" + id, 86400, url.searchParams.get("fresh") === "1", async () => {
+      const r = await svCall(env, "GET", `/companies/${id}`);
+      if (!r.ok) return { error: shopvoxError(r) };
+      const c = r.data.company || r.data, t = v => v == null ? "" : String(v).trim();
+      const contacts = (c.contacts || []).filter(x => x && x.id).slice(0, 30).map(x => ({ id: x.id, name: t(x.name), title: t(x.title), email: t(x.email), phone: t(x.phoneWithExt || x.phone) }));
+      const main = contacts.find(x => x.id === c.primaryContactId) || contacts[0] || null;
+      const a = (c.addresses || [])[0] || null;
+      return {
+        id: c.id, name: t(c.name), phone: t(c.phoneWithExt || c.primaryPhone), email: t(c.primaryEmail), contact_id: main ? main.id : "", contacts,
+        address: a ? [t(a.street), t(a.street1), [t(a.city), t(a.state), t(a.zip)].filter(Boolean).join(" ")].filter(Boolean).join(", ") : "",
+        notes: t(c.specialNotes).slice(0, 500), terms: t(c.termCodeName), tax_exempt: c.taxable === false,
+      };
+    }), 200, { "Cache-Control": "no-store" });
+  }
+
   // New sales order, with its items (shopVOX only takes items when the order is made)
   if (path === "/api/orders/sv/sales_orders" && m === "POST") {
     const b = await readJson(request);
@@ -3705,6 +3724,7 @@ async function svRoute(request, env, url, path, m, user) {
     const so = {
       title: cleanText(b.what, 200), description: svLong(b.description, 4000),
       ...(companyId ? { company_id: companyId } : { company_name: name }),
+      ...(companyId && svId(b.contact_id) ? { primary_contact_id: b.contact_id } : {}),
       ...(svDateIn(b.due) ? { due_date: b.due } : {}), ...(cleanText(b.po, 60) ? { customer_po_number: cleanText(b.po, 60) } : {}),
       txn_date: todayNY(), line_items: items,
     };
