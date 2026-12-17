@@ -1194,6 +1194,15 @@
   .jv-sec { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--soft); }
   .jv-sec > small { font: 700 0.72rem var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-c); }
   .jv-acts { display: grid; gap: 8px; }
+  .dates > p { grid-column: 1 / -1; margin: 0; }
+  .jv-draft { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 10px 12px; font-size: 0.9rem; }
+  .jv-draft b { display: block; color: var(--text); }
+  .flag.draft { background: var(--warn-bg); color: var(--warn); }
+  .pf-files { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pf-list { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+  .pf-list li { display: inline-flex; gap: 6px; align-items: center; background: var(--chip); border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 0.86rem; }
+  .pf-list li button { border: 0; background: none; cursor: pointer; color: var(--muted-c); font-size: 1rem; }
+  .pf-opts { display: grid; gap: 6px; font-size: 0.92rem; }
   .jv-acts .btn { width: 100%; justify-content: center; }
   .jv-acts:not(:has(.btn:not([hidden]))) { display: none; }
   #jv #details-fold { background: var(--card); }
@@ -1673,7 +1682,7 @@
       <div id="new-sv-parts" class="group">
         <span class="label">Items and prices</span><datalist id="sv-prods"></datalist>
         <div class="table-scroll"><table class="list items"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price each</th><th class="num">Total</th><th></th></tr></thead><tbody id="new-items"></tbody></table></div>
-        <div class="row"><button class="btn white small" type="button" id="add-item">+ Add an item</button><span class="muted" id="items-total"></span></div>
+        <div class="row"><button class="btn white small" type="button" id="add-item">+ Add an item</button><button class="btn white small" type="button" id="add-ship">+ Shipping</button><span class="muted" id="items-total"></span></div>
         <p class="note-warn" id="items-hint" hidden></p>
         <p class="muted" style="font-size:0.88rem">Tax is added by shopVOX. Check the prices now: shopVOX doesn't let other apps change items or prices once the order is made.</p>
         <span class="label" style="margin-top:6px" id="new-files-label">Files (artwork, photos, proofs)</span>
@@ -1733,6 +1742,11 @@
       <aside class="jv-aside">
         <div class="jv-card" id="jv-card"></div>
         <div class="jv-acts" id="jv-acts">
+          <button class="btn" type="button" id="jv-draft-send" hidden>Check it over and send to shopVOX</button>
+          <button class="btn white" type="button" id="jv-draft-edit" hidden>Change the draft</button>
+          <button class="btn white" type="button" id="jv-proof" hidden>✉ Send a proof</button>
+          <button class="btn white" type="button" id="jv-order-mail" hidden>✉ Email the order</button>
+          <button class="btn white" type="button" id="jv-ship" hidden>+ Add shipping</button>
           <button class="btn white" type="button" id="dup" hidden title="Start a new sales order with the same customer, items and prices">⧉ Duplicate order</button>
           <button class="btn white" type="button" id="jv-inv" hidden>Make invoice in shopVOX</button>
         </div>
@@ -1761,6 +1775,7 @@
       <span class="saved" id="saved" aria-live="polite"></span>
       <span class="wz-sum" id="wz-sum" hidden></span>
       <button class="btn" type="button" id="wz-next" hidden>Next</button>
+      <button class="btn white" type="button" id="wz-draft" hidden title="Keep it in the app. Change anything, prices too, and send it to shopVOX when it's final.">Save as draft</button>
       <button class="btn" type="button" id="create">Make Sales Order</button>
     </div>
   </div>
@@ -2282,7 +2297,7 @@
     catch (err) { body.innerHTML = `<p class="err">${esc(err.message)}</p>`; return; }
     if (!current || current.id !== j.id) return;
     const o = d.order;
-    svSeen = o; jvCard();
+    svSeen = o; svJobs = d.jobs || []; jvCard();
     $("jt-sv-n").textContent = d.notes.length + d.files.length ? String(d.notes.length + d.files.length) : "";
     const when = t => t ? esc(new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) : "";
     const facts = [["Order date", shortDate(o.date)], ["Due", shortDate(o.due)], ["In hand", shortDate(o.inHand)], ["Ship by", shortDate(o.ship)],
@@ -2962,6 +2977,14 @@
   }
   function itemsTotal() { const t = draft.items.reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0); $("items-total").textContent = t ? `Total before tax: ${usd(t)}` : ""; }
   $("add-item").onclick = () => { draft.items.push({ name: "", qty: 1, price: "" }); drawItems(); $("it-n" + (draft.items.length - 1)).focus(); };
+  // Shipping as its own line, so it's on the order in shopVOX for sure
+  $("add-ship").onclick = () => {
+    const at = draft.items.findIndex(it => /^shipping\b/i.test(it.name.trim()));
+    if (at < 0) { const blank = draft.items.findIndex(it => !it.name.trim()); if (blank >= 0) draft.items.splice(blank, 1); draft.items.push({ name: "Shipping", qty: 1, price: "", description: "" }); }
+    drawItems(); wzFoot();
+    const i = at >= 0 ? at : draft.items.length - 1, el = document.querySelector(`[data-ip="${i}"]`) || $("it-p" + i);
+    if (el) el.focus();
+  };
   $("make-sv").onchange = e => { $("new-sv-parts").hidden = !e.target.checked; $("create").textContent = e.target.checked ? "Make Sales Order" : "Add to Board"; $("cust-hits").hidden = true; fillDialog(); if (draft && dlgEl.classList.contains("wizard")) wzGo(wzAt); };
   // Quick due dates for a new order
   function drawDueQuick() {
@@ -4479,6 +4502,7 @@
 
   function card(j, list) {
     const flags = [];
+    if (j.draft && !j.sv_id) flags.push(["draft", "Draft · not in shopVOX yet"]);
     if (onHold(j)) flags.push(["hold", "On hold in shopVOX"]);
     if (unsorted(j)) flags.push(["yellow", "Not sorted: " + SORT_PICKS[suggest(j)[0]][0] + "?"]);
     else if (j.proof === "sent") flags.push(["yellow", "Waiting on proof OK"]);
@@ -4693,7 +4717,7 @@
   function wzMove(node, host) { if (!node || !host || node.parentNode === host) return; const ph = document.createComment("wz"); node.parentNode.insertBefore(ph, node); wzMoved.push([node, ph]); host.appendChild(node); }
   function wzRestore() {
     for (const [n, ph] of wzMoved.reverse()) { ph.parentNode.insertBefore(n, ph); ph.remove(); }
-    wzMoved = []; dlgEl.classList.remove("wizard"); $("wz").hidden = true;
+    wzMoved = []; dlgEl.classList.remove("wizard"); $("wz").hidden = true; $("wz-draft").hidden = true;
     for (const id of ["wz-back", "wz-next", "wz-sum"]) $(id).hidden = true;
   }
   const wzSv = () => !!shopvox && may("shopvox") && $("make-sv").checked;
@@ -4713,6 +4737,7 @@
     wzMove($("mats").closest(".group"), $("wz-mats-a"));
     wzMove($("make-sv").closest("label"), $("wz-review-top"));
     wzMove(dlgEl.querySelector(".dlg-foot"), $("wz-foot-host"));
+    $("wz-draft").hidden = !(shopvox && may("shopvox") && may("edit"));
     $("wz-finish-a").appendChild($("wz-po").closest(".field"));
     $("wz-po").value = draft.po || "";
     $("f-what").dataset.auto = draft.what ? "" : "1";
@@ -4927,7 +4952,7 @@
     if (!j) return;
     if (dlgEl.classList.contains("as-page")) { leaveNewPage(); if (location.hash === "#new") { history.replaceState(null, "", "#" + (lastView || "orders")); showView(); } }
     wzRestore(); $("create").hidden = false; $("create").disabled = false;
-    current = j; draft = null; svSeen = null;
+    current = j; draft = null; svSeen = null; svJobs = [];
     dlgEl.classList.remove("is-new"); dlgEl.classList.add("jobview");
     $("sv-box").open = true; $("hist-box").open = true; $("jt-mail-n").textContent = ""; $("jt-sv").hidden = !(j.sv_id && shopvox);
     jvTab(j.sv_id && shopvox || sessionStorage.getItem("wp-jv-tab") !== "sv" ? sessionStorage.getItem("wp-jv-tab") || "work" : "work"); $("due-quick").hidden = true; $("cust-hits").hidden = true;
@@ -5004,7 +5029,7 @@
     } else $("job-files").hidden = true;
   }
   // ----- the open order: tabs and the card on the right -----
-  let svSeen = null;   // the shopVOX order, once it's loaded
+  let svSeen = null, svJobs = [];   // the shopVOX order and its jobs, once loaded
   function jvTab(t) {
     const tb = $("jv-tabs").querySelector(`[data-jt="${t}"]`);
     if (!tb || tb.hidden) t = "work";
@@ -5026,11 +5051,13 @@
       c.sv_state && ["shopVOX", esc(c.sv_state)]].filter(Boolean);
     const phone = c.phone || (o && o.contactPhone), email = c.email || (o && o.contactEmail);
     const items = o && !o.noMoney ? o.items : o ? o.items : [];
-    $("jv-card").innerHTML = `
+    const isDraft = !!(c.draft && !c.sv_id);
+    $("jv-card").innerHTML = (isDraft ? `<div class="jv-draft"><b>Draft · not in shopVOX yet</b>Change anything you like, prices too. Send it to shopVOX when it's final.</div>` : "") + `
       <div class="jv-who"><b>${esc(c.customer || "No customer yet")}</b>${c.contact || (o && o.contact) ? `<span>${esc(c.contact || o.contact)}</span>` : ""}
         ${phone ? `<a href="tel:${esc(phone)}">${esc(phone)}</a>` : ""}${email ? `<a href="#" data-jv-mail>${esc(email)}</a>` : ""}</div>
       <dl class="jv-kv">${kv.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
       ${total != null ? `<div class="jv-money"><div><small>Total</small><b>${usd(total)}</b></div><div><small>Paid</small><b>${paid != null ? usd(paid) : "…"}</b></div><div class="${owed > 0 ? "jm-owed" : "jm-paid"}"><small>Owed</small><b>${owed != null ? (owed > 0 ? usd(owed) : "Paid ✓") : "…"}</b></div></div>` : ""}
+      ${isDraft && c.draft.items ? `<div class="jv-sec"><small>Items (draft)</small><ul class="jv-items">${c.draft.items.filter(it => String(it.name || "").trim()).map(it => `<li><span>${esc(it.qty)} × ${esc(it.name)}</span>${may("money") && it.price !== "" ? `<span>${usd((+it.qty || 0) * (+it.price || 0))}</span>` : ""}</li>`).join("")}</ul></div>` : ""}
       ${items.length ? `<div class="jv-sec"><small>Items</small><ul class="jv-items">${items.slice(0, 6).map(it => `<li><span>${esc(it.qty)} × ${esc(it.name)}</span>${it.total != null ? `<span>${usd(it.total)}</span>` : ""}</li>`).join("")}
         ${items.length > 6 ? `<li><a href="#" data-jv-go="sv">+ ${items.length - 6} more</a></li>` : ""}</ul></div>` : ""}
       ${o && (o.related || []).some(t => /invoice/i.test(t.kind)) ? `<div class="jv-sec"><small>Invoices</small>${o.related.filter(t => /invoice/i.test(t.kind)).map(t => `<span>Invoice <b>${esc(t.number)}</b>${t.state ? " · " + esc(t.state) : ""}${t.total != null ? " · " + usd(t.total) : ""}</span>`).join("")}</div>` : ""}`;
@@ -5040,6 +5067,134 @@
     inv.hidden = !(o && !o.noMoney && c.sv_id && may("invoice") && !o.fullyInvoiced && o.items.length);
     inv.textContent = o && o.invoiced ? "Invoice the rest in shopVOX" : "Make invoice in shopVOX";
     inv.onclick = () => { const b = $("sv-invoice"); if (b) b.click(); };
+    $("jv-draft-send").hidden = $("jv-draft-edit").hidden = !(isDraft && may("edit"));
+    $("jv-draft-send").hidden = $("jv-draft-send").hidden || !(shopvox && may("shopvox"));
+    const mailOk = may("email") && mail && mail.connected;
+    $("jv-proof").hidden = !(mailOk && !isDraft && c.stage !== "done");
+    $("jv-order-mail").hidden = !(mailOk && o && c.sv_id);
+    $("jv-ship").hidden = !(o && !o.noMoney && c.sv_id && may("shopvox") && !o.fullyInvoiced);
+    $("jv-ship").textContent = o && (o.charges || []).some(x => x.name === "Shipping") ? "Change shipping" : "+ Add shipping";
+  }
+  // ----- drafts: a sales order worked out in the app first -----
+  function openDraft(j, step) {
+    const pre = { ...JSON.parse(JSON.stringify(j.draft)), jobId: j.id };
+    if (pre.company_id && pre.customer) found[pre.customer.trim()] = pre.company_id;
+    if (dlgEl.open) dlgEl.close();
+    openNew(pre);
+    if ($("f-customer").value) $("f-customer").dispatchEvent(new Event("input", { bubbles: true }));
+    wzGo(step || "review"); $("dlg-sub").textContent = "Your draft · not in shopVOX yet";
+  }
+  $("jv-draft-send").onclick = () => openDraft(current, "review");
+  $("jv-draft-edit").onclick = () => openDraft(current, current.draft.step && current.draft.step !== "review" ? current.draft.step : "price");
+  $("wz-draft").onclick = async () => {
+    for (const k of TEXT) draft[k] = $("f-" + k).value;
+    const named = draft.items.filter(it => String(it.name || "").trim());
+    if (!draft.customer.trim() && !named.length) { $("saved").textContent = "Add the customer or an item first."; return; }
+    draft.po = $("wz-po").value.trim();
+    const { jobId, request_id, ...rest } = draft;
+    const keep = JSON.parse(JSON.stringify({ ...rest, company_id: found[draft.customer.trim()] || draft.company_id || "", step: wzAt }));
+    const what = draft.what.trim() || (named[0] ? named[0].name.trim() + (named.length > 1 ? " + more" : "") : "");
+    const body = { customer: draft.customer.trim(), what: what || "Draft sales order", due: draft.due || "", phone: draft.phone || "", email: draft.email || "", notes: draft.notes || "",
+      materials: draft.materials || [], draft: keep, ...(jobId ? {} : request_id ? { request_id } : {}) };
+    const b = $("wz-draft"); b.disabled = true;
+    try {
+      const d = jobId ? await api(`/api/orders/board/${jobId}`, "PUT", body) : await api("/api/orders/board", "POST", body);
+      jobs = jobs.some(j => j.id === d.job.id) ? jobs.map(j => j.id === d.job.id ? d.job : j) : [...jobs, d.job];
+      const lost = newFiles.length; newFiles = []; draft = null;
+      if (dlgEl.classList.contains("as-page")) location.hash = "#orders"; else dlgEl.close();
+      render(); setTimeout(() => openJob(d.job), 50);
+      setTimeout(() => toast("✓ Draft saved. Change it any time, then press Check it over and send to shopVOX." + (lost ? " Files aren't kept in a draft: add them when you send it." : "")), 120);
+    } catch (err) { $("saved").textContent = err.message; }
+    b.disabled = false;
+  };
+
+  // ----- shipping added later (a shipping charge on the shopVOX order) -----
+  $("jv-ship").onclick = async () => {
+    const c = current, o = svSeen; if (!c || !o) return;
+    const now = ((o.charges || []).find(x => x.name === "Shipping") || {}).amount || "";
+    const v = prompt(`Shipping for SO ${c.so}, in dollars:`, now ? String(now) : "");
+    if (v === null) return;
+    const n = Number(String(v).replace(/[$,\s]/g, ""));
+    if (!Number.isFinite(n) || n < 0) { alert("Type an amount, like 12.50"); return; }
+    const b = $("jv-ship"); b.disabled = true; b.textContent = "Saving in shopVOX…";
+    try {
+      const d = await api(`/api/orders/sv/sales_orders/${c.sv_id}`, "PUT", { shipping: n });
+      jobs = jobs.map(j => j.id === d.job.id ? d.job : j); current = d.job;
+      if (d.shippingKept) toast(`✓ Shipping is ${usd(n)} on SO ${c.so} in shopVOX`);
+      else alert(`shopVOX didn't keep the shipping charge from the app.\n\nAdd it in shopVOX instead: open SO ${c.so}, then Shipping charges. The app will show it next time it checks.`);
+      loadSv(true); loadHistory();
+    } catch (err) { alert(err.message); }
+    b.disabled = false; jvCard();
+  };
+
+  // ----- send a proof by email, keep a copy in shopVOX -----
+  $("jv-proof").onclick = () => sendFiles(current, "proof");
+  $("jv-order-mail").onclick = () => sendFiles(current, "order");
+  function orderText(c, o) {
+    const lines = (o.items || []).map(it => `- ${it.qty} × ${it.name}${it.total != null && !o.noMoney ? "  " + usd(it.total) : ""}`);
+    const money = o.noMoney ? [] : ["", ...(o.charges || []).map(x => `${x.name}: ${usd(x.amount)}`), o.taxTotal ? `Tax: ${usd(o.taxTotal)}` : "", `Total: ${usd(o.total)}`, o.paid ? `Paid: ${usd(o.paid)}` : "", o.balance > 0 ? `Still owed: ${usd(o.balance)}` : ""].filter((x, i) => x !== "" || i === 0);
+    return [`Here's your order${c.so ? " #" + c.so : ""}:`, "", ...lines, ...money, c.due ? `\nWe'll have it ready by ${nice(c.due)}.` : ""].join("\n");
+  }
+  function sendFiles(c, kind) {
+    if (!c) return;
+    const o = svSeen && svSeen.so === c.so ? svSeen : null;
+    const svJob = kind === "proof" && svJobs && svJobs[0];
+    const first = String(c.contact || c.customer || "").trim().split(/\s+/)[0] || "there";
+    const Hi = `Hi ${first.charAt(0).toUpperCase() + first.slice(1)},`;
+    const text = kind === "proof"
+      ? `${Hi}\n\nYour proof${c.so ? " for order #" + c.so : ""} is attached. Please take a look and reply "Approved" if it's good to go, or tell us what you'd like changed.\n\nThank you!\nThe Whimsical Pig`
+      : `${Hi}\n\n${o ? orderText(c, o) : ""}\n\nIf anything looks off, just reply to this email.\n\nThank you!\nThe Whimsical Pig`;
+    let files = [];
+    $("mail-title").textContent = kind === "proof" ? "Send a proof" : "Email the order";
+    $("mail-body").innerHTML = `<form class="group" id="pf-form">
+      <label class="field"><span>To</span><input id="pf-to" type="email" multiple value="${esc((c.email || (o && o.contactEmail) || "").split(/[,;\s]+/)[0] || "")}"></label>
+      <label class="field"><span>Subject</span><input id="pf-subj" value="${esc(kind === "proof" ? `Proof for your order${c.so ? " #" + c.so : ""} · The Whimsical Pig` : `Your order${c.so ? " #" + c.so : ""} · The Whimsical Pig`)}"></label>
+      <div class="tpl-chips" id="pf-tpls"></div>
+      <label class="field"><span>Message</span><textarea id="pf-text" style="min-height:200px">${esc(text)}</textarea></label>
+      <div class="group"><span class="label">${kind === "proof" ? "The proof" : "Files to send (optional)"}</span>
+        <div class="pf-files"><label class="btn white small" style="cursor:pointer"><input type="file" id="pf-pick" multiple class="sr-only">+ From this computer</label>
+          ${nas ? `<button type="button" class="btn white small" data-pf-src="nas">📁 From the NAS</button>` : ""}${designs ? `<button type="button" class="btn white small" data-pf-src="ds">🔍 From Design Search</button>` : ""}</div>
+        <ul class="pf-list" id="pf-list"></ul></div>
+      ${kind === "proof" ? `<div class="pf-opts">
+        ${svJob && may("shopvox") ? `<label><input type="checkbox" id="pf-sv" checked> Keep a copy as the proof in shopVOX (${esc(svJob.name || "job")})</label>` : ""}
+        <label><input type="checkbox" id="pf-mark" checked> Mark this order "Proof sent"</label></div>` : ""}
+      <div class="row"><button class="btn" type="submit">Send</button><span class="muted" id="pf-msg"></span></div></form>`;
+    if (!mailDlg.open) mailDlg.showModal();
+    tplChips($("pf-tpls"), $("pf-text"), { name: c.contact || c.customer, job: c });
+    const draw = () => {
+      $("pf-list").innerHTML = files.map((f, i) => `<li>${esc(f.name)} <span class="muted">${Math.max(1, Math.round(f.size / 1024))} KB</span><button type="button" data-pf-x="${i}" aria-label="Remove ${esc(f.name)}">✕</button></li>`).join("");
+      $("pf-list").querySelectorAll("[data-pf-x]").forEach(b => b.onclick = () => { files.splice(+b.dataset.pfX, 1); draw(); });
+    };
+    const take = list => { for (const f of list) if (!files.some(x => x.name === f.name && x.size === f.size)) files.push(f); draw(); };
+    $("pf-pick").onchange = e => { take([...e.target.files]); e.target.value = ""; };
+    $("mail-body").querySelectorAll("[data-pf-src]").forEach(b => b.onclick = () => openPick(b.dataset.pfSrc, got => take(got)));
+    $("pf-form").onsubmit = async e => {
+      e.preventDefault();
+      if (kind === "proof" && !files.length) { $("pf-msg").textContent = "Add the proof file first."; return; }
+      const msg = $("pf-msg"), btn = e.target.querySelector("button[type=submit]"); btn.disabled = true; msg.textContent = "Sending…";
+      const fd = new FormData();
+      fd.append("to", $("pf-to").value); fd.append("subject", $("pf-subj").value); fd.append("text", $("pf-text").value); fd.append("job_id", c.id);
+      for (const f of files) fd.append("file", f, f.name);
+      try {
+        const res = await fetch("/api/orders/mail/send-files", { method: "POST", body: fd, credentials: "same-origin" });
+        const r = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(r.error || "It didn't send.");
+        const notes = ["Sent ✓"];
+        if (kind === "proof" && $("pf-sv") && $("pf-sv").checked) {
+          for (const f of files) {
+            const p = new FormData(); p.append("file", f, f.name); p.append("so", c.sv_id);
+            const pr = await fetch(`/api/orders/sv/jobs/${svJob.id}/proofs`, { method: "POST", body: p, credentials: "same-origin" });
+            if (!pr.ok) { notes.push(`shopVOX didn't take ${f.name} as the proof: ${((await pr.json().catch(() => ({}))).error) || pr.status}`); }
+          }
+          if (notes.length === 1) notes.push("copy kept in shopVOX");
+        }
+        if (kind === "proof" && $("pf-mark") && $("pf-mark").checked) await saveJob(c.id, { proof: "sent", ...(c.stage === "new" ? { stage: "proof" } : {}) }).catch(() => {});
+        msg.textContent = notes.join(" · ");
+        setTimeout(() => { if (mailDlg.open) mailDlg.close(); }, notes.length > 2 ? 4000 : 900);
+        if (current && current.id === c.id) { loadOrderMail(true); loadHistory(); if (kind === "proof") loadSv(true); }
+        toast(kind === "proof" ? `✓ Proof sent to ${$("pf-to").value}. When they answer, it shows on this order's Emails tab.` : `✓ Order emailed to ${$("pf-to").value}`);
+      } catch (err) { msg.textContent = err.message; btn.disabled = false; }
+    };
   }
   let savedTimer, toastTimer;
   // What shopVOX kept when the app tried to fill in Modifiers and Dropdown Menus
@@ -5093,14 +5248,14 @@
       if (toSv && !draft.customer.trim()) { $("saved").textContent = "Type the customer first."; return; }
       $("create").disabled = true;
       const d = toSv
-        ? await api("/api/orders/sv/sales_orders", "POST", { ...draft, company_id: found[draft.customer.trim()] || "",
+        ? await api("/api/orders/sv/sales_orders", "POST", { ...draft, job_id: draft.jobId || 0, company_id: found[draft.customer.trim()] || draft.company_id || "",
             send_pricing: false,
             items: draft.items.filter(it => it.name.trim()).map(({ calc, calcKeep, autoF, ...it }) => calc ? { ...it,
               mods: Object.fromEntries(Object.entries(calc.A).filter(([, v]) => v !== "" && v !== null)),
               picks: calc.rows.filter(r => r.r && r.n).map(r => ({ slot: r.slot || r.s, name: r.n })), sv_product_id: calc.svId || prodId(it) } : { ...it, sv_product_id: prodId(it) }), parts: draft.items.map(itemParts).filter(Boolean) })
         : await api("/api/orders/board", "POST", draft);
       $("create").disabled = false;
-      jobs.push(d.job); web = web.filter(w => w.id !== draft.request_id);
+      jobs = [...jobs.filter(j => j.id !== d.job.id), d.job]; web = web.filter(w => w.id !== draft.request_id);
       if (!dlgEl.classList.contains("as-page")) dlgEl.close();
       render();
       openJob(d.job);

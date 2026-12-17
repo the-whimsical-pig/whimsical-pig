@@ -225,6 +225,8 @@ const MIGRATIONS = [
   // The order's date in shopVOX, for finding past orders
   `ALTER TABLE board_jobs ADD COLUMN ordered TEXT NOT NULL DEFAULT ''`,
   `CREATE INDEX IF NOT EXISTS board_jobs_sv ON board_jobs (sv_id)`,
+  // A sales order still being worked out in the app (items and prices), not in shopVOX yet, as JSON
+  `ALTER TABLE board_jobs ADD COLUMN draft TEXT NOT NULL DEFAULT ''`,
 ];
 
 // Keys and logins the owner can change in Settings (Settings → Keys & logins), so nobody needs the
@@ -2538,7 +2540,7 @@ async function saveBoardSettings(request, env) {
   if (typeof b.webLeads === "boolean") await kvPut(env, "web_leads", { on: b.webLeads }, 0);
   return json({ ok: true, settings: { ...out, webLeads: await webLeadsOn(env) } });
 }
-const boardRow = r => ({ ...r, materials: (() => { try { return JSON.parse(r.materials); } catch { return []; } })(), parts: (() => { try { return r.parts ? JSON.parse(r.parts) : []; } catch { return []; } })() });
+const boardRow = r => ({ ...r, draft: (() => { try { return r.draft ? JSON.parse(r.draft) : null; } catch { return null; } })(), materials: (() => { try { return JSON.parse(r.materials); } catch { return []; } })(), parts: (() => { try { return r.parts ? JSON.parse(r.parts) : []; } catch { return []; } })() });
 
 async function listBoard(env, user) {
   await kvPut(env, "app_seen", Date.now(), 0);   // the timed shopVOX check runs only while the app is in use
@@ -3208,6 +3210,11 @@ async function saveBoardJob(request, env, id, user) {
     fields.finish_on = b.finish_on || "";
   }
   if (b.parts !== undefined && can(user, "money")) fields.parts = JSON.stringify(cleanParts(b.parts));
+  if (b.draft !== undefined && can(user, "edit")) {
+    const d = b.draft && typeof b.draft === "object" ? JSON.stringify(b.draft) : "";
+    if (d.length > 200000) return json({ error: "That draft is too big to save." }, 400);
+    fields.draft = d;
+  }
   if (b.stage !== undefined) {
     if (!BOARD_STAGES.includes(b.stage)) return json({ error: "Unknown step." }, 400);
     fields.stage = b.stage;
@@ -3907,6 +3914,9 @@ async function svRoute(request, env, url, path, m, user) {
       check = svPricingCheck(items, full, pricingRefused);
       await kvPut(env, "sv_send_check", { at: Date.now(), so: full.txnNumber || "", check, sent: so.line_items.slice(0, 3), got: (full.lineItems || []).slice(0, 3) }, 0);
     }
+    // Made from a draft saved in the app: that card becomes this sales order
+    if (Number(b.job_id) > 0 && o.id)
+      await env.DB.prepare(`UPDATE board_jobs SET sv_id = ?, so = ?, draft = '' WHERE id = ? AND sv_id = '' AND NOT EXISTS (SELECT 1 FROM board_jobs WHERE sv_id = ?)`).bind(o.id, String(o.txnNumber || ""), Number(b.job_id), o.id).run();
     const job = await svToBoard(env, o, user, `Made sales order ${o.txnNumber || ""} in shopVOX`.trim());
     // The board's own details from the form
     const extra = {};
@@ -3961,12 +3971,21 @@ async function svRoute(request, env, url, path, m, user) {
       if (b.description !== undefined) so.description = svLong(b.description, 4000);
       if (b.due !== undefined) so.due_date = svDateIn(b.due) || null;
       if (b.po !== undefined) so.customer_po_number = cleanText(b.po, 60);
+      // Shipping added later: shopVOX keeps it as the order's shipping charge (items can't be changed from outside shopVOX)
+      if (b.shipping !== undefined) { if (!can(user, "money")) return notAllowed(); so.shipping_charges_in_dollars = svMoney(b.shipping); }
       if (!Object.keys(so).length) return json({ error: "Nothing to change." }, 400);
       const r = await svCall(env, "PUT", `/sales_orders/${id}`, { sales_order: so });
       if (!r.ok) return fail(r);
       await svForget(env, "so:" + id);
-      const job = await svToBoard(env, r.data.salesOrder || r.data, user, "Changed the order in shopVOX");
-      return json({ ok: true, job: jobFor(user, job) });
+      let o = r.data.salesOrder || r.data, shippingKept;
+      if (b.shipping !== undefined) {
+        // Read it back: shopVOX may quietly ignore a field it doesn't take from other apps
+        const back = await svCall(env, "GET", `/sales_orders/${id}`);
+        if (back.ok) o = back.data.salesOrder || back.data;
+        shippingKept = Math.abs(Number(o.shippingChargesInDollars || 0) - Number(svMoney(b.shipping) || 0)) < 0.005;
+      }
+      const job = await svToBoard(env, o, user, b.shipping !== undefined ? (shippingKept ? `Set shipping to $${Number(b.shipping).toFixed(2)} in shopVOX` : "Tried to set shipping in shopVOX (it didn't keep it)") : "Changed the order in shopVOX");
+      return json({ ok: true, job: jobFor(user, job), ...(shippingKept !== undefined ? { shippingKept } : {}) });
     }
     if (part === "notes" && m === "POST") {
       const text = svLong((await readJson(request)).text, 8000);
@@ -4286,6 +4305,32 @@ async function mailRoute(request, env, url, path, m, user) {
     return json({ ok: true });
   }
   // Answer an email, or write a new one. It goes from the shop's mailbox and is kept in Sent.
+  // An email with files (a proof, artwork): sent from the shop's mailbox, kept in Sent
+  if (path === "/api/orders/mail/send-files" && m === "POST") {
+    const form = await request.formData().catch(() => null);
+    if (!form) return json({ error: "Nothing to send." }, 400);
+    const text = String(form.get("text") || "").replace(/\r/g, "").slice(0, 20000).trim();
+    const to = String(form.get("to") || "").toLowerCase().split(/[,;\s]+/).filter(e => /^[^@\s"]+@[^@\s"]+\.[^@\s"]+$/.test(e)).slice(0, 5);
+    if (!to.length) return json({ error: "Add who it goes to." }, 400);
+    if (!text) return json({ error: "Type the email first." }, 400);
+    const files = form.getAll("file").filter(f => f && typeof f !== "string").slice(0, 8);
+    const size = files.reduce((n, f) => n + f.size, 0);
+    if (size > 3.4 * 1024 * 1024) return json({ error: "Those files are too big to email from the app (about 3 MB in all). Make the proof smaller (a JPG or PDF), or send it from shopVOX." }, 400);
+    const attachments = [];
+    for (const f of files) {
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      attachments.push({ "@odata.type": "#microsoft.graph.fileAttachment", name: cleanText(f.name, 150) || "file", contentType: f.type || "application/octet-stream", contentBytes: btoa(bin) });
+    }
+    const subject = cleanText(form.get("subject"), 200) || "Your order";
+    const r = await msCall(env, "POST", "/me/sendMail", { saveToSentItems: true, message: {
+      subject, body: { contentType: "Text", content: text }, toRecipients: to.map(address => ({ emailAddress: { address } })), attachments } });
+    if (!r.ok) return json({ error: r.error }, 502);
+    await forget();
+    const jobId = Number(form.get("job_id")) || 0;
+    if (jobId) await logActivity(env, jobId, user, `Emailed the customer: ${subject}${files.length ? ` (${files.map(f => cleanText(f.name, 60)).join(", ")})` : ""}`);
+    return json({ ok: true });
+  }
   if ((path === "/api/orders/mail/reply" || path === "/api/orders/mail/send") && m === "POST") {
     const b = await readJson(request);
     const text = String(b.text || "").replace(/\r/g, "").slice(0, 20000).trim();
