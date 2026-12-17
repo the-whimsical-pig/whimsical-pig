@@ -3417,6 +3417,12 @@ async function svLearn(env, orders) {
   const mats = ((await kvGet(env, "sv_materials")) || {}).value || {}, matsBefore = JSON.stringify(mats).length;
   // Each order counts once, however often it's read (opened again, or the past orders read twice)
   const seen = ((await kvGet(env, "sv_learned_ids")) || {}).value || {}, seenBefore = Object.keys(seen).length;
+  // The product's shopVOX id (so a new order's item is linked to the real product): kept from every order read, counted or not
+  let ids = 0;
+  for (const o of orders) for (const l of (o && o.lineItems) || []) {
+    const k = String(l.productName || "").trim().toLowerCase(), id = svId(l.productId);
+    if (k && id && l.productType !== "Custom" && all[k] && all[k].id !== id && String(o.txnDate || "").slice(0, 10) >= (all[k].idAt || "")) { all[k].id = id; all[k].idAt = String(o.txnDate || "").slice(0, 10); ids++; }
+  }
   orders = orders.filter(o => { const k = String((o && (o.id || o.txnNumber)) || "").slice(0, 40); if (!k || seen[k]) return false; seen[k] = 1; return true; });
   for (const o of orders) for (const l of (o && o.lineItems) || []) {
     if (l.parentLineItemId) continue;
@@ -3424,6 +3430,7 @@ async function svLearn(env, orders) {
     const k = product.toLowerCase(), when = String(o.txnDate || o.createdAt || "").slice(0, 10);
     const p = all[k] || (all[k] = { product, type: "", saleType: "", uom: "", taxable: true, price: null, n: 0, last: "", fields: {} });
     p.n++;
+    if (svId(l.productId) && l.productType !== "Custom" && when >= (p.idAt || "")) { p.id = l.productId; p.idAt = when; }
     if (!p.last || when >= p.last) {
       p.last = when; p.type = l.productType || p.type; p.saleType = l.saleType || p.saleType; p.uom = l.uom || p.uom; p.taxable = l.taxable !== false;
       const price = Number(l.priceInDollars); if (Number.isFinite(price) && price > 0) p.price = Math.round(price * 100) / 100;
@@ -3944,6 +3951,8 @@ async function svRoute(request, env, url, path, m, user) {
         quantity: Number(it.qty) > 0 ? Number(it.qty) : 1, price_in_dollars: svMoney(it.price), taxable: it.taxable !== false,
         ...(p ? { product_name: p.product, ...(p.type ? { product_type: p.type } : {}), ...(p.saleType ? { sale_type: p.saleType } : {}), ...(p.uom ? { uom: p.uom } : {}) } : {}),
         ...(fields.length ? { custom_fields: fields } : {}),
+        // The real product, so shopVOX links it (with its fields and job) instead of making a one-off custom item
+        ...(svId(it.sv_product_id) || svId(p && p.id) ? { product_id: svId(it.sv_product_id) || svId(p && p.id) } : {}),
         ...(b.send_pricing ? svPricingTry(it) : {}),
       };
     }).filter(it => it.name);
@@ -3957,8 +3966,8 @@ async function svRoute(request, env, url, path, m, user) {
       txn_date: todayNY(), line_items: items,
     };
     let r = await svCall(env, "POST", "/sales_orders", { sales_order: so }), pricingRefused = "";
-    // shopVOX said no to the sizes and dropdowns: make the order without them
-    if (!r.ok && b.send_pricing && r.status >= 400 && r.status < 600 && r.status !== 401 && r.status !== 429) {
+    // shopVOX said no to the product links, sizes or dropdowns: make the order without them, so it's never lost
+    if (!r.ok && (b.send_pricing || so.line_items.some(l => l.product_id)) && r.status >= 400 && r.status < 600 && r.status !== 401 && r.status !== 429) {
       pricingRefused = shopvoxError(r) || String(r.status);
       so.line_items = so.line_items.map(svPlainLine);
       r = await svCall(env, "POST", "/sales_orders", { sales_order: so });
@@ -3967,6 +3976,12 @@ async function svRoute(request, env, url, path, m, user) {
     let o = r.data.salesOrder || r.data;
     // Read it back to see what shopVOX kept (sizes, dropdowns, product, fields, price)
     let check = null;
+    // What shopVOX made of each item (from its own answer, no extra call): linked to the product or a custom one
+    if (!b.send_pricing && Array.isArray(o.lineItems)) {
+      check = svPricingCheck(items, o, pricingRefused);
+      await kvPut(env, "sv_send_check", { at: Date.now(), so: o.txnNumber || "", check, sent: so.line_items.slice(0, 3).map(l => ({ name: l.name, product_id: l.product_id || "", product_name: l.product_name || "" })),
+        got: (o.lineItems || []).slice(0, 3).map(l => ({ name: l.name, productId: l.productId, productType: l.productType, productName: l.productName })) }, 0);
+    }
     if (b.send_pricing) {
       const back = o.id ? await svCall(env, "GET", `/sales_orders/${o.id}`) : null;
       const full = back && back.ok ? back.data.salesOrder || back.data : o;

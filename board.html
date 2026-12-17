@@ -4751,8 +4751,12 @@
     const supplier = supGuess(name);
     change({ materials: [...data().materials, { name, status: "need", ...(supplier ? { supplier } : {}) }] });
   };
+  // The product's shopVOX id (from the price lists or past orders), so shopVOX links the item to the real product
+  const prodId = it => { const p = prodOf(it.product || it.name); return (p && ((p.svTpl && p.svTpl.id) || p.id)) || ""; };
   $("create").onclick = async () => {
     for (const k of TEXT) draft[k] = $("f-" + k).value;
+    // No title typed: the first item's name, so the order isn't blank in shopVOX's lists
+    if (!draft.what.trim()) { const first = draft.items.find(it => it.name.trim()); if (first) draft.what = first.name.trim() + (draft.items.filter(it => it.name.trim()).length > 1 ? " + more" : ""); }
     if (dlgEl.classList.contains("wizard")) {
       const desc = wzDesc() || draft.baseDesc || ""; draft.po = $("wz-po").value.trim();
       if (shopvox && may("shopvox") && $("make-sv").checked) draft.description = desc;
@@ -4767,7 +4771,7 @@
             send_pricing: false,
             items: draft.items.filter(it => it.name.trim()).map(({ calc, calcKeep, autoF, ...it }) => calc ? { ...it,
               mods: Object.fromEntries(Object.entries(calc.A).filter(([, v]) => v !== "" && v !== null)),
-              picks: calc.rows.filter(r => r.r && r.n).map(r => ({ slot: r.slot || r.s, name: r.n })), sv_product_id: calc.svId || "" } : it), parts: draft.items.map(itemParts).filter(Boolean) })
+              picks: calc.rows.filter(r => r.r && r.n).map(r => ({ slot: r.slot || r.s, name: r.n })), sv_product_id: calc.svId || prodId(it) } : { ...it, sv_product_id: prodId(it) }), parts: draft.items.map(itemParts).filter(Boolean) })
         : await api("/api/orders/board", "POST", draft);
       $("create").disabled = false;
       jobs.push(d.job); web = web.filter(w => w.id !== draft.request_id);
