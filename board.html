@@ -983,15 +983,16 @@
   .tab-new { background: var(--grad-pink) !important; box-shadow: 0 6px 18px rgba(196, 87, 122, 0.45) !important; }
   .tabs { box-shadow: 0 -6px 24px -12px rgba(60, 25, 40, 0.35); }
   /* ---------- New sales order: its own full page, roomy and easy to read ---------- */
-  dialog#dlg.wizard { overflow-x: hidden; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; box-shadow: none; background: var(--page); font-size: 1.08rem; overflow: auto; }
-  dialog#dlg.wizard::backdrop { background: var(--page); }
-  dialog#dlg.wizard .dlg-head { background: linear-gradient(180deg, #1b1216 0%, #0f0a0c 100%); color: var(--cream); border: 0; padding: 12px max(20px, calc((100vw - 1120px) / 2)); box-shadow: 0 1px 0 rgba(233, 148, 178, 0.35); }
-  dialog#dlg.wizard .dlg-head h2 { color: var(--cream); font-size: 1.7rem; }
-  dialog#dlg.wizard .dlg-head .sub { color: #cdb9c1; font-size: 0.95rem; }
-  dialog#dlg.wizard #dlg-close { width: auto; height: 42px; border-radius: 10px; padding: 0 16px; font: 700 0.95rem var(--sans); background: transparent; color: var(--cream); border-color: rgba(255, 255, 255, 0.3); }
-  dialog#dlg.wizard #dlg-close::before { content: "Cancel"; }
-  dialog#dlg.wizard #dlg-close { font-size: 0; } dialog#dlg.wizard #dlg-close::before { font-size: 0.95rem; }
-  dialog#dlg.wizard .dlg-body { max-width: 1120px; margin: 0 auto; padding: 0 20px; min-height: calc(100dvh - 70px); display: flex; flex-direction: column; }
+  /* The page fills the window exactly: header on top, one scrolling area, buttons pinned at the bottom. No extra scroll bars. */
+  /* New sales order is a normal page in the app (menu stays on the left), not a popup */
+  dialog#dlg.wizard { position: static; inset: auto; width: auto; max-width: 1080px; height: auto; max-height: none; margin: 0 auto; padding: 0; border-radius: 0; box-shadow: none; background: transparent; overflow: visible; display: block; font-size: 1.06rem; color: var(--text); }
+  dialog#dlg.wizard .dlg-head { position: static; background: none; color: var(--text); border: 0; box-shadow: none; padding: 0 0 6px; align-items: flex-start; }
+  dialog#dlg.wizard .dlg-head h2 { color: var(--text); font-size: 2.3rem; line-height: 1.1; }
+  dialog#dlg.wizard .dlg-head h2::after { content: ""; display: block; width: 44px; height: 3px; border-radius: 3px; margin-top: 8px; background: var(--grad-pink); }
+  dialog#dlg.wizard .dlg-head .sub { color: var(--muted-c); font-size: 0.95rem; margin-top: 6px; }
+  dialog#dlg.wizard #dlg-close { width: auto; height: 42px; border-radius: 10px; padding: 0 16px; background: var(--card); color: var(--text); border: 1px solid var(--field); font-size: 0; }
+  dialog#dlg.wizard #dlg-close::before { content: "Cancel"; font: 700 0.95rem var(--sans); }
+  dialog#dlg.wizard .dlg-body { padding: 0; overflow: visible; display: block; min-height: 0; }
   dialog#dlg.wizard #wz { flex: 1; display: grid; align-content: start; gap: 0; }
   dialog#dlg.wizard #wz[hidden] { display: none; }
   dialog#dlg.wizard .wz-steps { position: sticky; top: 66px; z-index: 2; background: var(--page); margin: 0; padding: 16px 0 14px; }
@@ -1006,7 +1007,7 @@
   dialog#dlg.wizard .wz-chip { min-height: 46px; padding: 9px 18px; font-size: 0.98rem; }
   dialog#dlg.wizard .field > span, dialog#dlg.wizard .field > label, dialog#dlg.wizard label.field, dialog#dlg.wizard .wz-q .field > span { font-size: 0.98rem; }
   dialog#dlg.wizard input:not([type=checkbox]):not([type=radio]), dialog#dlg.wizard select, dialog#dlg.wizard textarea { font-size: 1.05rem; min-height: 50px; }
-  dialog#dlg.wizard .dlg-foot { margin: 18px calc(-1 * max(20px, (100vw - 1120px) / 2 + 20px)) 0; padding: 14px max(20px, calc((100vw - 1120px) / 2 + 20px)); background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(8px); box-shadow: 0 -8px 24px -16px rgba(0, 0, 0, 0.4); }
+  dialog#dlg.wizard .dlg-foot { position: sticky; bottom: 12px; z-index: 5; margin: 16px 0 12px; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-lift); }
   dialog#dlg.wizard .dlg-foot .btn { min-height: 50px; font-size: 1.02rem; padding: 12px 24px; }
   dialog#dlg.wizard .wz-sum { font-size: 1.1rem; }
   dialog#dlg.wizard .wz-steps { position: static; }
@@ -1030,8 +1031,8 @@
   @media (max-width: 700px) {
     dialog#dlg.wizard .wz-pane { padding: 18px 16px 20px; border-radius: 14px; }
     dialog#dlg.wizard .wz-h { font-size: 1.5rem; }
-    dialog#dlg.wizard .dlg-body { padding: 0 12px; }
-    dialog#dlg.wizard .dlg-foot { margin: 14px -12px 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+    dialog#dlg.wizard .dlg-head h2 { font-size: 1.7rem; }
+    dialog#dlg.wizard .dlg-foot { bottom: calc(74px + env(safe-area-inset-bottom)); margin: 12px 0; padding: 10px 12px; }
     dialog#dlg.wizard .wz-types { grid-template-columns: 1fr 1fr; gap: 10px; }
     dialog#dlg.wizard .wz-type img { height: 80px; }
     dialog#dlg.wizard .wz-type b { font-size: 0.98rem; }
@@ -1057,6 +1058,33 @@
   .key-grp details summary { cursor: pointer; color: var(--accent); font-weight: 700; }
   .key-grp details ol { padding-left: 22px; display: grid; gap: 6px; margin-top: 8px; }
   .keys-note { font-size: 0.85rem; margin-top: 10px; }
+  .pv-steps { list-style: none; display: grid; gap: 6px; margin-top: 10px; padding: 0; }
+  .pv-steps li { padding: 8px 12px; border-radius: 10px; }
+  .pv-steps li.ok { background: var(--ok-bg); color: var(--ok); } .pv-steps li.bad { background: var(--late-bg); color: var(--late); font-weight: 700; }
+  /* Boxes in a row keep their own height (a taller neighbour doesn't stretch them) */
+  .field { align-content: start; }
+  dialog#dlg.wizard input[type=date] { height: 50px; }
+  /* Short laptop screens: smaller header, step bar and buttons so more of the form shows */
+  @media (min-width: 701px) and (max-height: 820px) {
+    dialog#dlg.wizard .dlg-head h2 { font-size: 1.9rem; }
+    dialog#dlg.wizard .wz-steps { padding: 8px 0 6px; }
+    dialog#dlg.wizard .wz-steps button { padding: 6px 10px; }
+    dialog#dlg.wizard .wz-steps i { width: 26px; height: 26px; }
+    dialog#dlg.wizard .wz-pane { padding: 18px 24px 22px; gap: 14px; }
+    dialog#dlg.wizard .wz-h { font-size: 1.6rem; }
+    dialog#dlg.wizard .wz-type img { height: 90px; }
+    dialog#dlg.wizard .dlg-foot { padding: 8px 14px; margin-top: 12px; }
+    dialog#dlg.wizard .dlg-foot .btn { min-height: 44px; padding: 9px 22px; }
+  }
+  /* Side menu: thin, hidden scroll bar; tighter on short laptop screens so it fits */
+  .side { scrollbar-width: none; } .side::-webkit-scrollbar { display: none; }
+  @media (min-width: 1000px) and (max-height: 800px) {
+    .side { padding-top: 12px; padding-bottom: 10px; }
+    .side a { min-height: 38px; }
+    .side-new { margin-bottom: 8px; }
+  }
+  /* Thin, quiet scroll bars everywhere instead of thick grey ones */
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted-c) 45%, transparent) transparent; }
   @media (prefers-reduced-motion: reduce) { .card-wrap, .btn, .set-tile, .wz-type, .wz-chip { transition: none !important; transform: none !important; } }
 </style>
 </head>
@@ -1182,6 +1210,9 @@
     </section>
 
     <!-- DESIGNS (the shop's design search on the shop computer) -->
+    <!-- NEW SALES ORDER: its own page (the order form moves in here) -->
+    <section id="view-new" hidden><div id="new-host"></div></section>
+
     <section id="view-designs" hidden>
       <div class="page-head">
         <div><h1>Designs</h1><p class="sub">Search the design library by unit, words on the design, size, what it looks like, or a photo</p></div>
@@ -1422,7 +1453,7 @@
         <ol>
           <li><b>Today</b> is your list for the day. Press the pink button on a line when it's done (like <b>Ordered</b> or <b>Proof Sent</b>) and it goes away.</li>
           <li><b>Orders</b> shows every order three ways: <b>Board</b> (a column for each step), <b>Calendar</b> (what's due each day, and when each step should happen) and <b>List</b> (press a heading to sort).</li>
-          <li><b>Website orders</b> show at the top of Today. If it's for an order you already have, press <b>Add to</b> that order (the app finds orders with the same email, phone, name or unit). Otherwise press <b>Make Sales Order</b>: it's made in shopVOX with everything they sent, photos included.</li>
+          <li><b>Website orders</b> show at the top of Today. If it's for an order you already have, press <b>Add to</b> that order (the app finds orders with the same email, phone, name or unit). Otherwise press <b>Start Sales Order (filled in)</b>: the new sales order page opens with their name, phone, email, what they want, their answers, the date they need it and their notes already filled in. Check each step and press <b>Make Sales Order</b>; their photos go into shopVOX by themselves.</li>
           <li><b>Orders from shopVOX</b> come in by themselves. Under <b>Where are these?</b> on Today, each one has a suggestion worked out from shopVOX (its status, what's paid and how long ago it was due). Tap the suggestion, pick something else, or press <b>Use all suggestions</b>.</li>
           <li>When an order is <b>Ready for Pickup</b>, the to-do list reminds you to call, shows what they still owe, and reminds you again if they haven't picked up.</li>
           <li>Need to remember something? Open the order and fill in <b>Remind me</b>. It shows on the to-do list that day.</li>
@@ -1610,7 +1641,7 @@
   const PROOF = [["", "Not sent yet"], ["sent", "Sent"], ["approved", "Approved"], ["not needed", "No proof needed"]];
   const ENGRAVING = [["", "No engraving"], ["to send", "Needs to go out"], ["at engraver", "At the engraver"], ["back", "Back in shop"]];
   const MAT = [["need", "Need to order"], ["ordered", "Ordered"], ["in", "In the shop"]];
-  const VIEWS = ["today", "orders", "shopping", "files", "designs", "email", "invoices", "team", "settings", "account"];
+  const VIEWS = ["today", "orders", "shopping", "new", "files", "designs", "email", "invoices", "team", "settings", "account"];
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1698,8 +1729,16 @@
   }
 
   // ---------- menu ----------
+  let lastView = "";
   function showView() {
     let v = location.hash.slice(1), fpath = "/";
+    // Leaving the new sales order page with something typed: check first
+    if (v !== "new" && dlgEl.classList.contains("as-page") && dlgEl.open) {
+      if (newHasWork() && !confirm("Leave this new sales order? What you've typed so far won't be kept.")) { history.replaceState(null, "", "#new"); return; }
+      leaveNewPage(); draft = null;
+    }
+    if (v === "new" && !may("edit")) v = "today";
+    if (v === "new" && !(dlgEl.classList.contains("as-page") && dlgEl.open)) { openNew(); return; }
     if (/^files(\/|$)/.test(v)) { try { fpath = "/" + v.slice(6).split("/").map(decodeURIComponent).join("/"); } catch {} v = "files"; }
     if (v === "files" && !nas) v = "today";
     if (v === "designs" && !designs) v = "today";
@@ -1713,6 +1752,8 @@
     if (v === "email") loadInbox(true);
     if (v === "files") { fxOpen(fpath.replace(/\/+$/, "") || "/"); return; }
     if (v === "designs") dsStart();
+    if (v !== "new") lastView = v;
+    document.querySelectorAll("[data-new]").forEach(b => b.classList.toggle("on-page", v === "new"));
     window.scrollTo(0, 0);
   }
   addEventListener("hashchange", () => { if (me) showView(); });
@@ -1846,6 +1887,7 @@
     ["Files from the NAS won't open, or it's very slow", `<ol><li>Check the NAS is turned on and the shop internet is working.</li><li>Press <b>Save &amp; test</b> under <b>NAS files</b> below. It tells you if the app can reach it.</li><li>If someone changed the NAS password, type the new one under <b>NAS files</b>.</li><li>The first time a folder opens can take a few seconds. After that it opens right away.</li></ol>`],
     ["Design Search shows nothing", `<ol><li>Make sure the shop computer is on and Design Search is open on it.</li><li>Press <b>Save &amp; test</b> under <b>Design Search</b> below.</li></ol>`],
     ["Emails don't show on orders", `<ol><li>Open <b>Email</b> in the menu. If it says to reconnect, press <b>Connect Outlook</b> and sign in again.</li><li>If it says email isn't set up, follow the steps under <b>Outlook email</b> below.</li></ol>`],
+    ["Pictures don't show in Design Search or Files", `<ol><li>Press <b>Check previews</b>. It checks everything pictures need and tells you which part isn't working.</li><li>Do what the red line says, then press it again.</li></ol><div class="key-foot" style="margin-top:10px"><button class="btn" type="button" id="pv-check">Check previews</button><span class="key-msg" id="pv-msg" role="status"></span></div><ul class="pv-steps" id="pv-steps"></ul>`],
     ["Prices or costs look wrong", `<ol><li>Export the price lists from shopVOX again (the 5 files).</li><li>Open the <a href="#settings" data-set-go="pricing">Pricing &amp; products</a> tab and load them. The newest files replace the old ones.</li></ol>`],
     ["The most-used items aren't at the top of the lists", `<ol><li>Open the <a href="#settings" data-set-go="pricing">Pricing &amp; products</a> tab and press <b>Read past orders from shopVOX</b>. It only reads orders it hasn't seen yet.</li></ol>`],
     ["Someone can't log in", `<ol><li>Open <a href="#team">Team</a>, find them, and give them a new password.</li><li>Make sure their account is turned on.</li></ol>`],
@@ -1854,6 +1896,15 @@
   let keysData = null, keysLoading = false;
   async function keysLoad() {
     $("fix-list").innerHTML = FIXES.map(([q, a]) => `<details class="fix-q"><summary>${q}</summary><div class="in">${a}</div></details>`).join("");
+    $("pv-check").onclick = async () => {
+      const b = $("pv-check"), m = $("pv-msg"); b.disabled = true; m.className = "key-msg"; m.textContent = "Checking… this can take up to a minute."; $("pv-steps").innerHTML = "";
+      try {
+        const r = await api("/api/orders/keys/test", "POST", { group: "previews" });
+        m.className = "key-msg " + (r.ok ? "ok" : "bad"); m.textContent = r.msg;
+        $("pv-steps").innerHTML = (r.steps || []).map(x => `<li class="${x.ok ? "ok" : "bad"}"><span aria-hidden="true">${x.ok ? "✓" : "✕"}</span> ${esc(x.text)}</li>`).join("");
+      } catch (err) { m.className = "key-msg bad"; m.textContent = err.message; }
+      b.disabled = false;
+    };
     try { keysData = (await api("/api/orders/keys")).keys; } catch (err) { $("keys-box").innerHTML = `<p class="late-txt">${esc(err.message)}</p>`; return; }
     keysDraw();
   }
@@ -3039,6 +3090,40 @@
   }
 
   // ---------- Today: website orders ----------
+  // A website order, turned into a filled-in new sales order: what they're ordering, their answers, dates and notes.
+  // The website's order form uses the same questions as this one (order-config.js), so the answers line up.
+  function webPrefill(w) {
+    const kv = {};
+    for (const l of String(w.summary || "").split("\n")) { const m = l.match(/^([^=:][^:]{0,160}?):\s(.*)$/); if (m && !(m[1].trim() in kv)) kv[m[1].trim()] = m[2].trim(); }
+    const t = otypes().find(x => x.title === (kv["Order type"] || w.type)) || null, answers = {};
+    if (t) for (const q of t.questions || []) {
+      const v = kv[q.label] ?? kv[qLabel(q)]; if (!v) continue;
+      if (q.type === "checks") { const l = v.split(/,\s*/).filter(o => (q.options || []).includes(o)); if (l.length) answers[q.id] = l; }
+      else if (q.type === "radio" || q.type === "select") { if (!q.options || q.options.includes(v)) answers[q.id] = v; }
+      else if (q.type === "dims") { const m = v.match(/([\d.]+)\s*[×x]\s*([\d.]+)/); if (m) answers[q.id] = { w: m[1], h: m[2] }; }
+      else if (q.type === "sizes") { const o = {}; for (const [, z, n] of v.matchAll(/([^,×]+?)\s*×\s*(\d+)/g)) o[z.trim()] = n; if (Object.keys(o).length) answers[q.id] = o; }
+      else answers[q.id] = v;
+    }
+    const example = kv["Starting point"] || "";
+    const extra = [kv["Notes"] && `Customer's notes: ${kv["Notes"]}`, kv["Pick up or ship"] && `Pick up or ship: ${kv["Pick up or ship"]}`,
+      kv["Shipping address"] && `Ship to: ${kv["Shipping address"]}`, kv["Getting items to us"] && `Getting items to us: ${kv["Getting items to us"]}`,
+      kv["Ordering for"] && `Ordering for: ${kv["Ordering for"]}`, kv["Surprise"] && `Surprise: ${kv["Surprise"]}`, kv["Discount / referral code"] && `Code: ${kv["Discount / referral code"]}`,
+      kv["Best way to reach"] && `Best way to reach: ${kv["Best way to reach"]}`].filter(Boolean);
+    return { customer: w.unit || w.name, phone: w.phone, email: w.email, what: "", request_id: w.id,
+      type: t ? t.id : "", example, exPicked: !!example, answers,
+      due: /^\d{4}-\d{2}-\d{2}$/.test(w.needed_by) ? w.needed_by : "",
+      notes: [`Website order ${w.ref}${w.name && w.unit ? ` from ${w.name}` : ""}`, ...extra, `Everything they sent: ${w.url}`].join("\n") };
+  }
+  // One or two readable lines about what they want (the website sends a long form)
+  function webShort(w) {
+    const pre = webPrefill(w), t = otypes().find(x => x.id === pre.type);
+    if (!t) return String(w.summary || "").replace(/^Order reference:.*\n*/i, "").slice(0, 300);
+    const bits = (t.questions || []).filter(q => q.type !== "note" && pre.answers[q.id]).slice(0, 5).map(q => {
+      const v = pre.answers[q.id];
+      return Array.isArray(v) ? v.join(", ") : typeof v === "object" ? Object.entries(v).map(([k, n]) => q.type === "dims" ? n : `${k} ${n}`).join(q.type === "dims" ? " × " : ", ") : String(v);
+    }).filter(Boolean);
+    return [pre.example || t.title, ...bits].join(" · ").slice(0, 300);
+  }
   function renderWeb() {
     $("web").hidden = !web.length;
     $("web-n").textContent = web.length;
@@ -3049,12 +3134,12 @@
       return `<div class="wrow">
       <div class="top"><span><span class="who">${esc(w.name || "Customer")}</span>${w.unit ? ` <span class="muted">· ${esc(w.unit)}</span>` : ""}</span>
         <span class="meta">${esc(w.type || "Website order")} · ${esc(w.ref)} · sent ${shortDate(String(w.created_at).slice(0, 10))}${need}</span></div>
-      <div class="sum">${esc(w.summary)}</div>
+      <div class="sum">${esc(webShort(w))}</div>
       <div class="meta">${[w.email, w.phone].filter(Boolean).map(esc).join(" · ")}${w.files ? ` · ${w.files} photo${w.files === 1 ? "" : "s"}` : ""} · <a href="${esc(w.url)}" target="_blank" rel="noopener">See everything they sent</a></div>
       ${m ? `<div class="match"><span>Looks like <b>${m.so ? "SO " + esc(m.so) : esc(m.customer || "an order")}</b>${m.so && m.customer ? " · " + esc(m.customer) : ""}<small>${esc(m.why.join(", "))}${m.what ? " · " + esc(m.what) : ""}</small></span>
         <button class="btn small" type="button" data-wlink="${i}:${m.id}">Add to ${m.so ? "SO " + esc(m.so) : "this order"}</button></div>` : ""}
       <div class="acts">
-        <button class="btn${m ? " white" : ""} small" type="button" data-wnew="${i}">${shopvox && may("shopvox") ? "Make Sales Order" : "Add to Board"}</button>
+        <button class="btn${m ? " white" : ""} small" type="button" data-wnew="${i}">${shopvox && may("shopvox") ? "Start Sales Order (filled in)" : "Add to Board"}</button>
         <label class="inline"><span class="sr-only">Add to another order</span><select data-wpick="${i}"><option value="">Add to ${m ? "a different" : "an"} order…</option>${openJobs.map(j => `<option value="${j.id}">${esc(j.customer || "Order")}${j.so ? " · SO " + esc(j.so) : ""}</option>`).join("")}</select></label>
         <button class="linkbtn" type="button" data-wnot="${i}">Not an order</button>
       </div></div>`;
@@ -3076,9 +3161,10 @@
     });
     box.querySelectorAll("[data-wnew]").forEach(b => b.onclick = () => {
       const w = web[+b.dataset.wnew];
-      openNew({ customer: w.unit || w.name, what: w.type, phone: w.phone, email: w.email,
-        due: /^\d{4}-\d{2}-\d{2}$/.test(w.needed_by) ? w.needed_by : "", notes: `Website order ${w.ref}${w.name && w.unit ? ` from ${w.name}` : ""}\n${w.url}`, request_id: w.id,
-        description: `Website order ${w.ref}${w.name ? " from " + w.name : ""}\nEverything they sent (answers and photos): ${w.url}\n\n${w.summary}` });
+      openNew(webPrefill(w));
+      // Look the customer up in shopVOX right away, so she can tap the right one
+      setTimeout(() => { const c = $("f-customer"); if (c.value.trim()) c.dispatchEvent(new Event("input", { bubbles: true })); }, 50);
+      toast(`Filled in from website order ${w.ref}. Check each step, then make the sales order.`);
     });
   }
 
@@ -4111,12 +4197,21 @@
   $("prod-learn").onclick = async () => {
     const b = $("prod-learn"); b.disabled = true;
     try {
-      for (let page = 1; page <= 150; page++) {
+      const wait = ms => new Promise(ok => setTimeout(ok, ms));
+      let page = +(localStorage.getItem("wp-learn-page") || 1), last = null;
+      while (page <= 150) {
         b.textContent = `Reading past orders… page ${page}`;
         const r = await api("/api/orders/sv/products/learn", "POST", { page });
-        $("prod-status").textContent = `Read ${r.read.toLocaleString()} past orders · ${r.products} products found so far. You can keep working; leave this page open.`;
-        if (!r.more) break;
-        if (r.fetched) await new Promise(ok => setTimeout(ok, 800));   // easy on shopVOX
+        if (r.slow) {
+          // shopVOX asked us to slow down: wait, then try the same page again (orders already read are skipped)
+          for (let s = r.wait; s > 0; s--) { $("prod-status").textContent = `shopVOX asked the app to slow down. Carrying on by itself in ${s} seconds… (${last ? last.read.toLocaleString() + " orders read so far" : "nothing lost"})`; await wait(1000); }
+          continue;
+        }
+        last = r;
+        $("prod-status").textContent = `Read ${r.read.toLocaleString()} past orders · ${r.products} products found so far. You can keep working; leave the app open.`;
+        if (!r.more) { localStorage.removeItem("wp-learn-page"); break; }
+        page++; localStorage.setItem("wp-learn-page", page);
+        if (r.fetched) await wait(2500);   // easy on shopVOX
       }
     } catch (err) { $("prod-status").textContent = "Stopped: " + err.message + " Press the button to pick up where it left off."; b.disabled = false; b.textContent = "Read past orders from shopVOX"; return; }
     b.disabled = false; b.textContent = "Read past orders from shopVOX"; prodStatus();
@@ -4229,6 +4324,7 @@
     $("wz-finish-a").appendChild($("wz-po").closest(".field"));
     $("wz-po").value = draft.po || "";
     $("f-what").dataset.auto = draft.what ? "" : "1";
+    if (draft.type) wzAutoTitle();
     wzGo("customer");
   }
   function wzDone(k) {
@@ -4256,6 +4352,7 @@
     $("dlg-sub").textContent = `Step ${at + 1} of ${steps.length}` + (draft.customer || $("f-customer").value ? " · " + ($("f-customer").value || draft.customer) : "");
     wzFoot();
     dlgEl.scrollTop = 0; const bd = dlgEl.querySelector(".dlg-body"); if (bd) bd.scrollTop = 0;
+    if (dlgEl.classList.contains("as-page")) window.scrollTo(0, 0);
     const first = document.querySelector(`.wz-pane[data-wz="${k}"] input:not([type=checkbox]):not([type=file]), .wz-pane[data-wz="${k}"] textarea`);
     if (first && k === "customer" && matchMedia("(hover: hover)").matches && !first.value) setTimeout(() => first.focus({ preventScroll: true }), 30);
   }
@@ -4397,11 +4494,25 @@
     $("new-sv").hidden = !shopvox || !may("shopvox"); $("sv-box").hidden = true; $("mail-box").hidden = true; $("make-sv").checked = true; $("new-sv-parts").hidden = false;
     if (shopvox) { drawItems(); if (!svProducts) loadProducts().then(() => draft && drawItems()); }
     fillDialog(); $("saved").textContent = ""; $("hist-box").hidden = true;
-    wzStart(); dlgEl.showModal(); $("f-customer").focus();
+    wzStart();
+    // It opens as its own page (#new), with the menu still there
+    if (dlgEl.open) dlgEl.close();
+    $("new-host").appendChild(dlgEl); dlgEl.classList.add("as-page"); dlgEl.show();
+    if (location.hash !== "#new") location.hash = "#new"; else showView();
+    $("f-customer").focus();
   }
+  // Leaving the new-order page: put the order window back where popups live
+  function leaveNewPage() {
+    if (!dlgEl.classList.contains("as-page")) return;
+    if (dlgEl.open) dlgEl.close();
+    dlgEl.classList.remove("as-page", "wizard"); document.body.appendChild(dlgEl);
+  }
+  // Something typed in the new order that leaving would lose?
+  const newHasWork = () => !!(draft && ($("f-customer").value.trim() || draft.type || (draft.items || []).some(it => it.name.trim()) || newFiles.length));
   function openJob(j) {
     pickWarm();
     if (!j) return;
+    if (dlgEl.classList.contains("as-page")) { leaveNewPage(); if (location.hash === "#new") { history.replaceState(null, "", "#" + (lastView || "orders")); showView(); } }
     wzRestore(); $("create").hidden = false; $("create").disabled = false;
     current = j; draft = null;
     dlgEl.classList.remove("is-new"); $("due-quick").hidden = true; $("cust-hits").hidden = true;
@@ -4529,7 +4640,8 @@
         : await api("/api/orders/board", "POST", draft);
       $("create").disabled = false;
       jobs.push(d.job); web = web.filter(w => w.id !== draft.request_id);
-      dlgEl.close(); render();
+      if (!dlgEl.classList.contains("as-page")) dlgEl.close();
+      render();
       openJob(d.job);
       toast(toSv ? `✓ Sales order ${d.job.so} is made in shopVOX and on the board` : "✓ Added to the board");
       if (toSv && newFiles.length && d.job.sv_id) {
@@ -4545,7 +4657,7 @@
     await api(`/api/orders/board/${current.id}`, "DELETE");
     jobs = jobs.filter(j => j.id !== current.id); dlgEl.close(); render();
   };
-  $("dlg-close").onclick = () => dlgEl.close();
+  $("dlg-close").onclick = () => { if (dlgEl.classList.contains("as-page")) location.hash = "#" + (lastView || "orders"); else dlgEl.close(); };
   dlgEl.addEventListener("close", () => { if (!dlgEl.open) { current = null; draft = null; } });
   document.querySelectorAll("[data-new]").forEach(b => b.onclick = () => openNew());
 
