@@ -1115,6 +1115,14 @@
     .wz-aside { bottom: calc(66px + env(safe-area-inset-bottom)); }
     #wz-foot-host .wz-sum { display: none !important; }
   }
+
+  /* Email page: tabs, search, and what to do with each email */
+  .mail-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 12px; }
+  .mail-tools .seg button span:not(:empty) { margin-left: 4px; background: var(--accent); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 0.75rem; }
+  #mail-q { flex: 1 1 240px; min-height: 42px; }
+  .mail-extra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 4px 12px 26px; }
+  .mail-maybe { display: inline-flex; gap: 6px; align-items: center; background: var(--warn-bg); color: var(--text); border-radius: 10px; padding: 4px 10px; font-size: 0.88rem; }
+  .mail-done { margin-left: auto; }
 </style>
 </head>
 <body>
@@ -1336,6 +1344,10 @@
     <!-- EMAIL -->
     <section id="view-email" hidden>
       <div class="page-head"><h1>Email</h1><button class="btn white small" type="button" id="inbox-refresh">Refresh</button></div>
+      <div class="mail-tools" id="mail-tools" hidden>
+        <div class="seg" id="mail-tabs" role="tablist"><button type="button" data-mt="all">All <span></span></button><button type="button" data-mt="off">Needs an order <span></span></button><button type="button" data-mt="on">On an order <span></span></button><button type="button" data-mt="unread">Unread <span></span></button></div>
+        <input id="mail-q" type="search" placeholder="Search who or what it's about" autocomplete="off">
+      </div>
       <div class="panel">
         <p class="muted" id="mail-note"></p>
         <ul class="mail-list" id="inbox"></ul>
@@ -2953,17 +2965,32 @@
       <span style="min-width:0"><span class="who">${m.sent ? "To " + esc((m.to[0] || {}).name || (m.to[0] || {}).email || "") : esc(m.from.name || m.from.email)}</span>${m.files ? " 📎" : ""}<br>
         <span class="subj">${esc(m.subject)}</span><br><span class="prev">${esc(m.preview)}</span></span>
       <span class="when2">${mailWhen(m.at)}</span></button>
-      ${withOrders ? `<div class="mail-extra">${m.orders.length ? m.orders.map(o => `<button class="flag green" type="button" data-oj="${o.id}" style="border:0;cursor:pointer">${esc(o.customer || "Order")}${o.so ? " · SO " + esc(o.so) : ""}${o.done ? " (picked up)" : ""}</button>`).join("")
-        : may("edit") ? `<label class="inline"><span class="sr-only">Add this sender to an order</span><select data-link="${i}"><option value="">Add ${esc(m.from.email)} to an order…</option>${jobs.filter(j => j.stage !== "done").map(j => `<option value="${j.id}">${esc(j.customer || "Order")}${j.so ? " · SO " + esc(j.so) : ""}</option>`).join("")}</select></label>` : `<span class="muted">Not on an order</span>`}</div>` : ""}
+      ${withOrders ? `<div class="mail-extra">${m.orders.length ? m.orders.map(o => `<button class="flag green" type="button" data-oj="${o.id}" style="border:0;cursor:pointer" title="${o.how === "so" ? "The email names this SO number" : o.how === "ref" ? "The email names this website order" : "From the customer's email address"}">${esc(o.customer || "Order")}${o.so ? " · SO " + esc(o.so) : ""}${o.done ? " (picked up)" : ""}${o.how === "so" || o.how === "ref" ? " ✦" : ""}</button>`).join("")
+        : may("edit") ? `${(m.maybe || []).map(o => `<span class="mail-maybe">Same company as <b>${esc(o.customer || "an order")}${o.so ? " · SO " + esc(o.so) : ""}</b>? <button type="button" class="linkbtn" data-mlink="${i}:${o.id}">Yes, link it</button></span>`).join("")}
+          <label class="inline"><span class="sr-only">Add this sender to an order</span><select data-link="${i}"><option value="">Link to an order…</option>${jobs.filter(j => j.stage !== "done").slice().sort((a, b) => String(a.customer || "").localeCompare(String(b.customer || ""))).map(j => `<option value="${j.id}">${esc(j.customer || "Order")}${j.so ? " · SO " + esc(j.so) : ""}${j.what ? " · " + esc(String(j.what).slice(0, 40)) : ""}</option>`).join("")}</select></label>
+          <button type="button" class="btn white small" data-mnew="${i}">+ New sales order</button>` : `<span class="muted">Not on an order</span>`}
+        ${may("edit") ? `<button type="button" class="linkbtn mail-done" data-mdone="${i}" title="Move it to Outlook's Archive folder">Done ✓</button>` : ""}</div>` : ""}
     </li>`).join("");
   }
   function wireMail(box, list, job) {
     box.querySelectorAll("[data-mail]").forEach(b => b.onclick = () => openMail(list[+b.dataset.mail], job || jobs.find(j => (list[+b.dataset.mail].orders || []).some(o => o.id === j.id))));
     box.querySelectorAll("[data-oj]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.oj)));
-    box.querySelectorAll("[data-link]").forEach(sel => sel.onchange = async () => {
-      const m = list[+sel.dataset.link], j = jobs.find(x => x.id === +sel.value); if (!j) return;
+    const link = async (m, j) => {
       const emails = [...new Set([...(j.email || "").split(/[,;\s]+/).filter(Boolean), m.from.email])].join(", ");
-      try { await saveJob(j.id, { email: emails }); loadInbox(true); } catch (err) { alert(err.message); }
+      try { await saveJob(j.id, { email: emails }); toast(`✓ ${m.from.email} is on ${j.customer || "the order"} now. Their emails show there from now on.`); loadInbox(true); } catch (err) { alert(err.message); }
+    };
+    box.querySelectorAll("[data-link]").forEach(sel => sel.onchange = () => { const j = jobs.find(x => x.id === +sel.value); if (j) link(list[+sel.dataset.link], j); });
+    box.querySelectorAll("[data-mlink]").forEach(b => b.onclick = () => { const [i, id] = b.dataset.mlink.split(":"); const j = jobs.find(x => x.id === +id); if (j) link(list[+i], j); });
+    // A new sales order from an email: the sender and what it's about filled in
+    box.querySelectorAll("[data-mnew]").forEach(b => b.onclick = () => {
+      const m = list[+b.dataset.mnew];
+      openNew({ customer: m.from.name || m.from.email, email: m.from.email, notes: `From their email "${m.subject}" (${mailWhen(m.at)})` });
+      if ($("f-customer").value) $("f-customer").dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    box.querySelectorAll("[data-mdone]").forEach(b => b.onclick = async () => {
+      const m = list[+b.dataset.mdone], li = b.closest("li"); b.disabled = true;
+      try { await api("/api/orders/mail/archive", "POST", { id: m.id }); inbox = inbox.filter(x => x.id !== m.id); li.remove(); mailCounts(); toast("Moved to Archive in Outlook."); }
+      catch (err) { b.disabled = false; alert(err.message); }
     });
   }
   async function loadInbox(fresh) {
@@ -2976,9 +3003,9 @@
       const d = await api("/api/orders/mail/inbox" + (fresh ? "?fresh=1" : ""));
       inbox = d.list;
     } catch (err) { $("mail-note").textContent = err.message; return; }
-    $("mail-note").innerHTML = `The newest emails in the shop's inbox. Emails from a customer on an order show that order; press it to open the order. Not on an order yet? Pick one to add that address to it, and their emails show in the order from then on.`;
-    $("inbox").innerHTML = mailRows(inbox, true) || `<li class="muted">No emails.</li>`;
-    wireMail($("inbox"), inbox);
+    $("mail-note").innerHTML = `The newest emails in the shop's inbox. They connect to an order by themselves when they come from the customer's email or name the SO number (✦). Link the rest once, and that person's emails connect from then on. <b>Done</b> moves an email to Outlook's Archive.`;
+    $("mail-tools").hidden = false;
+    mailDraw();
     const news = inbox.filter(m => !m.read && m.orders.length);
     $("n-email").textContent = news.length || "";
     $("today-mail").hidden = !news.length;
@@ -2986,6 +3013,20 @@
     wireMail($("today-mail-list"), news);
   }
   $("inbox-refresh").onclick = () => loadInbox(true);
+  // Tabs and search on the Email page
+  let mailTab = "all";
+  const MAIL_TABS = { all: () => true, off: m => !m.orders.length, on: m => m.orders.length > 0, unread: m => !m.read };
+  function mailCounts() {
+    document.querySelectorAll("[data-mt]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.mt === mailTab); const n = inbox.filter(MAIL_TABS[b.dataset.mt]).length; b.querySelector("span").textContent = b.dataset.mt === "all" || !n ? "" : n; });
+  }
+  function mailDraw() {
+    const q = $("mail-q").value.trim().toLowerCase();
+    const shown = inbox.filter(MAIL_TABS[mailTab]).filter(m => !q || `${m.from.name} ${m.from.email} ${m.subject} ${m.preview} ${m.orders.map(o => o.customer + " " + o.so).join(" ")}`.toLowerCase().includes(q));
+    $("inbox").innerHTML = mailRows(shown, true) || `<li class="muted" style="padding:14px 4px">${q ? "Nothing matches that." : mailTab === "off" ? "Every email here is on an order. 🎉" : "No emails."}</li>`;
+    wireMail($("inbox"), shown); mailCounts();
+  }
+  document.querySelectorAll("[data-mt]").forEach(b => b.onclick = () => { mailTab = b.dataset.mt; mailDraw(); });
+  $("mail-q").oninput = () => mailDraw();
 
   // An order's emails
   async function loadOrderMail(fresh) {

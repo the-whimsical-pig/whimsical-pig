@@ -4024,6 +4024,50 @@ const msLite = m => ({
 const MS_SELECT = "id,subject,from,toRecipients,receivedDateTime,sentDateTime,isRead,hasAttachments,bodyPreview,conversationId";
 const msId = v => /^[A-Za-z0-9=+\/_\-]{1,400}$/.test(String(v || "")) ? String(v) : "";
 
+// Which order an email belongs to. Surest first: the sender's address is on the order; the email names an SO number or a
+// website order number (then the sender's address is added to that order, so their next emails connect by themselves);
+// else someone at the same company (same email domain) is on an order: offered as a guess.
+const MAIL_FREE = /^(gmail|googlemail|yahoo|ymail|hotmail|outlook|live|msn|aol|icloud|me|mac|comcast|verizon|att|sbcglobal|protonmail|proton|gmx|mail|rr|twcny\.rr|nycap\.rr|frontiernet|charter|spectrum|windstream|optonline|cox|earthlink)\.(com|net|me|org)$|\.mil$|\.gov$|\.edu$/i;
+const MAIL_ROBOT = /(^|[._-])(no-?reply|do-?not-?reply|notifications?|mailer|bounce|postmaster|alerts?)([._-]|@)|@(.*\.)?(shopvox\.com|thewhimsicalpig\.com|square(up)?\.com|paypal\.com)$/i;
+async function mailMatch(env, list) {
+  const { results } = await env.DB.prepare(`SELECT id, email, customer, so, stage, request_id FROM board_jobs WHERE stage != 'done' OR updated_at > datetime('now', '-90 days')`).all();
+  const refs = (await env.DB.prepare(`SELECT ref, job_id FROM requests WHERE job_id IS NOT NULL AND created_at > datetime('now', '-365 days')`).all()).results;
+  const own = ((((await kvGet(env, "ms_mail")) || {}).value || {}).account || "").toLowerCase();
+  const card = (j, how) => ({ id: j.id, customer: j.customer, so: j.so, done: j.stage === "done", how });
+  const byEmail = {}, byDomain = {}, bySo = {}, byId = {};
+  for (const j of results) {
+    byId[j.id] = j;
+    if (j.so) bySo[String(j.so)] = j;
+    for (const e of String(j.email || "").toLowerCase().split(/[,;\s]+/).filter(x => x.includes("@"))) {
+      (byEmail[e] = byEmail[e] || []).push(j);
+      const d = e.split("@")[1]; if (d && !MAIL_FREE.test(d)) (byDomain[d] = byDomain[d] || new Set()).add(j);
+    }
+  }
+  const byRef = {}; for (const r of refs) if (byId[r.job_id]) byRef[String(r.ref).toUpperCase()] = byId[r.job_id];
+  const add = [];
+  const out = list.map(x => {
+    const from = x.from.email, text = `${x.subject} ${x.preview}`;
+    if (byEmail[from]) return { ...x, orders: byEmail[from].map(j => card(j, "email")), maybe: [] };
+    const hits = new Map();
+    for (const mm of text.matchAll(/(?:\bS\.?\s?O\.?\s*#?|\bsales\s+order\s*#?|\border\s*#|#)\s*(\d{3,6})\b/gi)) { const j = bySo[mm[1]]; if (j) hits.set(j.id, card(j, "so")); }
+    for (const mm of text.matchAll(/\bWP-[A-Z0-9-]{4,20}\b/gi)) { const j = byRef[mm[0].toUpperCase()]; if (j) hits.set(j.id, card(j, "ref")); }
+    if (hits.size) {
+      if (hits.size === 1 && from && from !== own && !MAIL_ROBOT.test(from)) add.push([[...hits.keys()][0], from]);
+      return { ...x, orders: [...hits.values()], maybe: [] };
+    }
+    const d = from.split("@")[1] || "";
+    return { ...x, orders: [], maybe: d && byDomain[d] ? [...byDomain[d]].slice(0, 3).map(j => card(j, "domain")) : [] };
+  });
+  // Remember the sender on that order (once), so the order shows all their emails from now on
+  for (const [id, e] of add) {
+    const j = byId[id], have = String(j.email || "").toLowerCase().split(/[,;\s]+/).filter(Boolean);
+    if (have.includes(e) || have.length >= 6) continue;
+    have.push(e); j.email = have.join(", ");
+    await env.DB.prepare(`UPDATE board_jobs SET email = ? WHERE id = ?`).bind(j.email, id).run();
+  }
+  return out;
+}
+
 async function mailRoute(request, env, url, path, m, user) {
   const owner = user.role === "owner";
   if (path === "/api/orders/mail/status" && m === "GET") {
@@ -4075,14 +4119,21 @@ async function mailRoute(request, env, url, path, m, user) {
   // The newest inbox emails, each matched to the order(s) with that customer's email
   if (path === "/api/orders/mail/inbox" && m === "GET") {
     const v = await cached("inbox", 60, fresh, async () => {
-      const r = await msCall(env, "GET", `/me/mailFolders/inbox/messages?$top=40&$orderby=receivedDateTime desc&$select=${MS_SELECT}`);
+      const r = await msCall(env, "GET", `/me/mailFolders/inbox/messages?$top=60&$orderby=receivedDateTime desc&$select=${MS_SELECT}`);
       return r.ok ? { list: (r.data.value || []).map(msLite), at: Date.now() } : { error: r.error };
     });
     if (v.error) return json(v, 502);
-    const { results } = await env.DB.prepare(`SELECT id, email, customer, so, stage FROM board_jobs WHERE email != '' AND (stage != 'done' OR updated_at > datetime('now', '-60 days'))`).all();
-    const byEmail = {};
-    for (const j of results) for (const e of j.email.toLowerCase().split(/[,;\s]+/).filter(Boolean)) (byEmail[e] = byEmail[e] || []).push({ id: j.id, customer: j.customer, so: j.so, done: j.stage === "done" });
-    return json({ ...v, list: v.list.map(x => ({ ...x, orders: byEmail[x.from.email] || [] })) });
+    return json({ ...v, list: await mailMatch(env, v.list) });
+  }
+  // Done with an email: it goes to Outlook's Archive folder (still there to find later)
+  if (path === "/api/orders/mail/archive" && m === "POST") {
+    if (!can(user, "edit")) return json({ error: "Your account isn't set up to do that. Ask the owner." }, 403);
+    const id = msId((await readJson(request)).id);
+    if (!id) return json({ error: "Unknown email." }, 400);
+    const r = await msCall(env, "POST", `/me/messages/${encodeURIComponent(id)}/move`, { destinationId: "archive" });
+    if (!r.ok) return json({ error: r.error }, 502);
+    await forget();
+    return json({ ok: true });
   }
   // Every email to or from one customer (any folder), newest first
   if (path === "/api/orders/mail/with" && m === "GET") {
