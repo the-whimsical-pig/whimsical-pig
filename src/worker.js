@@ -3296,6 +3296,37 @@ function svTpl(l) {
     items: lp.pricingItems.slice(0, 40).map(x => ({ ...svPart(x), key: x.requirementId ? "r:" + x.requirementId : "i:" + String(x.name || "").toLowerCase().slice(0, 160), r: x.requirementId ? 1 : 0 })),
   };
 }
+// Sizes, options and dropdown picks for a line, in the shape shopVOX's own line items show them (lineItemPricing).
+// shopVOX doesn't document taking these, so the app reads the order back afterwards to see what it kept.
+function svPricingTry(it) {
+  const mods = it.mods && typeof it.mods === "object" ? Object.entries(it.mods).slice(0, 30)
+    .filter(([k]) => /^[A-Za-z_][\w]{0,40}$/.test(k)).map(([name, v]) => ({ name, value: typeof v === "boolean" ? v : String(v ?? "").slice(0, 30) })) : [];
+  const picks = (Array.isArray(it.picks) ? it.picks : []).slice(0, 20).map(x => ({ name: cleanText(x && x.name, 160), requirement_name: cleanText(x && x.slot, 80), item_type: "Material" })).filter(x => x.name);
+  if (!mods.length && !picks.length) return {};
+  const pid = svId(it.sv_product_id);
+  return {
+    ...(pid ? { product_id: pid } : {}),
+    line_item_pricing_attributes: { use_template: true, pricing_attributes: mods, pricing_attributes_attributes: mods, pricing_items: picks, pricing_items_attributes: picks },
+  };
+}
+function svPlainLine(l) { const { product_id, line_item_pricing_attributes, ...rest } = l; return rest; }
+function svPricingCheck(sent, o, refused) {
+  const lines = (o && o.lineItems) || [];
+  return sent.map((s, i) => {
+    const l = lines.find(x => +x.position === i + 1) || lines[i] || {}, lp = l.lineItemPricing || {};
+    const want = s.line_item_pricing_attributes ? s.line_item_pricing_attributes.pricing_attributes : [];
+    const have = Object.fromEntries((lp.pricingAttributes || []).map(a => [a.name, a.value]));
+    const sizes = want.length ? want.filter(a => String(have[a.name]) === String(a.value) && String(a.value) !== "" && a.value !== false).length : null;
+    const picks = s.line_item_pricing_attributes ? s.line_item_pricing_attributes.pricing_items : [];
+    const names = new Set((lp.pricingItems || []).map(x => String(x.name || "").toLowerCase()));
+    return {
+      item: s.name, refused: refused || "", product: !!l.productName, fields: (l.customFields || []).some(f => f.value),
+      sizes, sizes_sent: want.filter(a => String(a.value) !== "" && a.value !== false).length,
+      dropdowns: picks.filter(x => names.has(x.name.toLowerCase())).length, dropdowns_sent: picks.length,
+      price_ok: Math.abs(Number(l.priceInDollars) - Number(s.price_in_dollars)) < 0.01, price_now: Number(l.priceInDollars),
+    };
+  });
+}
 // Every material seen on an order, with its price then: fills gaps in the price lists
 function svMatSeen(mats, x, when) {
   if (!x || x.itemType !== "Material" || !x.name || !(svNum(x.priceInDollars) > 0)) return;
@@ -3617,11 +3648,13 @@ async function svRoute(request, env, url, path, m, user) {
     const products = (Array.isArray(b.products) ? b.products : []).slice(0, 3000).filter(x => Array.isArray(x) && x[0])
       .map(x => [str(x[0], 160), str(x[1], 60), str(x[2], 60), str(x[3], 20), num(x[4]), str(x[5], 20), str(x[6], 20), x[7] ? 1 : 0, str(x[8], 30)]);
     const mods = (Array.isArray(b.mods) ? b.mods : []).slice(0, 500).filter(x => Array.isArray(x) && x[0]).map(x => [str(x[0], 40), str(x[1], 90), x[2] === "b" ? "b" : "n", str(x[3], 12)]);
-    if (!materials.length && !products.length && !mods.length) return json({ error: "Nothing to load: pick the CSV files shopVOX exported." }, 400);
-    const text = JSON.stringify({ materials, products, mods });
+    let templates = b.templates && typeof b.templates === "object" && !Array.isArray(b.templates) ? b.templates : {};
+    if (JSON.stringify(templates).length > 600000) templates = {};
+    if (!materials.length && !products.length && !mods.length && !Object.keys(templates).length) return json({ error: "Nothing to load: pick the files shopVOX exported." }, 400);
+    const text = JSON.stringify({ materials, products, mods, templates });
     const size = 400000, parts = Math.ceil(text.length / size);
     for (let i = 0; i < parts; i++) await kvPut(env, "pb:" + i, text.slice(i * size, (i + 1) * size), 0);
-    const meta = { at: Date.now(), by: user.name || "", parts, materials: materials.length, products: products.length, mods: mods.length };
+    const meta = { at: Date.now(), by: user.name || "", parts, materials: materials.length, products: products.length, mods: mods.length, templates: Object.keys(templates).length };
     await kvPut(env, "pb:meta", meta, 0);
     return json({ ok: true, meta });
   }
@@ -3664,6 +3697,7 @@ async function svRoute(request, env, url, path, m, user) {
         quantity: Number(it.qty) > 0 ? Number(it.qty) : 1, price_in_dollars: svMoney(it.price), taxable: it.taxable !== false,
         ...(p ? { product_name: p.product, ...(p.type ? { product_type: p.type } : {}), ...(p.saleType ? { sale_type: p.saleType } : {}), ...(p.uom ? { uom: p.uom } : {}) } : {}),
         ...(fields.length ? { custom_fields: fields } : {}),
+        ...(b.send_pricing ? svPricingTry(it) : {}),
       };
     }).filter(it => it.name);
     const companyId = svId(b.company_id), name = cleanText(b.customer, 120);
@@ -3674,9 +3708,23 @@ async function svRoute(request, env, url, path, m, user) {
       ...(svDateIn(b.due) ? { due_date: b.due } : {}), ...(cleanText(b.po, 60) ? { customer_po_number: cleanText(b.po, 60) } : {}),
       txn_date: todayNY(), line_items: items,
     };
-    const r = await svCall(env, "POST", "/sales_orders", { sales_order: so });
+    let r = await svCall(env, "POST", "/sales_orders", { sales_order: so }), pricingRefused = "";
+    // shopVOX said no to the sizes and dropdowns: make the order without them
+    if (!r.ok && b.send_pricing && r.status >= 400 && r.status < 600 && r.status !== 401 && r.status !== 429) {
+      pricingRefused = shopvoxError(r) || String(r.status);
+      so.line_items = so.line_items.map(svPlainLine);
+      r = await svCall(env, "POST", "/sales_orders", { sales_order: so });
+    }
     if (!r.ok) return fail(r);
-    const o = r.data.salesOrder || r.data;
+    let o = r.data.salesOrder || r.data;
+    // Read it back to see what shopVOX kept (sizes, dropdowns, product, fields, price)
+    let check = null;
+    if (b.send_pricing) {
+      const back = o.id ? await svCall(env, "GET", `/sales_orders/${o.id}`) : null;
+      const full = back && back.ok ? back.data.salesOrder || back.data : o;
+      check = svPricingCheck(items, full, pricingRefused);
+      await kvPut(env, "sv_send_check", { at: Date.now(), so: full.txnNumber || "", check, sent: so.line_items.slice(0, 3), got: (full.lineItems || []).slice(0, 3) }, 0);
+    }
     const job = await svToBoard(env, o, user, `Made sales order ${o.txnNumber || ""} in shopVOX`.trim());
     // The board's own details from the form
     const extra = {};
@@ -3689,7 +3737,7 @@ async function svRoute(request, env, url, path, m, user) {
       await env.DB.prepare(`UPDATE requests SET job_id = ? WHERE id = ?`).bind(job.id, extra.request_id).run();
       if (o.id) await webPhotosToSv(env, extra.request_id, o.id);
     }
-    return json({ ok: true, job: jobFor(user, boardRow(await env.DB.prepare(`SELECT * FROM board_jobs WHERE id = ?`).bind(job.id).first())) });
+    return json({ ok: true, check, job: jobFor(user, boardRow(await env.DB.prepare(`SELECT * FROM board_jobs WHERE id = ?`).bind(job.id).first())) });
   }
 
   const sm = path.match(/^\/api\/orders\/sv\/sales_orders\/([0-9a-f-]{36})(?:\/(notes|files|invoice))?$/i);
