@@ -1244,6 +1244,14 @@
   #view-quotes .page-head .tools { flex-wrap: wrap; }
   .q-acts > div { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 10px; }
   #quote-list .q-date, #quote-list .q-tot, #quote-list .q-st { white-space: nowrap; }
+  .q-web { margin-bottom: 16px; }
+  .q-web-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+  .q-web-h h2 { margin: 0; font-size: 1.15rem; }
+  .q-web-h .n { font: 700 0.8rem var(--sans); background: var(--soft); border-radius: 999px; padding: 1px 8px; vertical-align: middle; }
+  .q-web-list { list-style: none; margin: 10px 0 0; padding: 0; }
+  .q-web-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--soft); }
+  .q-web-list .w { display: grid; gap: 2px; min-width: 0; flex: 1 1 320px; }
+  .q-web-list .a { display: flex; gap: 8px; flex-wrap: wrap; }
   #quotes-list table { min-width: 680px; }
   @media (max-width: 820px) {
     #quote-list thead { display: none; }
@@ -1514,7 +1522,8 @@
       <div class="page-head"><h1>Quotes</h1>
         <div class="tools"><div class="seg small" id="q-tabs" role="tablist"><button type="button" data-qt="open">Open <span></span></button><button type="button" data-qt="declined">Declined</button><button type="button" data-qt="all">All</button></div>
           <button class="btn" type="button" id="q-new">+ New Quote</button></div></div>
-      <p class="page-lead muted">A quote stays in the app, where you can change anything, prices too. Email it to the customer from here. When they say yes, press <b>Make it a sales order</b> and it goes to shopVOX (it then moves to the Orders board).</p>
+      <p class="page-lead muted">A quote stays in the app, where you can change anything, prices too. Email it from here: the customer gets a link to approve it, ask for changes or say no. When they approve, the sales order is made in shopVOX by itself and they see its number.</p>
+      <div class="panel q-web" id="q-web" hidden><div class="q-web-h"><h2>Website requests to answer <span class="n" id="q-web-n"></span></h2><span class="muted">Price one out as a quote, or start the sales order if it's ready to go.</span></div><ul class="q-web-list" id="q-web-list"></ul></div>
       <div class="panel"><div class="table-scroll"><table class="list" id="quote-list"></table></div></div>
       <details class="panel fold sv-only" id="svq-fold" style="margin-top:16px"><summary>Quotes made in shopVOX</summary><div class="in"><div class="table-scroll" id="quotes-list"><p class="muted">Loading…</p></div></div></details>
     </section>
@@ -1960,7 +1969,8 @@
   async function load(sync = true, cached) {
     const d = cached || await api("/api/orders/board");
     if (!cached) try { localStorage.setItem("wp-board", JSON.stringify(d)); } catch {}
-    me = d.me; quotes = d.jobs.filter(j => j.stage === "quote"); jobs = d.jobs.filter(j => j.stage !== "quote"); web = d.web; today = d.today; shopvox = d.shopvox; nas = !!d.nas; designs = !!d.designs;
+    events = d.events || [];
+    me = d.me; quotes = d.jobs.filter(j => j.stage === "quote"); jobs = d.jobs.filter(j => j.stage !== "quote"); web = d.web; today = d.today; shopvox = d.shopvox; setTimeout(() => loadProofs(), 1200); nas = !!d.nas; designs = !!d.designs;
     suppliers = d.suppliers || []; supMemory = d.supMemory || {};
     LEAD = { ...LEAD, ...(d.settings || {}) }; delete LEAD.quoteFollow; webLeads = !!LEAD.webLeads; delete LEAD.webLeads;
     const first = $("app").hidden;
@@ -3675,6 +3685,7 @@
         <button class="btn small" type="button" data-wlink="${i}:${m.id}">Add to ${m.so ? "SO " + esc(m.so) : "this order"}</button></div>` : ""}
       <div class="acts">
         <button class="btn${m ? " white" : ""} small" type="button" data-wnew="${i}">${shopvox && may("shopvox") ? "Start Sales Order (filled in)" : "Add to Board"}</button>
+        ${shopvox && may("shopvox") ? `<button class="btn white small" type="button" data-wquote="${i}">Make a Quote</button>` : ""}
         <label class="inline"><span class="sr-only">Add to another order</span><select data-wpick="${i}"><option value="">Add to ${m ? "a different" : "an"} order…</option>${openJobs.map(j => `<option value="${j.id}">${esc(j.customer || "Order")}${j.so ? " · SO " + esc(j.so) : ""}</option>`).join("")}</select></label>
         <button class="linkbtn" type="button" data-wnot="${i}">Not an order</button>
       </div></div>`;
@@ -3694,6 +3705,7 @@
       if (!confirm(`Take ${w.ref} off this list? It stays in Shop Admin's Order Backup.`)) return;
       try { await api(`/api/orders/web/${w.id}/dismiss`, "POST"); web = web.filter(x => x.id !== w.id); render(); } catch (err) { alert(err.message); }
     });
+    box.querySelectorAll("[data-wquote]").forEach(b => b.onclick = () => webToQuote(web[+b.dataset.wquote]));
     box.querySelectorAll("[data-wnew]").forEach(b => b.onclick = () => {
       const w = web[+b.dataset.wnew];
       openNew(webPrefill(w));
@@ -3701,6 +3713,14 @@
       setTimeout(() => { const c = $("f-customer"); if (c.value.trim()) c.dispatchEvent(new Event("input", { bubbles: true })); }, 50);
       toast(`Filled in from website order ${w.ref}. Check each step, then make the sales order.`);
     });
+  }
+
+  // A website request priced out as a quote first (stays in the app; the request leaves the list once it's saved)
+  function webToQuote(w) {
+    openNew({ ...webPrefill(w), kind: "quote" }); quoteMode("New Quote");
+    $("dlg-sub").textContent = `From website request ${w.ref} · stays in the app until they say yes`;
+    setTimeout(() => { const c = $("f-customer"); if (c.value.trim()) c.dispatchEvent(new Event("input", { bubbles: true })); }, 50);
+    toast(`Filled in from website request ${w.ref}. Add the prices, then save the quote and email it.`);
   }
 
   // ---------- Today: shopVOX orders nobody has sorted yet ----------
@@ -3711,16 +3731,23 @@
   let mailSig = {};
   const SIG_PICK = { proof: 2, approved: 3, ready: 5 }, SIG_STAGE = { proof: "proof", approved: "approved", ready: "ready" };
   const STAGE_RANK = { new: 0, proof: 1, approved: 2, production: 3, ready: 4, done: 5 };
+  let proofSig = {}, events = [];
+  async function loadProofs(fresh) {
+    if (!shopvox || !may("edit")) return;
+    const d = await api("/api/orders/board/proofs" + (fresh ? "?fresh=1" : "")).catch(() => null);
+    if (d && d.proofs) { proofSig = d.proofs; render(); }
+  }
   async function loadSignals(fresh) {
     if (!may("email") || !mail || !mail.connected) return;
     const d = await api("/api/orders/mail/signals" + (fresh ? "?fresh=1" : "")).catch(() => null);
     if (d && d.signals) { mailSig = d.signals; render(); }
   }
   // Orders the email says have moved on further than the board shows
-  const sigAhead = j => { const s = mailSig[j.id]; return s && j.stage !== "done" && !unsorted(j) && STAGE_RANK[SIG_STAGE[s.stage]] > STAGE_RANK[j.stage] ? s : null; };
+  const sigAhead = j => { const p = proofSig[j.id], m0 = mailSig[j.id];
+    const s = p && p.state === "approved" && !(m0 && STAGE_RANK[SIG_STAGE[m0.stage]] > STAGE_RANK.approved) ? { stage: "approved", why: "The customer approved the proof in shopVOX", at: p.at || "", subject: "" } : m0; return s && j.stage !== "done" && !unsorted(j) && STAGE_RANK[SIG_STAGE[s.stage]] > STAGE_RANK[j.stage] ? s : null; };
   function suggest(j) {
-    const sig = mailSig[j.id];
-    if (sig) return [SIG_PICK[sig.stage], `${sig.why} (${shortDate(sig.at.slice(0, 10))})`];
+    const sig = sigAhead(j) || mailSig[j.id];
+    if (sig) return [SIG_PICK[sig.stage], `${sig.why}${sig.at ? ` (${shortDate(sig.at.slice(0, 10))})` : ""}`];
     const st = String(j.sv_state || "").toLowerCase(), late = j.due ? -daysFrom(j.due) : null;
     const paid = j.total > 0 && !(j.balance > 0);
     if (/process/.test(st)) return [4, "shopVOX says it's in process"];
@@ -5308,6 +5335,7 @@
     const { jobId, request_id, ...rest } = draft;
     const keep = JSON.parse(JSON.stringify({ ...rest, company_id: found[draft.customer.trim()] || draft.company_id || "", step: wzAt,
       ...(kind === "quote" ? { kind: "quote", qstate: draft.qstate || "draft", quotedOn: draft.quotedOn || today } : {}) }));
+    if (kind === "quote") { delete keep.soBody; delete keep.soError; }
     const what = draft.what.trim() || (named[0] ? named[0].name.trim() + (named.length > 1 ? " + more" : "") : "");
     const body = { customer: draft.customer.trim(), what: what || (kind === "quote" ? "Quote" : "Draft sales order"), due: draft.due || "", phone: draft.phone || "", email: draft.email || "", notes: draft.notes || "",
       materials: draft.materials || [], draft: keep, ...(kind === "quote" ? { stage: "quote" } : {}), ...(jobId ? {} : request_id ? { request_id } : {}) };
@@ -5348,7 +5376,7 @@
     for (const q of quotes) {
       if (qState(q) === "declined") continue;
       const m = quoteReply(q);
-      if (m) { took.add(m.id); out.push({ key: "q:" + m.id, ic: "💬", at: m.at, title: `${q.customer || m.from.name || "A customer"} answered your quote`, sub: m.subject, go: () => openMail(m, null) }); }
+      if (m && !["changes", "accepted"].includes(qState(q))) { took.add(m.id); out.push({ key: "q:" + m.id, ic: "💬", at: m.at, title: `${q.customer || m.from.name || "A customer"} answered your quote`, sub: m.subject, go: () => openMail(m, null) }); }
       else if (qState(q) === "sent" && q.draft.sentOn && -daysFrom(q.draft.sentOn) >= 7)
         out.push({ key: `f:${q.id}:${q.draft.sentOn}`, ic: "⏰", at: q.draft.sentOn, title: `Follow up on the quote for ${q.customer || "a customer"}`, sub: `Emailed ${shortDate(q.draft.sentOn)}, no answer yet`, go: () => { location.hash = "#quotes"; } });
     }
@@ -5357,7 +5385,20 @@
       const o = m.orders.find(x => !x.done && !quoteIds.has(x.id)); if (!o) continue;
       out.push({ key: "m:" + m.id, ic: "✉️", at: m.at, title: `${m.from.name || m.from.email} wrote about ${o.so ? "SO " + o.so : o.customer || "an order"}`, sub: m.subject, go: () => openMail(m, jobs.find(j => j.id === o.id) || null) });
     }
-    for (const j of jobs) { const sg = may("edit") && sigAhead(j); if (sg) out.push({ key: `s:${j.id}:${sg.stage}`, ic: "➡️", at: sg.at, title: `${j.so ? "SO " + j.so : j.customer}: email says ${SIG_SAY[sg.stage] || "it moved on"}`, sub: `${j.customer || ""} · board still says ${stageName(j.stage)}`, go: () => openJob(j) }); }
+    for (const j of jobs) {
+      const sg = may("edit") && sigAhead(j), name = j.so ? "SO " + j.so : j.customer || "An order";
+      if (sg) out.push({ key: `s:${j.id}:${sg.stage}`, ic: /shopVOX/.test(sg.why) ? "✅" : "➡️", at: sg.at, title: /shopVOX/.test(sg.why) ? `${name}: proof approved in shopVOX` : `${name}: email says ${SIG_SAY[sg.stage] || "it moved on"}`, sub: `${j.customer || ""} · board still says ${stageName(j.stage)}`, go: () => openJob(j) });
+      const pf = proofSig[j.id];
+      if (pf && pf.state === "changes" && j.stage !== "done") out.push({ key: `p:${j.id}:${pf.at}`, ic: "✏️", at: pf.at, title: `${name}: customer asked for proof changes in shopVOX`, sub: j.customer || "", go: () => openJob(j) });
+    }
+    // Customers answering a quote online
+    for (const e of events) {
+      const q = quotes.find(x => x.id === e.job_id), j = jobs.find(x => x.id === e.job_id), who = e.customer || "A customer";
+      const n = e.kind === "approved" ? { ic: "🎉", title: e.so ? `${who} approved the quote · SO ${e.so} made` : `${who} approved the quote · make the sales order`, sub: e.so ? "Made in shopVOX by itself. Add a due date." : e.err || "", go: () => j ? openJob(j) : q ? openQuote(q) : (location.hash = "#quotes") }
+        : e.kind === "changes" ? { ic: "✏️", title: `${who} wants changes to the quote`, sub: e.note || "", go: () => q ? openQuote(q) : (location.hash = "#quotes") }
+        : { ic: "👋", title: `${who} said no thanks to the quote`, sub: e.note || "", go: () => { location.hash = "#quotes"; } };
+      out.push({ key: "e:" + e.id, at: e.at, ...n });
+    }
     for (const w of web || []) out.push({ key: "w:" + w.id, ic: "🛒", at: String(w.created_at || ""), title: `New website order from ${w.name || w.unit || "a customer"}`, sub: `${w.type || "Website order"} · ${w.ref || ""}`, go: () => { location.hash = "#today"; setTimeout(() => $("web") && $("web").scrollIntoView({ behavior: "smooth", block: "start" }), 250); } });
     return out.filter(n => !noteGone[n.key]).sort((a, b) => String(b.at).localeCompare(String(a.at)));
   }
@@ -5396,7 +5437,7 @@
   let qTab = "open";
   const qTotal = q => ((q.draft && q.draft.items) || []).reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0);
   const qState = q => (q.draft && q.draft.qstate) || "draft";
-  const Q_TABS = { open: q => ["draft", "sent"].includes(qState(q)), declined: q => qState(q) === "declined", all: () => true };
+  const Q_TABS = { open: q => ["draft", "sent", "changes", "accepted"].includes(qState(q)), declined: q => qState(q) === "declined", all: () => true };
   // Is this a sales order (goes to shopVOX) or a quote (stays in the app)? Asked on the first screen of a new one.
   function wzKind() {
     if (!draft) return;
@@ -5450,6 +5491,10 @@
     const list = quotes.filter(Q_TABS[qTab]).sort((a, b) => String(b.draft.quotedOn || "").localeCompare(String(a.draft.quotedOn || "")) || b.id - a.id);
     const money = may("money");
     const status = q => { const st = qState(q), on = q.draft.sentOn, ans = st !== "declined" && quoteReply(q);
+      const said = (q.draft.replies || []).slice(-1)[0];
+      if (st === "accepted") return `<span class="flag green">Approved online · make the sales order</span>`;
+      if (st === "changes") return `<span class="flag yellow" title="${esc(said ? said.note : "")}">Wants changes${said && said.note ? ": " + esc(said.note.slice(0, 50)) + (said.note.length > 50 ? "…" : "") : ""}</span>`;
+      if (st === "declined" && said) return `<span class="flag">Said no thanks${said.note ? ": " + esc(said.note.slice(0, 40)) : ""}</span>`;
       if (ans) return `<span class="flag green">Answered ${shortDate(String(ans.at).slice(0, 10))}</span>`;
       if (st === "sent") { const days = on ? -daysFrom(on) : 0; return days >= 7 ? `<span class="flag yellow">Sent ${shortDate(on)} · follow up?</span>` : `<span class="flag blue">Sent ${shortDate(on)}</span>`; }
       return st === "declined" ? `<span class="flag">Declined</span>` : `<span class="flag draft">Not sent yet</span>`; };
@@ -5462,11 +5507,27 @@
           <button class="linkbtn" type="button" data-qa="decline:${q.id}">Mark declined</button>`}
           <button class="linkbtn danger" type="button" data-qa="del:${q.id}" aria-label="Delete this quote">Delete</button></div></td></tr>`).join("") + "</tbody>"
       : `<tr><td class="muted" style="padding:18px 0;border:0">${qTab === "open" ? "No open quotes. Press <b>+ New Quote</b> to price something out for a customer." : "None here."}</td></tr>`;
+    const canWeb = may("edit") && web.length;
+    $("q-web").hidden = !canWeb; $("q-web-n").textContent = web.length || "";
+    $("q-web-list").innerHTML = canWeb ? web.map((w, i) => `<li><span class="w"><span><b>${esc(w.name || "Customer")}</b>${w.unit ? ` <span class="muted">· ${esc(w.unit)}</span>` : ""}</span>
+        <small>${esc(w.type || "Website request")} · sent ${shortDate(String(w.created_at).slice(0, 10))}${w.files ? ` · ${w.files} photo${w.files === 1 ? "" : "s"}` : ""} · <a href="${esc(w.url)}" target="_blank" rel="noopener">See what they sent</a></small>
+        <small class="muted">${esc(webShort(w))}</small></span>
+      <span class="a">${shopvox && may("shopvox") ? `<button class="btn small" type="button" data-qw="${i}">Make a Quote</button>` : ""}<button class="btn white small" type="button" data-qwso="${i}">${shopvox && may("shopvox") ? "Start Sales Order" : "Add to Board"}</button></span></li>`).join("") : "";
+    $("q-web-list").querySelectorAll("[data-qw]").forEach(b => b.onclick = () => webToQuote(web[+b.dataset.qw]));
+    $("q-web-list").querySelectorAll("[data-qwso]").forEach(b => b.onclick = () => { const w = web[+b.dataset.qwso]; openNew(webPrefill(w));
+      setTimeout(() => { const c = $("f-customer"); if (c.value.trim()) c.dispatchEvent(new Event("input", { bubbles: true })); }, 50); });
     $("quote-list").querySelectorAll("[data-qo]").forEach(tr => tr.onclick = e => { if (e.target.closest("button")) return; openQuote(quotes.find(q => q.id === +tr.dataset.qo)); });
     $("quote-list").querySelectorAll("[data-qa]").forEach(b => b.onclick = async () => {
       const [act, id] = b.dataset.qa.split(":"), q = quotes.find(x => x.id === +id); if (!q) return;
       try {
-        if (act === "mail") sendFiles(q, "quote");
+        if (act === "mail") {
+          // The link the customer opens to approve it, ask for changes or say no
+          const body = svBody({ ...JSON.parse(JSON.stringify(q.draft)), customer: q.customer, what: q.what, email: q.email, phone: q.phone });
+          delete body.kind; delete body.qstate; delete body.sentOn; delete body.quotedOn; delete body.link; delete body.soBody; delete body.replies; delete body.soError;
+          const d = await api(`/api/orders/board/${q.id}/quote-link`, "POST", { so_body: body });
+          quotes = quotes.map(x => x.id === q.id ? d.job : x);
+          sendFiles(d.job, "quote");
+        }
         if (act === "read") { const m = quoteReply(q); if (m) openMail(m, null); }
         if (act === "order") quoteToOrder(q);
         if (act === "decline") { await quoteSet(q, { qstate: "declined" }); toast("Marked declined."); }
@@ -5483,7 +5544,10 @@
   function quoteText(q) {
     const items = (q.draft.items || []).filter(it => String(it.name || "").trim());
     const lines = items.map(it => `- ${it.qty || 1} × ${it.name}${it.price !== "" && it.price != null ? "  " + usd((+it.qty || 0) * (+it.price || 0)) : ""}${it.description ? "\n    " + String(it.description).replace(/\n/g, "\n    ") : ""}`);
-    return [`Here's your quote from The Whimsical Pig:`, "", ...lines, "", `Total: ${usd(qTotal(q))} plus tax`, "", "This quote is good for 30 days. Just reply to this email to go ahead, or with any questions."].join("\n");
+    const link = q.draft.link ? `${location.origin}/q/${q.draft.link}` : "";
+    return [`Here's your quote from The Whimsical Pig:`, "", ...lines, "", `Total: ${usd(qTotal(q))} plus tax`, "",
+      ...(link ? ["To approve it, ask for changes, or say no thanks, open this link:", link, ""] : []),
+      link ? "This quote is good for 30 days. Questions? Just reply to this email." : "This quote is good for 30 days. Just reply to this email to go ahead, or with any questions."].join("\n");
   }
 
   // ----- shipping added later (a shipping charge on the shopVOX order) -----
@@ -5530,7 +5594,7 @@
       <label class="field"><span>Subject</span><input id="pf-subj" value="${esc(kind === "quote" ? `Your quote from The Whimsical Pig${c.what && c.what !== "Quote" ? " · " + c.what : ""}` : kind === "proof" ? `Proof for your order${c.so ? " #" + c.so : ""} · The Whimsical Pig` : `Your order${c.so ? " #" + c.so : ""} · The Whimsical Pig`)}"></label>
       <div class="tpl-chips" id="pf-tpls"></div>
       <label class="field"><span>Message</span><textarea id="pf-text" style="min-height:200px">${esc(text)}</textarea></label>
-      <div class="group"><span class="label">${kind === "proof" ? "The proof" : "Files to send (optional)"}</span>
+      <div class="group"><span class="label">${kind === "proof" ? "The proof" : kind === "quote" ? "Photos or files to send with the quote (optional)" : "Files to send (optional)"}</span>
         <div class="pf-files"><label class="btn white small" style="cursor:pointer"><input type="file" id="pf-pick" multiple class="sr-only">+ From this computer</label>
           ${nas ? `<button type="button" class="btn white small" data-pf-src="nas">📁 From the NAS</button>` : ""}${designs ? `<button type="button" class="btn white small" data-pf-src="ds">🔍 From Design Search</button>` : ""}</div>
         <ul class="pf-list" id="pf-list"></ul></div>
@@ -5544,7 +5608,18 @@
       $("pf-list").innerHTML = files.map((f, i) => `<li>${esc(f.name)} <span class="muted">${Math.max(1, Math.round(f.size / 1024))} KB</span><button type="button" data-pf-x="${i}" aria-label="Remove ${esc(f.name)}">✕</button></li>`).join("");
       $("pf-list").querySelectorAll("[data-pf-x]").forEach(b => b.onclick = () => { files.splice(+b.dataset.pfX, 1); draw(); });
     };
-    const take = list => { for (const f of list) if (!files.some(x => x.name === f.name && x.size === f.size)) files.push(f); draw(); };
+    // Phone photos are big: anything over about 1 MB is made smaller (sharp enough to see, small enough to email)
+    const shrink = async f => {
+      if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size < 1.1e6) return f;
+      try {
+        const bm = await createImageBitmap(f), k = Math.min(1, 2200 / Math.max(bm.width, bm.height));
+        const cv = document.createElement("canvas"); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k);
+        cv.getContext("2d").drawImage(bm, 0, 0, cv.width, cv.height);
+        const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", 0.85));
+        return blob && blob.size < f.size ? new File([blob], f.name.replace(/\.(png|webp|jpe?g)$/i, "") + ".jpg", { type: "image/jpeg" }) : f;
+      } catch { return f; }
+    };
+    const take = async list => { for (const f0 of list) { const f = await shrink(f0); if (!files.some(x => x.name === f.name && x.size === f.size)) files.push(f); } draw(); };
     $("pf-pick").onchange = e => { take([...e.target.files]); e.target.value = ""; };
     $("mail-body").querySelectorAll("[data-pf-src]").forEach(b => b.onclick = () => openPick(b.dataset.pfSrc, got => take(got)));
     $("pf-form").onsubmit = async e => {
@@ -5567,7 +5642,7 @@
           }
           if (notes.length === 1) notes.push("copy kept in shopVOX");
         }
-        if (kind === "quote") await quoteSet(c, { qstate: "sent", sentOn: today }).catch(() => {});
+        if (kind === "quote") await quoteSet(quotes.find(x => x.id === c.id) || c, { qstate: ["changes", "declined"].includes(qState(c)) ? qState(c) : "sent", sentOn: today }).catch(() => {});
         if (kind === "proof" && $("pf-mark") && $("pf-mark").checked) await saveJob(c.id, { proof: "sent", ...(c.stage === "new" ? { stage: "proof" } : {}) }).catch(() => {});
         msg.textContent = notes.join(" · ");
         setTimeout(() => { if (mailDlg.open) mailDlg.close(); }, notes.length > 2 ? 4000 : 900);
@@ -5629,11 +5704,7 @@
       if (toSv && !draft.customer.trim()) { $("saved").textContent = "Type the customer first."; return; }
       $("create").disabled = true;
       const d = toSv
-        ? await api("/api/orders/sv/sales_orders", "POST", { ...draft, job_id: draft.jobId || 0, company_id: found[draft.customer.trim()] || draft.company_id || "",
-            send_pricing: false,
-            items: draft.items.filter(it => it.name.trim()).map(({ calc, calcKeep, autoF, ...it }) => calc ? { ...it,
-              mods: Object.fromEntries(Object.entries(calc.A).filter(([, v]) => v !== "" && v !== null)),
-              picks: calc.rows.filter(r => r.r && r.n).map(r => ({ slot: r.slot || r.s, name: r.n })), sv_product_id: calc.svId || prodId(it) } : { ...it, sv_product_id: prodId(it) }), parts: draft.items.map(itemParts).filter(Boolean) })
+        ? await api("/api/orders/sv/sales_orders", "POST", { ...svBody(draft), job_id: draft.jobId || 0 })
         : await api("/api/orders/board", "POST", draft);
       $("create").disabled = false;
       jobs = [...jobs.filter(j => j.id !== d.job.id), d.job]; quotes = quotes.filter(q => q.id !== d.job.id); web = web.filter(w => w.id !== draft.request_id);
@@ -5649,6 +5720,15 @@
       if (d.check && d.check.length) sendCheckSay(d.job.so, d.check);
     } catch (err) { $("saved").textContent = err.message; $("create").disabled = false; }
   };
+  // What shopVOX is sent to make the sales order (also kept on a quote, so the customer's online approval can make it)
+  function svBody(dr) {
+    const { jobId, calc, ...rest } = dr;
+    return { ...rest, company_id: found[String(dr.customer || "").trim()] || dr.company_id || "", send_pricing: false,
+      items: (dr.items || []).filter(it => String(it.name || "").trim()).map(({ calc, calcKeep, autoF, ...it }) => calc ? { ...it,
+        mods: Object.fromEntries(Object.entries(calc.A || {}).filter(([, v]) => v !== "" && v !== null)),
+        picks: (calc.rows || []).filter(r => r.r && r.n).map(r => ({ slot: r.slot || r.s, name: r.n })), sv_product_id: calc.svId || prodId(it) } : { ...it, sv_product_id: prodId(it) }),
+      parts: (dr.items || []).map(itemParts).filter(Boolean) };
+  }
   // Duplicate: a new sales order with the same customer, title, items, prices and materials (new dates, new PO)
   $("dup").onclick = async () => {
     const j = current; if (!j) return;

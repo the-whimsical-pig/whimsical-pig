@@ -384,6 +384,12 @@ export default {
         env = await withKeys(env);
         return await route(request, env, url, path, ctx);
       }
+      // A customer's quote: look at it, approve it, ask for changes or say no (link in the quote email)
+      if (path.startsWith("/q/")) {
+        await ensureSchema(env.DB);
+        env = await withKeys(env);
+        return await quotePage(request, env, url, path);
+      }
       if (isOrdersHost(url, env)) return ordersApp(request, env, url, path);
       return env.ASSETS.fetch(request);
     } catch (err) {
@@ -2618,6 +2624,11 @@ async function ordersRoute(request, env, url, path, m) {
   if (path === "/api/orders/board/import" && m === "POST") return can(user, "settings") ? importPast(request, env) : notAllowed();
   // Find any order, open or long done
   if (path === "/api/orders/board/find" && m === "GET") return findOrders(env, url, user);
+  // Where proofs sent from shopVOX stand (approved or changes asked), checked at most every 30 minutes
+  if (path === "/api/orders/board/proofs" && m === "GET") return can(user, "edit") ? json(await proofWatch(env, url.searchParams.get("fresh") === "1")) : notAllowed();
+  // The link a customer opens to see their quote and answer it
+  const qlm = path.match(/^\/api\/orders\/board\/(\d+)\/quote-link$/);
+  if (qlm && m === "POST") return can(user, "edit") ? quoteLink(request, env, url, +qlm[1], user) : notAllowed();
   const bm = path.match(/^\/api\/orders\/board\/(\d+)(\/activity)?$/);
   if (bm && bm[2] && m === "GET") {
     const { results } = await env.DB.prepare(`SELECT who, what, at FROM board_activity WHERE job_id = ? ORDER BY id DESC LIMIT 50`).bind(+bm[1]).all();
@@ -2737,7 +2748,8 @@ async function listBoard(env, user) {
   const rows = jobs.map(boardRow).map(j => ({ ...(money ? j : { ...j, total: null, balance: null }), web: fromWeb[j.id] || [] }));
   settings.webLeads = await webLeadsOn(env);
   const suppliers = await getSuppliers(env), supMemory = ((await kvGet(env, "supplier_memory")) || {}).value || {};
-  return json({ jobs: rows, web: can(user, "edit") ? web : [], today: todayNY(), shopvox: sync && (await svStatus(env, sync)), nas: nasReady(env), designs: !!env.SEARCH_URL, settings, suppliers, supMemory, me: publicUser(user) }, 200, { "Cache-Control": "no-store" });
+  const events = can(user, "edit") ? (((await kvGet(env, "app_events")) || {}).value || []) : [];
+  return json({ jobs: rows, web: can(user, "edit") ? web : [], events, today: todayNY(), shopvox: sync && (await svStatus(env, sync)), nas: nasReady(env), designs: !!env.SEARCH_URL, settings, suppliers, supMemory, me: publicUser(user) }, 200, { "Cache-Control": "no-store" });
 }
 
 // ---- Website orders in the app
@@ -4336,11 +4348,176 @@ async function mailSignals(env) {
   }
   for (const m of inbox.ok ? inbox.data.value || [] : []) {
     const x = msLite(m), text = `${x.subject} ${x.preview}`;
+    // shopVOX's own email when a customer approves a proof in its portal
+    if (/shopvox/i.test(x.from.email) && /\bproof/i.test(text) && /approv/i.test(text) && !/disapprov|not approved|reject/i.test(text)) {
+      for (const j of jobsFor([], text)) note(j, "approved", "shopVOX says the customer approved the proof", x.at, x.subject);
+      continue;
+    }
     if (MAIL_ROBOT.test(x.from.email) || !SIG_OK.test(text) || SIG_NOT.test(text)) continue;
     for (const j of jobsFor([x.from.email], text))
       if ((proofAt[j.id] && x.at > proofAt[j.id]) || j.proof === "sent" || j.stage === "proof") note(j, "approved", "They emailed back that it's approved", x.at, x.subject);
   }
   return { signals: out, at: Date.now() };
+}
+
+// ---------------------------------------------------------------- proofs waiting on the customer
+// Orders whose proof went out: ask shopVOX if the newest proof is approved or the customer wants changes.
+// At most 15 orders, kept 30 minutes, so it stays a handful of shopVOX calls.
+async function proofWatch(env, fresh) {
+  const have = ((await kvGet(env, "proof_watch")) || {}).value;
+  if (have && !fresh && Date.now() - have.at < 30 * 60e3) return have;
+  if (!shopvoxReady(env)) return { proofs: {}, at: Date.now() };
+  const { results } = await env.DB.prepare(`SELECT id, sv_id, so FROM board_jobs WHERE sv_id != '' AND stage IN ('new', 'proof') AND (proof = 'sent' OR stage = 'proof')
+      ORDER BY updated_at DESC LIMIT 15`).all();
+  const out = {}; let calls = 0, slow = false;
+  for (const j of results) {
+    if (slow) break;
+    let ids = ((await kvGet(env, "svjobs:" + j.sv_id)) || {}).value;
+    if (!ids) {
+      const r = await shopvoxCall(env, "GET", `/sales_orders/${j.sv_id}/jobs`); calls++;
+      if (r.status === 429) { slow = true; break; }
+      if (!r.ok) continue;
+      const list = svList(r.data);
+      ids = list.filter(x => x.id && x.requireProofing !== false).map(x => x.id).slice(0, 3);
+      await kvPut(env, "svjobs:" + j.sv_id, ids, 86400);
+    }
+    const states = [];
+    for (const id of ids) {
+      const r = await shopvoxCall(env, "GET", `/jobs/${id}/proofs?per_page=1`); calls++;
+      if (r.status === 429) { slow = true; break; }
+      const p = r.ok ? svList(r.data)[0] : null;
+      if (p) states.push({ state: String(p.workflowState || "").toLowerCase(), at: p.approvedAt || p.updatedAt || p.createdAt || "" });
+    }
+    if (!states.length) continue;
+    const ask = states.find(x => /disapprov|reject/.test(x.state));
+    if (ask) out[j.id] = { state: "changes", at: ask.at, so: j.so };
+    else if (states.every(x => x.state === "approved")) out[j.id] = { state: "approved", at: states.map(x => x.at).sort().pop(), so: j.so };
+  }
+  if (calls) await svCount(env, calls);
+  const v = { proofs: out, at: Date.now() };
+  if (!slow) await kvPut(env, "proof_watch", v, 0);
+  return v;
+}
+
+// ---------------------------------------------------------------- quotes customers answer online
+async function appEvent(env, e) {
+  const list = ((await kvGet(env, "app_events")) || {}).value || [];
+  list.unshift({ id: b64u(crypto.getRandomValues(new Uint8Array(6))), at: new Date().toISOString(), ...e });
+  await kvPut(env, "app_events", list.slice(0, 40), 0);
+}
+async function quoteLink(request, env, url, id, user) {
+  const b = await readJson(request);
+  const row = await env.DB.prepare(`SELECT * FROM board_jobs WHERE id = ? AND stage = 'quote'`).bind(id).first();
+  if (!row) return json({ error: "That quote isn't here any more." }, 404);
+  let d = {}; try { d = JSON.parse(row.draft || "{}"); } catch {}
+  if (!d.link) d.link = b64u(crypto.getRandomValues(new Uint8Array(18)));
+  // What the sales order will be when the customer approves (made by the app from the quote's items)
+  if (b.so_body && typeof b.so_body === "object") d.soBody = b.so_body;
+  const text = JSON.stringify(d);
+  if (text.length > 200000) return json({ error: "This quote is too big to send a link for." }, 400);
+  await kvPut(env, "qlink:" + d.link, { id }, 0);
+  const job = await env.DB.prepare(`UPDATE board_jobs SET draft = ?, updated_at = datetime('now') WHERE id = ? RETURNING *`).bind(text, id).first();
+  return json({ ok: true, url: `${url.origin}/q/${d.link}`, job: jobFor(user, boardRow(job)) });
+}
+const qMoney = n => "$" + (Math.round((+n || 0) * 100) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+const qNice = d => d ? new Date(d.slice(0, 10) + "T12:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
+async function quotePage(request, env, url, path) {
+  const token = path.slice(3).replace(/\/+$/, "");
+  const shut = (t, msg) => pageHtml(t, `<h1>${htmlEsc(t)}</h1><p>${msg}</p><p class="hint">The Whimsical Pig · Watertown, NY</p>`, 404);
+  if (!/^[A-Za-z0-9_-]{20,40}$/.test(token)) return shut("Quote not found", "This link doesn't look right. Please reply to our email and we'll send it again.");
+  const link = ((await kvGet(env, "qlink:" + token)) || {}).value;
+  if (!link) return shut("Quote not found", "This quote link isn't active any more. Please reply to our email and we'll help.");
+  const row = await env.DB.prepare(`SELECT * FROM board_jobs WHERE id = ?`).bind(link.id).first();
+  if (!row) return shut("Quote not found", "This quote isn't available any more. Please reply to our email and we'll help.");
+  // Already an order
+  if (row.stage !== "quote") {
+    return pageHtml("Your order", `<h1>Thank you!</h1><p class="ok">This quote was approved${link.so || row.so ? ` and is now order <b>#${htmlEsc(link.so || row.so)}</b>` : ""}.</p>
+      <p>We'll be in touch about the next steps. Questions? Just reply to our email.</p><p class="hint">The Whimsical Pig · Watertown, NY</p>`);
+  }
+  let d = {}; try { d = JSON.parse(row.draft || "{}"); } catch {}
+  if (d.link !== token) return shut("Quote not found", "This quote link isn't active any more. Please reply to our email and we'll help.");
+  const items = (d.items || []).filter(it => String(it.name || "").trim());
+  const total = items.reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0);
+  const sentOn = d.sentOn || d.quotedOn || todayNY();
+  const until = new Date(new Date(sentOn + "T12:00").getTime() + 30 * 86400e3).toISOString().slice(0, 10);
+  const expired = todayNY() > until;
+  const first = String(row.customer || "").split(/\s+/)[0];
+
+  if (request.method === "POST") {
+    const f = await request.formData().catch(() => null);
+    const action = f && String(f.get("action") || ""), note = cleanText(f && f.get("note"), 2000), who = cleanText(f && f.get("name"), 80);
+    const answers = Array.isArray(d.replies) ? d.replies : [];
+    if (answers.length >= 12) return pageHtml("Thanks", `<h1>Thanks!</h1><p>We've got your messages. We'll get back to you soon.</p>`);
+    const save = async (patch, from) => {
+      const next = JSON.stringify({ ...d, ...patch, replies: [...answers, { action, note, who, at: new Date().toISOString() }].slice(-12) });
+      // Only if nobody answered in between (a double click or two people at once)
+      const r = await env.DB.prepare(`UPDATE board_jobs SET draft = ?, updated_at = datetime('now') WHERE id = ? AND draft = ? AND stage = 'quote'`).bind(next, row.id, from).run();
+      return r.meta && r.meta.changes > 0;
+    };
+    if (action === "changes" || action === "decline") {
+      if (action === "changes" && !note) return pageHtml("Your quote", `<h1>What would you like changed?</h1><p>Please go back and type what you'd like different, so we can update your quote.</p>`, 400);
+      if (!(await save({ qstate: action === "changes" ? "changes" : "declined" }, row.draft))) return pageHtml("Thanks", `<h1>Thanks!</h1><p>We've got your answer.</p>`);
+      await logActivity(env, row.id, { name: row.customer || "The customer" }, action === "changes" ? `Asked for changes to the quote: ${note}` : `Said no thanks to the quote${note ? `: ${note}` : ""}`);
+      await appEvent(env, { kind: action, job_id: row.id, customer: row.customer, note });
+      return pageHtml("Thanks", action === "changes"
+        ? `<h1>Thanks${first ? ", " + htmlEsc(first) : ""}!</h1><p>We'll update your quote and send it back to you soon.</p><p class="hint">The Whimsical Pig · Watertown, NY</p>`
+        : `<h1>Thanks for letting us know</h1><p>If you change your mind or need something else, just reply to our email.</p><p class="hint">The Whimsical Pig · Watertown, NY</p>`);
+    }
+    if (action === "approve") {
+      if (expired) return pageHtml("Quote expired", `<h1>This quote has expired</h1><p>Prices may have changed. Please use <b>Ask for changes</b> and we'll send you an updated quote.</p>`, 400);
+      if (!(await save({ qstate: "accepted", acceptedAt: new Date().toISOString() }, row.draft))) return pageHtml("Thanks", `<h1>Thank you!</h1><p>We've got your approval. We'll be in touch.</p>`);
+      const fresh = await env.DB.prepare(`SELECT draft FROM board_jobs WHERE id = ?`).bind(row.id).first();
+      let so = "", err = "";
+      if (d.soBody && shopvoxReady(env)) {
+        // Make the sales order exactly as the app would when someone presses "Make it a sales order"
+        const body = { ...d.soBody, job_id: row.id, po: d.po || d.soBody.po || "" };
+        const req = new Request(url.origin + "/api/orders/sv/sales_orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const sys = { id: 0, name: `${row.customer || "The customer"} (approved the quote online)`, email: "", role: "owner" };
+        try {
+          const res = await svRoute(req, env, new URL(req.url), "/api/orders/sv/sales_orders", "POST", sys);
+          const out = await res.json().catch(() => ({}));
+          if (res.ok && out.job && out.job.so) so = String(out.job.so); else err = out.error || `shopVOX said no (${res.status})`;
+        } catch (e) { err = String(e && e.message || e); }
+      } else err = d.soBody ? "shopVOX isn't connected" : "This quote was sent before online approval could make orders";
+      if (so) await kvPut(env, "qlink:" + token, { id: row.id, so }, 0);
+      else if (fresh) {
+        // Couldn't make it: keep it a quote marked approved, so the shop makes the order from the app
+        let dd = {}; try { dd = JSON.parse(fresh.draft || "{}"); } catch {}
+        await env.DB.prepare(`UPDATE board_jobs SET draft = ? WHERE id = ? AND stage = 'quote'`).bind(JSON.stringify({ ...dd, soError: err }), row.id).run();
+      }
+      await logActivity(env, row.id, { name: row.customer || "The customer" }, so ? `Approved the quote online. Sales order ${so} was made in shopVOX.` : `Approved the quote online. The sales order still needs making (${err}).`);
+      await appEvent(env, { kind: "approved", job_id: row.id, customer: row.customer, so, err, note });
+      return pageHtml("Thank you", `<h1>Thank you${first ? ", " + htmlEsc(first) : ""}!</h1>
+        ${so ? `<p class="ok">Your quote is approved. Your order number is <b>#${htmlEsc(so)}</b>.</p>` : `<p class="ok">Your quote is approved.</p><p>We'll email you your order number shortly.</p>`}
+        <p>We'll be in touch about the next steps. Questions? Just reply to our email.</p><p class="hint">The Whimsical Pig · Watertown, NY</p>`);
+    }
+    return pageHtml("Your quote", `<h1>Something went wrong</h1><p>Please go back and try again.</p>`, 400);
+  }
+
+  const state = d.qstate || "draft";
+  const rows = items.map(it => `<tr><td>${htmlEsc(it.name)}${it.description ? `<br><span class="hint">${htmlEsc(String(it.description).slice(0, 400))}</span>` : ""}</td>
+    <td class="n">${htmlEsc(it.qty || 1)}</td><td class="n">${qMoney((+it.qty || 0) * (+it.price || 0))}</td></tr>`).join("");
+  const said = state === "changes" ? `<p class="hint">You asked for changes. We're working on an updated quote. You can still approve this one or send more notes.</p>`
+    : state === "declined" ? `<p class="hint">You said no thanks to this quote. Changed your mind? You can still approve it or ask for changes.</p>` : "";
+  return pageHtml("Your quote", `<style>table{width:100%;border-collapse:collapse;margin:14px 0}td,th{padding:9px 0;border-bottom:1px solid rgba(246,238,240,.12);text-align:left;vertical-align:top}
+    th{color:#bba7ae;font-weight:400;font-size:.85rem}.n{text-align:right;white-space:nowrap;padding-left:12px}.tot td{border:0;font-weight:700;font-size:1.1rem}
+    form{margin:0}textarea,input{width:100%;box-sizing:border-box;margin:6px 0 10px;padding:12px;border-radius:12px;border:1px solid rgba(231,163,184,.35);background:#141112;color:#f6eef0;font:15px Lato,Arial,sans-serif}
+    details{margin-top:12px;border:1px solid rgba(246,238,240,.12);border-radius:14px;padding:12px 16px}summary{cursor:pointer;font-weight:700;color:#e7a3b8}
+    .btn.w{width:100%}.btn.ghost{background:transparent;border:1px solid rgba(231,163,184,.5);color:#e7a3b8}</style>
+    <p class="hint" style="margin:0">The Whimsical Pig · Quote</p>
+    <h1>${first ? `Hi ${htmlEsc(first)}, here's` : "Here's"} your quote</h1>
+    <p class="hint">${row.what && row.what !== "Quote" ? htmlEsc(row.what) + " · " : ""}Quoted ${qNice(sentOn)} · ${expired ? `<span class="bad">expired ${qNice(until)}</span>` : `good until ${qNice(until)}`}</p>
+    <table><tr><th>Item</th><th class="n">Qty</th><th class="n">Price</th></tr>${rows}<tr class="tot"><td>Total</td><td></td><td class="n">${qMoney(total)}</td></tr></table>
+    <p class="hint" style="margin-top:-6px">Plus sales tax.</p>${said}
+    ${expired ? `<p class="bad">This quote has expired. Ask for changes and we'll send you an updated one.</p>` : `<form method="post"><input type="hidden" name="action" value="approve">
+      <button class="btn w" type="submit">Approve this quote</button><p class="hint" style="text-align:center;margin:6px 0 0">We'll make your order and show you your order number.</p></form>`}
+    <details${expired ? " open" : ""}><summary>Ask for changes</summary><form method="post"><input type="hidden" name="action" value="changes">
+      <textarea name="note" rows="4" maxlength="2000" required placeholder="What would you like different? Size, colors, wording, quantity…"></textarea>
+      <button class="btn ghost w" type="submit">Send my changes</button></form></details>
+    <details><summary>No thanks</summary><form method="post"><input type="hidden" name="action" value="decline">
+      <textarea name="note" rows="3" maxlength="2000" placeholder="Anything you'd like to tell us? (optional)"></textarea>
+      <button class="btn ghost w" type="submit">No thanks</button></form></details>
+    <p class="hint" style="margin-top:18px">Questions? Just reply to our email or call the shop.</p>`);
 }
 
 async function mailRoute(request, env, url, path, m, user) {
