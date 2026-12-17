@@ -51,6 +51,10 @@
       "database_name": "whimsical-pig-shop"
     }
   ],
+  // Previews (Files and Designs), each made once and kept
+  "r2_buckets": [
+    { "binding": "THUMBS", "bucket_name": "whimsical-pig-thumbs" }
+  ],
 
   // PREVIEW COPY for testing changes before they go live (README: "Preview site").
   // Deployed with: npx wrangler deploy --env preview  ->  Worker "whimsical-pig-preview"
