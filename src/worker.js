@@ -224,6 +224,90 @@ const MIGRATIONS = [
   `ALTER TABLE board_jobs ADD COLUMN parts TEXT NOT NULL DEFAULT ''`,
 ];
 
+// Keys and logins the owner can change in Settings (Settings → Keys & logins), so nobody needs the
+// Cloudflare dashboard to fix a changed password or a new shopVOX key. A key saved there wins over
+// the one in Cloudflare; "Use the Cloudflare one" removes it again. Saved keys are never sent back to the page.
+const APP_KEYS = {
+  SHOPVOX_ACCOUNT_ID: { group: "shopvox", label: "shopVOX account ID", secret: false },
+  SHOPVOX_API_TOKEN: { group: "shopvox", label: "shopVOX API key", secret: true },
+  NAS_URL: { group: "nas", label: "NAS address", secret: false },
+  NAS_USER: { group: "nas", label: "NAS user name", secret: false },
+  NAS_PASS: { group: "nas", label: "NAS password", secret: true },
+  NAS_ACCESS_ID: { group: "nas", label: "Tunnel access ID", secret: false },
+  NAS_ACCESS_SECRET: { group: "nas", label: "Tunnel access secret", secret: true },
+  NAS_PREVIEW_URL: { group: "nas", label: "Preview helper address", secret: false },
+  SEARCH_URL: { group: "designs", label: "Design Search address", secret: false },
+  MS_CLIENT_ID: { group: "email", label: "Microsoft app (client) ID", secret: false },
+  MS_CLIENT_SECRET: { group: "email", label: "Microsoft app secret", secret: true },
+  MS_TENANT: { group: "email", label: "Microsoft tenant (leave blank for most shops)", secret: false },
+};
+let keysCache = null;
+async function savedKeys(env) {
+  if (keysCache && Date.now() - keysCache.at < 60000) return keysCache.v;
+  const v = ((await kvGet(env, "app_keys").catch(() => null)) || {}).value || {};
+  keysCache = { at: Date.now(), v };
+  return v;
+}
+async function withKeys(env) {
+  const v = await savedKeys(env), over = {};
+  for (const k of Object.keys(APP_KEYS)) if (typeof v[k] === "string" && v[k]) over[k] = v[k];
+  return Object.keys(over).length ? { ...env, ...over, _base: env } : env;
+}
+async function keysRoute(request, env, url, path, m, user) {
+  if (user.role !== "owner") return json({ error: "Only an owner can change keys and logins." }, 403);
+  const base = env._base || env, saved = await savedKeys(env);
+  const view = (have = saved) => Object.entries(APP_KEYS).map(([k, d]) => {
+    const app = have[k] || "", cf = base[k] || "";
+    const val = app || cf, from = app ? "app" : cf ? "cloudflare" : "";
+    return { key: k, group: d.group, label: d.label, secret: d.secret, from, shown: !val ? "" : d.secret ? "•••• " + String(val).slice(-4) : String(val) };
+  });
+  if (path === "/api/orders/keys" && m === "GET") return json({ keys: view() }, 200, { "Cache-Control": "no-store" });
+  if (path === "/api/orders/keys" && m === "PUT") {
+    const b = await readJson(request), next = { ...saved }, changed = [];
+    for (const [k, v] of Object.entries(b.values || {})) {
+      if (!APP_KEYS[k]) continue;
+      const val = String(v ?? "").trim().slice(0, 2000);
+      if (val) { next[k] = val; changed.push(APP_KEYS[k].label); }
+    }
+    for (const k of Array.isArray(b.clear) ? b.clear : []) if (APP_KEYS[k] && next[k]) { delete next[k]; changed.push(APP_KEYS[k].label + " (back to Cloudflare's)"); }
+    if (next.NAS_URL && !/^https:\/\//i.test(next.NAS_URL)) return json({ error: "The NAS address has to start with https://" }, 400);
+    for (const k of ["SEARCH_URL", "NAS_PREVIEW_URL"]) if (next[k] && !/^https:\/\//i.test(next[k])) return json({ error: `The ${APP_KEYS[k].label} has to start with https://` }, 400);
+    await kvPut(env, "app_keys", next, 0);
+    keysCache = { at: Date.now(), v: next };
+    if (changed.length) await logTeam(env, user, "Changed " + changed.join(", "));
+    return json({ ok: true, keys: view(next) });
+  }
+  // Try a connection with what's saved now, and say in plain words what's wrong
+  if (path === "/api/orders/keys/test" && m === "POST") {
+    const g = String((await readJson(request)).group || ""), live = await withKeys(base);
+    try {
+      if (g === "shopvox") {
+        if (!shopvoxReady(live)) return json({ ok: false, msg: "The shopVOX account ID or API key is missing." });
+        const r = await shopvoxCall(live, "GET", "/sales_orders?page=1&per_page=1");
+        await svCount(live, 1);
+        if (r.ok) return json({ ok: true, msg: "shopVOX answered. It works." });
+        return json({ ok: false, msg: r.status === 401 || r.status === 403 ? "shopVOX said the key is wrong or turned off. Make a new API key in shopVOX (Settings → API) and paste it here." : r.status === 404 ? "shopVOX doesn't know that account ID. Check it in shopVOX (Settings → API)." : "shopVOX didn't answer right now (" + r.status + "). Try again in a few minutes." });
+      }
+      if (g === "nas") {
+        if (!nasReady(live)) return json({ ok: false, msg: "The NAS address, user name or password is missing." });
+        const items = await nasList(live, "/", true);
+        return json({ ok: true, msg: `The NAS answered: ${items.length} folders at the top.` });
+      }
+      if (g === "designs") {
+        if (!live.SEARCH_URL) return json({ ok: false, msg: "The Design Search address is missing." });
+        const headers = live.NAS_ACCESS_ID ? { "CF-Access-Client-Id": live.NAS_ACCESS_ID, "CF-Access-Client-Secret": live.NAS_ACCESS_SECRET || "" } : {};
+        const r = await fetch(live.SEARCH_URL.replace(/\/+$/, "") + "/api/search?q=test&limit=1", { headers });
+        return json(r.ok ? { ok: true, msg: "Design Search answered. It works." } : { ok: false, msg: `Design Search didn't answer (${r.status}). Is the shop computer on, with Design Search running?` });
+      }
+      if (g === "email") return json(msReady(live) ? { ok: true, msg: "Saved. Now press Connect Outlook on the Email page to sign in." } : { ok: false, msg: "The Microsoft app ID or secret is missing." });
+    } catch (err) {
+      return json({ ok: false, msg: err instanceof NasError ? err.message : g === "designs" ? "Couldn't reach Design Search. Is the shop computer on, with Design Search open?" : "It didn't connect. Check the address and try again in a minute." });
+    }
+    return json({ error: "Unknown connection." }, 400);
+  }
+  return json({ error: "Not found" }, 404);
+}
+
 // Tables are set up once per change to SCHEMA/MIGRATIONS, not every time the Worker wakes up:
 // the database remembers which version it has, so a normal start is one quick read.
 let schemaReady = false;
@@ -252,6 +336,7 @@ export default {
       if (path === "/sitemap.xml") return sitemap(url);
       if (path.startsWith("/api/")) {
         await ensureSchema(env.DB);
+        env = await withKeys(env);
         return await route(request, env, url, path, ctx);
       }
       if (isOrdersHost(url, env)) return ordersApp(request, env, url, path);
@@ -264,6 +349,8 @@ export default {
   // Every 30 minutes on weekdays (wrangler.jsonc "crons"): bring new and changed shopVOX
   // sales orders onto the Order Board, during shop hours only
   async scheduled(event, env, ctx) {
+    await ensureSchema(env.DB);
+    env = await withKeys(env);
     if (!shopvoxReady(env)) return;
     const now = new Date(), day = now.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short" });
     const hour = +now.toLocaleString("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" });
@@ -2457,6 +2544,8 @@ async function ordersRoute(request, env, url, path, m) {
     return json({ ok: true, user: publicUser(after) });
   }
 
+  // Keys and logins (owners only)
+  if (path === "/api/orders/keys" || path === "/api/orders/keys/test") return keysRoute(request, env, url, path, m, user);
   // Outlook email
   if (path.startsWith("/api/orders/mail/")) return mailRoute(request, env, url, path, m, user);
   // shopVOX: sales orders, notes, files, invoices, quotes
@@ -2681,8 +2770,8 @@ async function nasFetch(env, method, p, opts = {}) {
   try { r = await fetch(nasHref(env, p) + (opts.slash && p !== "/" ? "/" : ""), { method, headers: nasHeaders(env, opts.headers), body: opts.body, redirect: "manual" }); }
   catch { throw new NasError("Couldn't reach the NAS. Is the shop desktop on?"); }
   if ([301, 302, 303, 307].includes(r.status) && /cloudflareaccess|cdn-cgi\/access/.test(r.headers.get("location") || ""))
-    throw new NasError("The NAS lock in Cloudflare didn't accept the app's key. Check NAS_ACCESS_ID and NAS_ACCESS_SECRET.");
-  if (r.status === 401) throw new NasError("The NAS didn't accept the app's login. Check NAS_USER and NAS_PASS.");
+    throw new NasError("The NAS connection didn't accept the app's tunnel access keys. An owner can fix it in Settings → Fix a problem → NAS files.");
+  if (r.status === 401) throw new NasError("The NAS said the user name or password is wrong. An owner can type the new NAS password in Settings → Fix a problem → NAS files.");
   if (r.status === 502 || r.status === 503 || r.status === 530 || r.status === 1033) throw new NasError("Couldn't reach the NAS. Is the shop desktop on, and are the NAS service and the Cloudflare tunnel running?");
   return r;
 }
@@ -3254,6 +3343,9 @@ function svPick(o, ...keys) {
 async function svLearn(env, orders) {
   const all = ((await kvGet(env, "sv_products")) || {}).value || {};
   const mats = ((await kvGet(env, "sv_materials")) || {}).value || {}, matsBefore = JSON.stringify(mats).length;
+  // Each order counts once, however often it's read (opened again, or the past orders read twice)
+  const seen = ((await kvGet(env, "sv_learned_ids")) || {}).value || {}, seenBefore = Object.keys(seen).length;
+  orders = orders.filter(o => { const k = String((o && (o.id || o.txnNumber)) || "").slice(0, 40); if (!k || seen[k]) return false; seen[k] = 1; return true; });
   for (const o of orders) for (const l of (o && o.lineItems) || []) {
     if (l.parentLineItemId) continue;
     const product = String(l.productName || "").trim(); if (!product) continue;
@@ -3289,6 +3381,7 @@ async function svLearn(env, orders) {
   const mk = Object.keys(mats);
   if (mk.length > 3000) mk.sort((a, b) => (mats[a].at || "").localeCompare(mats[b].at || "")).slice(0, mk.length - 3000).forEach(k => delete mats[k]);
   if (JSON.stringify(mats).length !== matsBefore) await kvPut(env, "sv_materials", mats, 0);
+  if (Object.keys(seen).length !== seenBefore) await kvPut(env, "sv_learned_ids", seen, 0);
   return Object.keys(all).length;
 }
 const svNum = v => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
@@ -3688,15 +3781,26 @@ async function svRoute(request, env, url, path, m, user) {
   // Read past sales orders (20 at a time) to learn the products, their fields and prices
   if (path === "/api/orders/sv/products/learn" && m === "POST") {
     if (!can(user, "settings")) return notAllowed();
-    const page = Math.max(1, Math.min(50, Number((await readJson(request)).page) || 1));
+    // Up to 150 pages (3,000 orders). Orders already read are skipped, so pressing it again costs few shopVOX calls.
+    const page = Math.max(1, Math.min(150, Number((await readJson(request)).page) || 1));
     const r = await svCall(env, "GET", `/sales_orders?page=${page}&per_page=20`);
     if (!r.ok) return fail(r);
-    const ids = svList(r.data).map(o => o.id).filter(svId);
+    const listed = svList(r.data), seen = ((await kvGet(env, "sv_learned_ids")) || {}).value || {};
+    // The first full read starts the counts fresh (earlier reads counted some orders twice)
+    if (page === 1 && !Object.keys(seen).length) {
+      const all = ((await kvGet(env, "sv_products")) || {}).value || {}, mats = ((await kvGet(env, "sv_materials")) || {}).value || {};
+      for (const p of Object.values(all)) p.n = 0;
+      for (const x of Object.values(mats)) { x.c = 0; x.o = ""; }
+      await kvPut(env, "sv_products", all, 0); await kvPut(env, "sv_materials", mats, 0);
+    }
+    const ids = listed.map(o => o.id).filter(svId).filter(id => !seen[String(id).slice(0, 40)]);
     const full = await Promise.all(ids.map(id => shopvoxCall(env, "GET", `/sales_orders/${id}`)));
     await svCount(env, ids.length);
     const n = await svLearn(env, full.filter(x => x.ok).map(x => x.data.salesOrder || x.data));
-    await kvPut(env, "sv_products_learned", { at: Date.now(), pages: page }, 0);
-    return json({ ok: true, orders: ids.length, products: n, more: ids.length === 20 });
+    const read = Object.keys(seen).length + ids.length;
+    const more = listed.length === 20 && page < 150;
+    await kvPut(env, "sv_products_learned", { at: Date.now(), pages: page, orders: read, done: !more }, 0);
+    return json({ ok: true, orders: listed.length, fetched: ids.length, read, products: n, more });
   }
 
   // Customers, for the "who is it for" box (kept a day per search)

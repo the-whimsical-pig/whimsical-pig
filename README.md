@@ -370,3 +370,15 @@ Codes for custom orders (Start an Order → shopVOX), not the online shop. Each 
 ## No-pickup dates (Admin → Banners & Reviews → Banners)
 Date ranges when nobody can pick up an order (for example the first week of January). On Start an Order, choosing pickup with a "needed by" date in a range shows a message right away and won't let the customer continue (shipping is fine). A heads-up shows under the pickup choice when a range is within about 75 days, and by the shop's pickup option within 30 days. The **No pickups** ready-made banner writes itself from the next range. Saved with the site settings as `nopickup` and sent in `/api/site`.
 
+
+### Fix a problem / Keys & logins (Settings, owners only)
+Owners can paste a new shopVOX key, NAS login, Design Search address or Microsoft app ID/secret in
+**Settings → Fix a problem** and press **Save & test**. Keys saved there are kept in the D1 `kv` table
+(`app_keys`), win over the Cloudflare secrets of the same name, and are never sent back to the page
+(only the last 4 letters). **Use the old one** removes the saved key so the Cloudflare one is used again.
+Every change is written to the Team log.
+
+### Most-used products and materials
+The first time an owner opens the app, it reads every past shopVOX sales order once (in the background,
+up to 3,000) and counts how often each product and material was used. Orders already read are skipped,
+so pressing **Read past orders from shopVOX** again only reads new ones.
