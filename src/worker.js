@@ -2297,6 +2297,7 @@ async function ordersRoute(request, env, url, path, m) {
   if (path.startsWith("/api/orders/web/")) return webRoute(request, env, path, m, user);
   // Files on the shop's NAS
   if (path.startsWith("/api/orders/files/")) return filesRoute(request, env, url, path, m, user);
+  if (path.startsWith("/api/orders/designs/")) return designsRoute(request, env, url, path, m, user);
 
   // The board
   if (path === "/api/orders/board" && m === "GET") return listBoard(env, user);
@@ -2384,7 +2385,7 @@ async function listBoard(env, user) {
   const money = can(user, "money");
   const rows = jobs.map(boardRow).map(j => ({ ...(money ? j : { ...j, total: null, balance: null }), web: fromWeb[j.id] || [] }));
   settings.webLeads = await webLeadsOn(env);
-  return json({ jobs: rows, web: can(user, "edit") ? web : [], today: todayNY(), shopvox: sync && (await svStatus(env, sync)), nas: nasReady(env), settings, me: publicUser(user) }, 200, { "Cache-Control": "no-store" });
+  return json({ jobs: rows, web: can(user, "edit") ? web : [], today: todayNY(), shopvox: sync && (await svStatus(env, sync)), nas: nasReady(env), designs: !!env.SEARCH_URL, settings, me: publicUser(user) }, 200, { "Cache-Control": "no-store" });
 }
 
 // ---- Website orders in the app
@@ -2671,6 +2672,53 @@ async function fileInside(env, p) {
   else if (sigAt(b, 0, [0x50, 0x4b])) out.zip = "zip file";
   else out.pictures = sigs(b);
   return out;
+}
+
+// ---------- Design search: the shop's own search website on the shop computer (start_search_server.bat) ----------
+// Reached through the Cloudflare tunnel (SEARCH_URL, locked by the same Access service token as the NAS).
+// Only looking things up is passed on: moving, renaming and other changes stay on the shop computer.
+const DS_PASS = [
+  ["GET", /^api\/search$/], ["GET", /^api\/similar\/-?\d+$/], ["GET", /^api\/design\/-?\d+$/], ["GET", /^api\/facets$/],
+  ["GET", /^api\/nas\/search$/], ["GET", /^api\/nas\/status$/], ["POST", /^api\/image$/], ["GET", /^api\/zip$/],
+  ["GET", /^thumb\/-?\d+$/], ["GET", /^file\/-?\d+\/\d+$/], ["GET", /^download\/-?\d+\/\d+$/], ["GET", /^nfile\/\d+$/], ["GET", /^ndownload\/\d+$/],
+];
+async function designsRoute(request, env, url, path, m, user) {
+  const rest = path.slice("/api/orders/designs/".length);
+  if (!env.SEARCH_URL) return json({ error: "Design search isn't connected yet." }, 404);
+  if (!DS_PASS.some(([mm, re]) => mm === m && re.test(rest))) return json({ error: "Not here." }, 404);
+  const isThumb = rest.startsWith("thumb/");
+  const key = isThumb ? new Request(`https://ds-thumb.cache/${rest}?v=${encodeURIComponent(url.searchParams.get("v") || "")}`) : null;
+  if (key) { const hit = await caches.default.match(key); if (hit) return hit; }
+  const headers = { "X-User": user.name || "" };
+  if (env.NAS_ACCESS_ID) { headers["CF-Access-Client-Id"] = env.NAS_ACCESS_ID; headers["CF-Access-Client-Secret"] = env.NAS_ACCESS_SECRET || ""; }
+  if (m === "POST") headers["Content-Type"] = request.headers.get("Content-Type") || "";
+  const long = /^(file|download|nfile|ndownload|api\/zip)/.test(rest);
+  const down = "The design search on the shop computer isn't answering. Make sure that computer is on and Design Search is running.";
+  let r;
+  try {
+    r = await fetch(`${env.SEARCH_URL.replace(/\/+$/, "")}/${rest}${url.search}`, { method: m, headers, body: m === "POST" ? request.body : undefined,
+      redirect: "manual", signal: AbortSignal.timeout(long ? 300000 : 30000) });
+  } catch { return json({ error: down }, 502); }
+  if (r.status >= 300 && r.status < 400) return json({ error: "Design search is blocked by Cloudflare Access. Add its address to the NAS Access app." }, 502);
+  if ([502, 503, 504, 530].includes(r.status)) return json({ error: down }, 502);
+  if (!r.ok) {
+    let msg = "";
+    try { const d = await r.json(); msg = typeof d.detail === "string" ? d.detail : ""; } catch {}
+    return json({ error: msg || (r.status === 404 ? "That isn't there any more." : `Design search said no (${r.status}).`) }, r.status === 404 ? 404 : 502);
+  }
+  const out = new Headers({ "X-Content-Type-Options": "nosniff" });
+  for (const h of ["Content-Type", "Content-Length", "Content-Disposition"]) { const v = r.headers.get(h); if (v) out.set(h, v); }
+  const type = out.get("Content-Type") || "";
+  // Files open on our own address: keep anything that isn't a PDF or a picture from running as a page
+  if (/^(file|nfile)\//.test(rest) && !/^(application\/pdf|image\/(jpeg|png|gif|webp|bmp))/.test(type)) out.set("Content-Security-Policy", "sandbox");
+  out.set("Cache-Control", isThumb ? "private, max-age=86400" : "no-store");
+  if (key) {
+    const body = await r.arrayBuffer();
+    const keep = new Response(body, { headers: out }); keep.headers.set("Cache-Control", "max-age=604800");
+    await caches.default.put(key, keep);
+    return new Response(body, { headers: out });
+  }
+  return new Response(r.body, { status: r.status, headers: out });
 }
 
 async function filesRoute(request, env, url, path, m, user) {

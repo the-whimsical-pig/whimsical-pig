@@ -471,6 +471,45 @@
     .fx-tools { width: 100%; }
     .fx-tools .fx-find { flex: 1; }
   }
+  /* Designs: the shop's design search */
+  .ds-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 14px 16px; border-bottom: 1px solid var(--soft); }
+  .ds-find { flex: 1 1 320px; display: flex; gap: 8px; min-width: 0; }
+  .ds-find input { flex: 1; min-width: 0; font-size: 1rem; padding: 9px 14px; min-height: 42px; }
+  .ds-find label.btn { cursor: pointer; }
+  .ds-note { padding: 8px 16px; font-size: 0.85rem; color: var(--muted-c); border-bottom: 1px solid var(--soft); }
+  .ds-note:empty { display: none; }
+  .ds-list { padding: 12px; }
+  .ds-list.drop { outline: 2px dashed var(--accent); outline-offset: -6px; background: var(--hover); }
+  .ds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .ds-card { display: flex; flex-direction: column; border: 1px solid var(--soft); border-radius: 10px; overflow: hidden; background: var(--card); color: var(--text); font: inherit; text-align: left; padding: 0; cursor: pointer; }
+  .ds-card:hover { border-color: var(--line); background: var(--hover); }
+  .ds-pic { aspect-ratio: 1 / 1; background: #fff; display: grid; place-items: center; position: relative; color: #8a7f84; font: 700 0.9rem var(--sans); }
+  .ds-pic img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); object-fit: contain; }
+  .ds-txt { padding: 8px 10px 10px; display: grid; gap: 2px; font-size: 0.84rem; min-width: 0; }
+  .ds-txt b { font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ds-txt span { color: var(--muted-c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ds-why { justify-self: start; margin-top: 3px; font: 700 0.7rem var(--sans); border-radius: 6px; padding: 2px 6px; background: var(--chip); color: var(--text2); }
+  .ds-empty { padding: 30px 10px; text-align: center; color: var(--muted-c); }
+  .ds-more { display: block; margin: 14px auto 2px; }
+  .ds-dlg .fx-view { flex: 1.2; background: #fff; }
+  .ds-body { display: flex; min-height: 0; flex: 1; }
+  .ds-side { flex: 1; min-width: 0; max-width: 420px; overflow: auto; padding: 16px 18px; border-left: 1px solid var(--line); display: grid; align-content: start; gap: 12px; font-size: 0.9rem; }
+  .ds-side h3 { font: 700 0.76rem var(--sans); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted-c); margin: 0 0 3px; }
+  .ds-side .guess { color: var(--muted-c); font-style: italic; }
+  .ds-files { display: grid; gap: 6px; }
+  .ds-file { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 8px; background: var(--page); }
+  .ds-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; }
+  .ds-file .acts { display: flex; gap: 2px; }
+  .ds-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ds-nas .fx-row { grid-template-columns: minmax(0, 1fr) 96px 80px 70px; }
+  @media (max-width: 640px) {
+    .ds-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .ds-body { flex-direction: column; overflow: auto; }
+    .ds-dlg .fx-view { flex: none; height: 46vh; }
+    .ds-side { max-width: none; border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+    .ds-nas .fx-row { grid-template-columns: minmax(0, 1fr) 70px; }
+    .ds-nas .fx-mod, .ds-nas .fx-size { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -512,6 +551,7 @@
     <a href="#shopping"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.8a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg>Shopping List<span class="count" id="n-shop"></span></a>
     <a href="#email" id="nav-email" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Email<span class="count" id="n-email"></span></a>
     <a href="#files" id="nav-files" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Files</a>
+    <a href="#designs" id="nav-designs" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/><path d="M8.5 11h5M11 8.5v5"/></svg>Designs</a>
     <a href="#invoices" class="sv-only" id="nav-invoices" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Invoices</a>
     <a href="#team" id="nav-team" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16.5 14.6c2.4.2 4.3 1.9 5 4.4"/></svg>Team</a>
     <a href="#settings"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings &amp; Help</a>
@@ -585,6 +625,26 @@
         <div class="fx-list" id="fx-list"></div>
       </div>
       <p class="fx-drop-hint muted" id="fx-hint" hidden>Tip: drag files onto the list to upload them here.</p>
+    </section>
+
+    <!-- DESIGNS (the shop's design search on the shop computer) -->
+    <section id="view-designs" hidden>
+      <div class="page-head">
+        <div><h1>Designs</h1><p class="sub">Search the design library by unit, words on the design, size, what it looks like, or a photo</p></div>
+      </div>
+      <div class="panel fx" id="ds-panel">
+        <div class="ds-bar">
+          <form class="ds-find" id="ds-form" role="search">
+            <input type="search" id="ds-q" placeholder="Try “1-32 infantry”, “skull guidon” or “4 x 4”" aria-label="Search designs" autocomplete="off">
+            <button class="btn" type="submit">Search</button>
+            <label class="btn white" title="Find designs that look like a photo">Photo<input type="file" id="ds-photo" accept="image/*" hidden></label>
+          </form>
+          <div class="seg small" id="ds-where" role="group" aria-label="Search in"><button type="button" data-dswhere="lib">Design library</button><button type="button" data-dswhere="nas">Whole NAS</button></div>
+        </div>
+        <div class="ds-note" id="ds-note"></div>
+        <div class="fx-msg bad" id="ds-msg" hidden></div>
+        <div class="ds-list" id="ds-list"><p class="ds-empty">Type what you're looking for, or drop a photo here.</p></div>
+      </div>
     </section>
 
     <!-- ORDERS -->
@@ -817,6 +877,10 @@
   <div class="fx-dlg-head"><b id="fx-title"></b><span class="fx-dlg-acts"><a class="btn white small" id="fx-full" href="#" target="_blank" rel="noopener" hidden>Full size</a><a class="btn white small" id="fx-dl" href="#">Download</a><button class="btn white small" type="button" id="fx-close">Close</button></span></div>
   <div class="fx-view" id="fx-view"></div>
 </dialog>
+<dialog id="ds-dlg" class="fx-dlg ds-dlg" aria-labelledby="ds-title">
+  <div class="fx-dlg-head"><b id="ds-title"></b><span class="fx-dlg-acts"><button class="btn white small" type="button" id="ds-sim">Find similar</button><button class="btn white small" type="button" id="ds-close">Close</button></span></div>
+  <div class="ds-body"><div class="fx-view" id="ds-view"></div><div class="ds-side" id="ds-side"></div></div>
+</dialog>
 <dialog id="mail-dlg" aria-labelledby="mail-title">
   <div class="dlg-head">
     <h2 id="mail-title">Email</h2>
@@ -836,12 +900,12 @@
   const PROOF = [["", "Not sent yet"], ["sent", "Sent"], ["approved", "Approved"], ["not needed", "No proof needed"]];
   const ENGRAVING = [["", "No engraving"], ["to send", "Needs to go out"], ["at engraver", "At the engraver"], ["back", "Back in shop"]];
   const MAT = [["need", "Need to order"], ["ordered", "Ordered"], ["in", "In the shop"]];
-  const VIEWS = ["today", "orders", "shopping", "files", "email", "invoices", "team", "settings", "account"];
+  const VIEWS = ["today", "orders", "shopping", "files", "designs", "email", "invoices", "team", "settings", "account"];
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const may = p => !!me && (me.role === "owner" || (me.perms || []).includes(p));
-  let me = null, jobs = [], web = [], today = "", current = null, shopvox = null, syncing = false, webLeads = false, nas = false;
+  let me = null, jobs = [], web = [], today = "", current = null, shopvox = null, syncing = false, webLeads = false, nas = false, designs = false;
 
   // ---------- light / dark ----------
   function applyTheme() {
@@ -892,7 +956,7 @@
   }
   async function load(sync = true) {
     const d = await api("/api/orders/board");
-    me = d.me; jobs = d.jobs.map(j => j.stage === "quote" ? { ...j, stage: "new" } : j); web = d.web; today = d.today; shopvox = d.shopvox; nas = !!d.nas;
+    me = d.me; jobs = d.jobs.map(j => j.stage === "quote" ? { ...j, stage: "new" } : j); web = d.web; today = d.today; shopvox = d.shopvox; nas = !!d.nas; designs = !!d.designs;
     LEAD = { ...LEAD, ...(d.settings || {}) }; delete LEAD.quoteFollow; webLeads = !!LEAD.webLeads; delete LEAD.webLeads;
     const first = $("app").hidden;
     $("gate").hidden = true; $("app").hidden = false; $("me").hidden = false;
@@ -903,6 +967,7 @@
     $("nav-invoices").hidden = !shopvox || !may("money");
     $("nav-email").hidden = !may("email");
     $("nav-files").hidden = !nas;
+    $("nav-designs").hidden = !designs;
     document.querySelectorAll("[data-new]").forEach(b => b.hidden = !may("edit"));
     if (first && may("email")) mailStatus();
     render(); fillSettings(); fillAccount();
@@ -915,6 +980,7 @@
     let v = location.hash.slice(1), fpath = "/";
     if (/^files(\/|$)/.test(v)) { try { fpath = "/" + v.slice(6).split("/").map(decodeURIComponent).join("/"); } catch {} v = "files"; }
     if (v === "files" && !nas) v = "today";
+    if (v === "designs" && !designs) v = "today";
     if (!VIEWS.includes(v) || (v === "team" && me.role !== "owner") || (v === "invoices" && (!shopvox || !may("money"))) || (v === "email" && !may("email"))) v = "today";
     for (const x of VIEWS) $("view-" + x).hidden = x !== v;
     document.querySelectorAll(".side a").forEach(a => { if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
@@ -922,6 +988,7 @@
     if (v === "quotes" || v === "invoices") loadList(v);
     if (v === "email") loadInbox(true);
     if (v === "files") { fxOpen(fpath.replace(/\/+$/, "") || "/"); return; }
+    if (v === "designs") dsStart();
     window.scrollTo(0, 0);
   }
   addEventListener("hashchange", () => { if (me) showView(); });
@@ -1558,6 +1625,171 @@
       : `<p class="muted">Nothing due in the next 2 weeks.</p>`;
     $("week").querySelectorAll("[data-wk]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.wk)));
   }
+
+  // ---------- Designs: the shop's design search (runs on the shop computer) ----------
+  const DS = "/api/orders/designs/";
+  let dsWhere = localStorage.getItem("wp-ds-where") === "nas" ? "nas" : "lib", dsRes = [], dsShown = 0, dsRoot = "/EMBROIDERY/Organized", dsReady = false, dsSeq = 0, dsCur = null;
+  const dsThumb = id => `${DS}thumb/${id}`;
+  // A Windows path like \\Nas\embroidery\Organized\x is the same place as /EMBROIDERY/Organized/x in Files
+  function dsUnc(p) {
+    const parts = String(p || "").replace(/^\\\\[^\\]+\\/, "").split("\\").filter(Boolean);
+    if (!parts.length) return "";
+    parts[0] = parts[0].toUpperCase();
+    return "/" + parts.join("/");
+  }
+  const dsLib = rel => dsRoot + "/" + String(rel).split("\\").filter(Boolean).join("/");
+  const dsFolder = p => p.split("/").slice(0, -1).join("/") || "/";
+  function dsMsg(t) { $("ds-msg").hidden = !t; $("ds-msg").textContent = t || ""; }
+  function dsMark() { document.querySelectorAll("[data-dswhere]").forEach(b => b.setAttribute("aria-pressed", b.dataset.dswhere === dsWhere)); }
+  async function dsStart() {
+    dsMark();
+    if (!matchMedia("(pointer: coarse)").matches) setTimeout(() => $("ds-q").focus(), 50);
+    if (dsReady) return;
+    dsReady = true;
+    try {
+      const f = await api(DS + "api/facets");
+      const r = f.root && dsUnc(f.root); if (r) dsRoot = r;
+      if (!$("ds-q").value && f.n) $("ds-note").textContent = `${f.n.toLocaleString()} designs in the library`;
+    } catch (err) { dsReady = false; dsMsg(err.message); }
+  }
+  function dsBusy(t) { dsMsg(""); $("ds-note").textContent = ""; $("ds-list").innerHTML = `<p class="ds-empty">${esc(t)}</p>`; return ++dsSeq; }
+  async function dsSearch() {
+    const q = $("ds-q").value.trim();
+    if (!q) return;
+    const seq = dsBusy("Searching…");
+    try {
+      if (dsWhere === "nas") {
+        const d = await api(`${DS}api/nas/search?q=${encodeURIComponent(q)}&limit=300`);
+        if (seq !== dsSeq) return;
+        $("ds-note").textContent = d.note || (d.n ? `${d.n.toLocaleString()} file${d.n === 1 ? "" : "s"} on the NAS${d.n > d.results.length ? `, showing the first ${d.results.length}` : ""}` : "");
+        dsNas(d.results);
+      } else {
+        const d = await api(`${DS}api/search?q=${encodeURIComponent(q)}&limit=300`);
+        if (seq !== dsSeq) return;
+        $("ds-note").textContent = [d.results.length ? `${d.results.length}${d.results.length >= 300 ? "+" : ""} design${d.results.length === 1 ? "" : "s"}` : "", d.note].filter(Boolean).join(" · ");
+        dsShow(d.results);
+      }
+    } catch (err) { if (seq === dsSeq) { $("ds-list").innerHTML = ""; dsMsg(err.message); } }
+  }
+  function dsShow(list, more) {
+    if (!more) { dsRes = list || []; dsShown = 0; }
+    const from = dsShown, next = dsRes.slice(from, from + 60);
+    dsShown += next.length;
+    const html = next.map((r, i) => {
+      const ext = ((r.paths[0] || "").match(/\.(\w{1,5})$/) || [, ""])[1].toUpperCase();
+      const line = [r.size && r.size.split(" (")[0], r.stitches && Number(r.stitches).toLocaleString() + " stitches"].filter(Boolean).join(" · ");
+      return `<button class="ds-card" type="button" data-ds="${from + i}"><span class="ds-pic">${esc(ext || "FILE")}${r.thumb ? `<img loading="lazy" alt="" src="${esc(dsThumb(r.id))}">` : ""}</span>
+        <span class="ds-txt"><b title="${esc(r.title)}">${esc(r.title)}</b>${line ? `<span>${esc(line)}</span>` : ""}${r.top ? `<span>${esc(r.top)}</span>` : ""}${r.why && r.why !== "all" ? `<em class="ds-why">${esc(r.why)}</em>` : ""}</span></button>`;
+    }).join("");
+    if (!more) $("ds-list").innerHTML = dsRes.length ? `<div class="ds-grid"></div>` : `<p class="ds-empty">Nothing found. Try fewer words, or search with a photo.</p>`;
+    const g = $("ds-list").querySelector(".ds-grid");
+    if (!g) return;
+    g.insertAdjacentHTML("beforeend", html);
+    g.querySelectorAll("img").forEach(im => im.onerror = () => im.remove());
+    const old = $("ds-list").querySelector(".ds-more"); if (old) old.remove();
+    if (dsShown < dsRes.length) {
+      g.insertAdjacentHTML("afterend", `<button class="btn white ds-more" type="button">Show more (${dsRes.length - dsShown} left)</button>`);
+      $("ds-list").querySelector(".ds-more").onclick = () => dsShow(null, true);
+    }
+  }
+  function dsNas(list) {
+    dsRes = list || [];
+    if (!dsRes.length) { $("ds-list").innerHTML = `<p class="ds-empty">No file names on the NAS match that.</p>`; return; }
+    $("ds-list").innerHTML = `<div class="ds-nas">${dsRes.map((f, i) => {
+      const p = dsUnc(f.path), dir = dsFolder(p), mod = f.mtime ? new Date(f.mtime * 1000).toISOString() : "";
+      const ext = (f.ext || fxExt(f.name) || "file").toUpperCase().slice(0, 4);
+      return `<div class="fx-row"><button class="fx-main" type="button" data-dsn="${i}"><span class="fx-ico ${fxKind(f.name) || "file"}">${esc(ext)}${nas ? `<img class="th" loading="lazy" alt="" src="${esc(fxThumb(p, 96, mod))}">` : ""}</span>
+        <span class="fx-name"><span class="one-line">${esc(f.name)}</span><span class="fx-where">${esc(dir.split("/").filter(Boolean).join(" / "))}</span></span></button>
+        <span class="fx-mod">${fxWhen(mod)}</span><span class="fx-size">${fxSize(f.size)}</span>
+        <span class="fx-acts"><a class="fx-act" href="${DS}ndownload/${f.id}" title="Download" aria-label="Download ${esc(f.name)}">⤓</a>${nas ? `<a class="fx-act" href="${esc(fxHash(dir))}" title="Show in Files" aria-label="Show ${esc(f.name)} in Files">📁</a>` : ""}</span></div>`;
+    }).join("")}</div>`;
+    $("ds-list").querySelectorAll("img.th").forEach(im => { im.onerror = () => im.remove(); im.onload = () => im.parentNode.classList.add("has-th"); });
+  }
+  $("ds-list").addEventListener("click", e => {
+    const b = e.target.closest("[data-ds]");
+    if (b) return dsOpen(dsRes[+b.dataset.ds]);
+    const n = e.target.closest("[data-dsn]");
+    if (n) {
+      const f = dsRes[+n.dataset.dsn], p = dsUnc(f.path);
+      if (nas) fxPreview({ name: f.name, modified: f.mtime ? new Date(f.mtime * 1000).toISOString() : "" }, p);
+      else window.open(`${DS}nfile/${f.id}`, "_blank", "noopener");
+    }
+  });
+  function dsOpen(r) {
+    dsCur = r;
+    $("ds-title").textContent = r.title;
+    $("ds-sim").hidden = !r.thumb || r.id < 0;
+    $("ds-view").innerHTML = r.thumb ? `<img src="${esc(dsThumb(r.id))}" alt="${esc(r.title)}">` : `<div class="fx-none"><p><b>No picture of this design yet.</b></p></div>`;
+    const row = (h, v) => v ? `<div><h3>${h}</h3><div>${v}</div></div>` : "";
+    const files = (r.paths || []).map((p, i) => {
+      const name = p.split("\\").pop(), dir = dsFolder(dsLib(p));
+      return `<div class="ds-file"><span title="${esc(p)}">${esc(name)}</span><span class="acts">
+        <a class="fx-act" href="${DS}file/${r.id}/${i}" target="_blank" rel="noopener" title="Open" aria-label="Open ${esc(name)}">↗</a>
+        <a class="fx-act" href="${DS}download/${r.id}/${i}" title="Download" aria-label="Download ${esc(name)}">⤓</a>
+        ${nas ? `<a class="fx-act" href="${esc(fxHash(dir))}" title="Show in Files" aria-label="Show ${esc(name)} in Files">📁</a>` : ""}</span></div>`;
+    }).join("");
+    $("ds-side").innerHTML = [
+      r.possible ? `<p class="guess">Possible unit (a guess): ${esc(r.possible)}</p>` : "",
+      row("Size", esc(r.size)),
+      row("Stitches", r.stitches ? esc(Number(r.stitches).toLocaleString()) + (r.time ? ` <span class="muted">· sewing ${esc(r.time)}</span>` : "") : ""),
+      row("Thread colors", esc(r.threads)),
+      row("What it shows", esc(r.desc)),
+      row("Words on it", esc(r.ocr)),
+      row("Note", esc(r.note)),
+      row("Folder", esc(r.top)),
+      `<div><h3>Files</h3><div class="ds-files">${files}</div></div>`,
+      (r.paths || []).length > 1 ? `<div class="ds-acts"><a class="btn white small" href="${DS}api/zip?ids=${r.id}">Download all files (zip)</a></div>` : "",
+    ].join("");
+    if (!$("ds-dlg").open) $("ds-dlg").showModal();
+  }
+  $("ds-close").onclick = () => $("ds-dlg").close();
+  $("ds-dlg").addEventListener("click", e => { if (e.target === $("ds-dlg") || e.target.closest('a[href^="#"]')) $("ds-dlg").close(); });
+  $("ds-dlg").addEventListener("close", () => $("ds-view").innerHTML = "");
+  $("ds-sim").onclick = async () => {
+    const r = dsCur; $("ds-dlg").close();
+    dsWhere = "lib"; dsMark();
+    const seq = dsBusy("Finding designs that look like this one…");
+    try {
+      const d = await api(`${DS}api/similar/${r.id}?limit=300`);
+      if (seq !== dsSeq) return;
+      $("ds-note").textContent = d.note || `Designs that look like “${r.title}”`;
+      dsShow(d.results);
+    } catch (err) { if (seq === dsSeq) { $("ds-list").innerHTML = ""; dsMsg(err.message); } }
+  };
+  // Search by photo: made smaller on the phone first so it sends quickly
+  async function dsSmall(file) {
+    try {
+      const bmp = await createImageBitmap(file), k = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      return await new Promise(res => c.toBlob(b => res(b || file), "image/jpeg", 0.88));
+    } catch { return file; }
+  }
+  async function dsPhoto(file) {
+    if (!file || !/^image\//.test(file.type)) return;
+    dsWhere = "lib"; dsMark();
+    const seq = dsBusy("Looking for designs like your photo…");
+    try {
+      const fd = new FormData(); fd.append("file", await dsSmall(file), "photo.jpg");
+      const res = await fetch(DS + "api/image", { method: "POST", body: fd, credentials: "same-origin" });
+      const d = await res.json().catch(() => ({}));
+      if (res.status === 401) { showGate(false); return; }
+      if (!res.ok) throw new Error(d.error || "The photo search didn't work. Please try again.");
+      if (seq !== dsSeq) return;
+      $("ds-note").textContent = `Designs that look like ${file.name && !/^image\.\w+$/.test(file.name) ? "“" + file.name + "”" : "your photo"}`;
+      dsShow(d.results);
+    } catch (err) { if (seq === dsSeq) { $("ds-list").innerHTML = ""; dsMsg(err.message); } }
+  }
+  $("ds-form").onsubmit = e => { e.preventDefault(); dsSearch(); };
+  $("ds-photo").onchange = e => { dsPhoto(e.target.files[0]); e.target.value = ""; };
+  document.querySelectorAll("[data-dswhere]").forEach(b => b.onclick = () => {
+    dsWhere = b.dataset.dswhere; localStorage.setItem("wp-ds-where", dsWhere); dsMark();
+    if ($("ds-q").value.trim()) dsSearch();
+  });
+  const dsList = $("ds-list");
+  dsList.addEventListener("dragover", e => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); dsList.classList.add("drop"); } });
+  dsList.addEventListener("dragleave", e => { if (!dsList.contains(e.relatedTarget)) dsList.classList.remove("drop"); });
+  dsList.addEventListener("drop", e => { dsList.classList.remove("drop"); if (!e.dataTransfer.files.length) return; e.preventDefault(); dsPhoto(e.dataTransfer.files[0]); });
 
   // ---------- Files: the shop's NAS ----------
   let fxPath = "/", fxItems = [], fxMay = {}, fxFound = null, fxPick = null, fxBusy = false, fxThumbs = false;
