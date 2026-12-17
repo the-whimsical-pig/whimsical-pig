@@ -339,6 +339,14 @@ How it's wired (nothing on the router is opened):
 - Folder lists are kept 3 minutes (uploads and changes refresh them right away). Search looks through the open folder and the folders inside it, up to 30 folders per search.
 - If Files says it can't reach the NAS: check the desktop is on, and in Windows Services that "NAS for orders app" and "Cloudflared agent" are Running.
 
+### Designs (the shop's design search)
+
+The shop's own Design Search website (`EMBROIDERY\Organized\_SearchIndex`, started on the shop desktop by `start_search_hidden.bat` / `start_search_server.bat`, FastAPI on port 8000) is shown inside the app on the **Designs** page: search by words, unit, size or a photo, "Find similar", design details (size, stitches, sewing time, thread colors, what it shows, words on it), open/download its files, and a **Whole NAS** switch that searches every file name on the NAS. "Show in Files" opens the same folder in Files.
+
+- **Wiring:** tunnel `shop-desktop` public hostname `search.thewhimsicalpig.com` → `http://localhost:8000`, added to the same Access app as the NAS (service token `orders app`). Worker text variable `SEARCH_URL` = `https://search.thewhimsicalpig.com`. The menu item appears once `SEARCH_URL` is set.
+- **What's passed on** (`/api/orders/designs/…`, any logged-in user): `api/search`, `api/similar/{id}`, `api/design/{id}`, `api/facets`, `api/nas/search`, `api/nas/status`, `api/image` (photo, shrunk to 1000px in the browser first), `api/zip`, `thumb/{id}`, `file/…`, `download/…`, `nfile/{id}`, `ndownload/{id}`. Moving, renaming, notes, votes and the rest stay on the shop computer's own page. The app sends the person's name as `X-User`. Design pictures are kept by Cloudflare for a week.
+- **If it says the search isn't answering:** the shop desktop is off, or Design Search isn't running there (run `start_search_hidden.bat` from `Y:\Organized\_SearchIndex`; its log is in `_SearchIndex\logs`).
+
 ## Discount & referral codes (Admin → Codes)
 Codes for custom orders (Start an Order → shopVOX), not the online shop. Each code has what the customer gets (free text, like "10% off"), who it's for (an affiliate or partner, optional), an end date and a use limit (both optional), private notes, and an on/off switch.
 
