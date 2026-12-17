@@ -751,6 +751,45 @@
     .cal-head h2 { min-width: 0; font-size: 1.3rem; flex: 1; }
     .cal-head .sv-toggle { margin-left: 0; }
   }
+  /* Settings */
+  .set-tiles, .set-tabs { max-width: 980px; }
+  .set-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .set-tile { display: grid; grid-template-columns: auto 1fr; column-gap: 9px; row-gap: 2px; align-items: center; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; color: var(--text); font: inherit; box-shadow: var(--shadow); }
+  .set-tile:hover { background: var(--hover); }
+  .set-tile .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted-c); }
+  .set-tile.ok .dot { background: var(--ok); } .set-tile.warn .dot { background: #d99a1e; } .set-tile.bad .dot { background: var(--late); }
+  .set-tile b { font-size: 0.95rem; }
+  .set-tile .t-v { grid-column: 2; color: var(--muted-c); font-size: 0.85rem; line-height: 1.3; }
+  .set-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; overflow-x: auto; scrollbar-width: none; }
+  .set-tabs::-webkit-scrollbar { display: none; }
+  .set-tabs button { flex: none; border: 0; background: none; padding: 10px 14px; font: 700 0.92rem var(--sans); color: var(--muted-c); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+  .set-tabs button:hover { color: var(--text); }
+  .set-tabs button[aria-selected="true"] { color: var(--sel-ink); border-bottom-color: var(--accent); }
+  .set-pane { display: grid; gap: 16px; max-width: 980px; }
+  .set-pane > .panel + .panel, .set-grid > .panel + .panel { margin-top: 0; }
+  .set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; align-items: start; }
+  .set-card { display: grid; gap: 10px; }
+  .set-card .form-foot { margin-top: 2px; }
+  .set-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+  .set-card-head h2 { margin-bottom: 2px; }
+  .set-line { margin: 0; }
+  .chip-st { flex: none; font: 700 0.78rem var(--sans); border-radius: 999px; padding: 4px 10px; background: var(--chip); color: var(--text2); white-space: nowrap; }
+  .chip-st:empty { display: none; }
+  .chip-st.ok { background: var(--ok-bg); color: var(--ok); } .chip-st.warn { background: var(--warn-bg); color: var(--warn); } .chip-st.bad { background: var(--late-bg); color: var(--late); }
+  .set-stats { display: flex; gap: 8px; flex-wrap: wrap; }
+  .set-stats:empty { display: none; }
+  .set-stats div { background: var(--chip); border-radius: 10px; padding: 8px 12px; min-width: 92px; }
+  .set-stats b { display: block; font-size: 1.25rem; line-height: 1.1; }
+  .set-stats span { font-size: 0.8rem; color: var(--muted-c); }
+  .lead-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); column-gap: 28px; }
+  .lead-grid .lead-row input[type="number"] { margin-right: 4px; }
+  @media (max-width: 600px) {
+    .set-tiles { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .set-tile { padding: 10px 12px; }
+    .set-tile .t-v { grid-column: 1 / -1; }
+    .set-grid, .lead-grid { grid-template-columns: 1fr; }
+    .set-card-head { flex-direction: column; gap: 6px; }
+  }
 </style>
 </head>
 <body>
@@ -1012,7 +1051,90 @@
 
     <!-- SETTINGS & HELP -->
     <section id="view-settings" class="help" hidden>
-      <div class="page-head"><h1>Settings &amp; Help</h1><a class="btn white small" href="#account">My Account (password, light or dark)</a></div>
+      <div class="page-head"><div><h1>Settings</h1><p class="sub">Set things up once. The app keeps everything else up to date by itself.</p></div><a class="btn white small" href="#account">My Account · password · light or dark</a></div>
+      <div class="set-tiles" id="set-tiles">
+        <button type="button" class="set-tile" data-set-go="connect" id="tile-sv"><span class="dot"></span><b>shopVOX</b><span class="t-v" id="tile-sv-v">…</span></button>
+        <button type="button" class="set-tile" data-set-go="connect" id="tile-mail" hidden><span class="dot"></span><b>Email</b><span class="t-v" id="tile-mail-v">…</span></button>
+        <button type="button" class="set-tile" data-set-go="pricing" id="tile-pb"><span class="dot"></span><b>Price lists</b><span class="t-v" id="tile-pb-v">…</span></button>
+        <button type="button" class="set-tile" data-set-go="suppliers" id="tile-sup"><span class="dot"></span><b>Suppliers</b><span class="t-v" id="tile-sup-v">…</span></button>
+      </div>
+      <div class="set-tabs" role="tablist" aria-label="Settings sections">
+        <button type="button" role="tab" data-set-tab="connect">Connections</button>
+        <button type="button" role="tab" data-set-tab="pricing">Pricing &amp; products</button>
+        <button type="button" role="tab" data-set-tab="suppliers">Suppliers</button>
+        <button type="button" role="tab" data-set-tab="reminders">Reminders</button>
+        <button type="button" role="tab" data-set-tab="help">Help</button>
+      </div>
+
+      <div class="set-pane" data-pane="connect">
+        <div class="panel set-card">
+          <div class="set-card-head"><div><h2>shopVOX</h2><p class="muted">Where the sales orders live.</p></div><span class="chip-st" id="sv-chip"></span></div>
+          <p id="sv-help-short" class="set-line"></p>
+          <details class="fold"><summary>How syncing works</summary><div class="in"><p class="muted" id="sv-help"></p></div></details>
+        </div>
+        <div class="panel set-card" id="email-settings" hidden>
+          <div class="set-card-head"><div><h2>Email</h2><p class="muted">Shows each customer's Outlook emails on their order.</p></div><span class="chip-st" id="mail-chip"></span></div>
+          <p id="mail-status-text" class="set-line"></p>
+          <div class="row" style="margin-top:12px"><a class="btn" id="mail-connect" hidden>Connect Outlook</a><button class="btn white small" type="button" id="mail-disconnect" hidden>Disconnect</button></div>
+        </div>
+      </div>
+
+      <div class="set-pane" data-pane="pricing" hidden>
+        <div id="prod-panel" class="set-grid sv-only">
+          <div class="panel set-card">
+            <div class="set-card-head"><div><h2>Price lists</h2><p class="muted">Lets <b>Figure price</b> add up framing the way shopVOX does.</p></div><span class="chip-st" id="pb-chip"></span></div>
+            <div class="set-stats" id="pb-stats"></div>
+            <p class="muted set-line" id="pb-status"></p>
+            <div class="form-foot"><span class="muted">Load them again when prices change.</span><label class="btn" for="pb-files">Load price lists…</label><input type="file" id="pb-files" accept=".csv,.txt,text/csv,text/plain" multiple class="sr-only"></div>
+            <details class="fold"><summary>Which files do I pick?</summary><div class="in"><ol>
+              <li>In shopVOX, export <b>Materials</b>, <b>Products</b> and <b>Modifiers</b> as CSV files.</li>
+              <li>Also pick the <b>pricing templates</b> text file.</li>
+              <li>Press <b>Load price lists…</b> and pick them all at once. Files you leave out keep what was loaded before.</li>
+            </ol><p class="muted">Then moulding is priced by the foot, mats and foam board by the square inch or whole sheet, plus glass and extras like Rush or Shadowbox.</p></div></details>
+          </div>
+          <div class="panel set-card">
+            <div class="set-card-head"><div><h2>Products</h2><p class="muted">Learned from your shopVOX sales orders.</p></div><span class="chip-st" id="prod-chip"></span></div>
+            <div class="set-stats" id="prod-stats"></div>
+            <p class="muted set-line" id="prod-status"></p>
+            <div class="form-foot"><span class="muted">Each order you open teaches it too.</span><button class="btn white" type="button" id="prod-learn">Learn products from shopVOX</button></div>
+            <details class="fold"><summary>Why does it learn them?</summary><div class="in"><p class="muted">New sales orders offer the shop's shopVOX products, with the same fields (like Plate Style) and the last price used. shopVOX doesn't let other apps read its product list, so the app learns them from your sales orders. The button reads the last few hundred at once (about 20 shopVOX calls each step).</p></div></details>
+          </div>
+        </div>
+        <div class="panel" id="pricing-none" hidden><p class="muted">Pricing settings appear once shopVOX is connected, for accounts that can change settings.</p></div>
+      </div>
+
+      <div class="set-pane" data-pane="suppliers" hidden>
+        <div class="panel" id="sup-panel">
+          <div class="set-card-head"><div><h2>Suppliers</h2><p class="muted">Where the shop orders materials. Each one gets its own button on the Shopping List. <span id="sup-note"></span></p></div></div>
+          <div id="sup-list" class="sup-edit"></div>
+          <div class="form-foot"><button class="btn white small" type="button" id="sup-add">+ Add a supplier</button><span><span class="saved" id="sup-saved" aria-live="polite"></span> <button class="btn" type="button" id="sup-save">Save suppliers</button></span></div>
+          <details class="fold" style="margin-top:12px"><summary>How to make "Search" work for a supplier</summary><div class="in"><ol>
+            <li>Open the supplier's website and search for the word <b>TEST</b>.</li>
+            <li>Copy the whole address from the top of the browser.</li>
+            <li>Paste it in that supplier's <b>Search address</b> box and press <b>Save suppliers</b>. The app puts the material's name where TEST was.</li>
+          </ol><p class="muted">If the address doesn't change when you search on their site, that site can't be searched from here: its <b>Website</b> button still opens it.</p></div></details>
+        </div>
+      </div>
+
+      <div class="set-pane" data-pane="reminders" hidden>
+        <div class="panel">
+          <div class="set-card-head"><div><h2>Reminder days</h2><p class="muted">Work days (Monday to Friday) before the due date. The to-do list and every order's dates follow these.<span id="lead-owner-note"></span></p></div></div>
+          <form id="lead-form">
+            <div class="lead-grid">
+              <label class="lead-row"><span>Send the proof</span><span><input type="number" min="0" max="60" name="proof"> days before</span></label>
+              <label class="lead-row"><span>Order materials</span><span><input type="number" min="0" max="60" name="materials"> days before</span></label>
+              <label class="lead-row"><span>Send out for engraving</span><span><input type="number" min="0" max="60" name="engraveOut"> days before</span></label>
+              <label class="lead-row"><span>Engraving back in the shop</span><span><input type="number" min="0" max="60" name="engraveBack"> days before</span></label>
+              <label class="lead-row"><span>Order finished</span><span><input type="number" min="0" max="60" name="finish"> days before</span></label>
+              <label class="lead-row"><span>Call again if not picked up</span><span><input type="number" min="0" max="60" name="callAgain"> days after calling</span></label>
+            </div>
+            <label class="lead-row lead-wide" id="leads-row"><span>Also send website orders to shopVOX as sales leads<br><span class="muted" style="font-size:0.88rem">Website orders always show on Today. Once you make sales orders from Today, turn this off so shopVOX doesn't fill up with leads.</span></span><input type="checkbox" name="webLeads" style="width:22px;height:22px;accent-color:var(--pink-deep)"></label>
+            <div class="form-foot"><span class="saved" id="lead-saved" aria-live="polite"></span><button class="btn" type="submit" id="lead-save">Save</button></div>
+          </form>
+        </div>
+      </div>
+
+      <div class="set-pane" data-pane="help" hidden>
       <div class="panel">
         <h2>How it works</h2>
         <ol>
@@ -1031,47 +1153,6 @@
           <li>Pick <b>Light</b>, <b>Dark</b> or <b>Auto</b> at the bottom of the menu, or under your name at the top.</li>
         </ol>
       </div>
-      <div class="panel sv-only" id="prod-panel">
-        <h2>Products from shopVOX</h2>
-        <p class="muted">New sales orders offer the shop's shopVOX products, with the same fields (like Plate Style) and the last price used. shopVOX doesn't let other apps read its product list, so the app learns them from your sales orders: every order you open teaches it, and this button reads the last few hundred at once (about 20 shopVOX calls each step).</p>
-        <div class="form-foot"><span class="muted" id="prod-status"></span><button class="btn white" type="button" id="prod-learn">Learn products from shopVOX</button></div>
-        <h3 style="margin-top:18px">Price lists</h3>
-        <p class="muted">With the price lists loaded, <b>Figure price</b> on a new sales order adds up framing the way shopVOX does: moulding by the foot, mats and foam board by the square inch or whole sheet, glass, and extras like Rush or Shadowbox. In shopVOX, export <b>Materials</b>, <b>Products</b> and <b>Modifiers</b> as CSV files, then pick them here with the pricing templates text file (you can pick all at once). Load them again when prices change.</p>
-        <div class="form-foot"><span class="muted" id="pb-status"></span><label class="btn white" for="pb-files">Load price lists</label><input type="file" id="pb-files" accept=".csv,.txt,text/csv,text/plain" multiple class="sr-only"></div>
-      </div>
-      <div class="panel" id="sup-panel">
-        <h2>Suppliers</h2>
-        <p class="muted">Where the shop orders materials. Each one shows on the Shopping List with its own button. <span id="sup-note"></span></p>
-        <div id="sup-list" class="sup-edit"></div>
-        <div class="form-foot"><button class="btn white small" type="button" id="sup-add">+ Add a supplier</button><span><span class="saved" id="sup-saved" aria-live="polite"></span> <button class="btn" type="button" id="sup-save">Save suppliers</button></span></div>
-        <details class="fold" style="margin-top:12px"><summary>How to make "Search" work for a supplier</summary><div class="in"><ol>
-          <li>Open the supplier's website and search for the word <b>TEST</b>.</li>
-          <li>Copy the whole address from the top of the browser.</li>
-          <li>Paste it in that supplier's <b>Search address</b> box and press <b>Save suppliers</b>. The app puts the material's name where TEST was.</li>
-        </ol><p class="muted">If the address doesn't change when you search on their site, that site can't be searched from here: its <b>Website</b> button still opens it.</p></div></details>
-      </div>
-      <div class="panel">
-        <h2>Reminder days</h2>
-        <p class="muted">How many work days (Monday to Friday) before the due date each step should be done, and when to follow up. The to-do list and every order's dates follow these numbers.<span id="lead-owner-note"></span></p>
-        <form id="lead-form">
-          <label class="lead-row"><span>Send the proof</span><span><input type="number" min="0" max="60" name="proof"> days before</span></label>
-          <label class="lead-row"><span>Order materials</span><span><input type="number" min="0" max="60" name="materials"> days before</span></label>
-          <label class="lead-row"><span>Send out for engraving</span><span><input type="number" min="0" max="60" name="engraveOut"> days before</span></label>
-          <label class="lead-row"><span>Engraving back in the shop</span><span><input type="number" min="0" max="60" name="engraveBack"> days before</span></label>
-          <label class="lead-row"><span>Order finished</span><span><input type="number" min="0" max="60" name="finish"> days before</span></label>
-          <label class="lead-row"><span>Call again if not picked up</span><span><input type="number" min="0" max="60" name="callAgain"> days after calling</span></label>
-          <label class="lead-row" id="leads-row"><span>Also send website orders to shopVOX as sales leads<br><span class="muted" style="font-size:0.88rem">Website orders always show on Today. Once you make sales orders from Today, turn this off so shopVOX doesn't fill up with leads.</span></span><input type="checkbox" name="webLeads" style="width:22px;height:22px;accent-color:var(--pink-deep)"></label>
-          <div class="form-foot"><span class="saved" id="lead-saved" aria-live="polite"></span><button class="btn" type="submit" id="lead-save">Save</button></div>
-        </form>
-      </div>
-      <div class="panel" id="email-settings" hidden>
-        <h2>Email</h2>
-        <p id="mail-status-text"></p>
-        <div class="row" style="margin-top:10px"><a class="btn" id="mail-connect" hidden>Connect Outlook</a><button class="btn white small" type="button" id="mail-disconnect" hidden>Disconnect</button></div>
-      </div>
-      <div class="panel">
-        <h2>shopVOX</h2>
-        <p class="muted" id="sv-help"></p>
       </div>
     </section>
 
@@ -1381,6 +1462,50 @@
   }, 120000);
 
   // ---------- settings & account ----------
+  let setTab = localStorage.getItem("wp-set-tab") || "connect";
+  function showSetTab(t) {
+    const tabs = [...document.querySelectorAll("[data-set-tab]")].filter(b => !b.hidden);
+    if (!tabs.some(b => b.dataset.setTab === t)) t = tabs[0] ? tabs[0].dataset.setTab : "help";
+    setTab = t; localStorage.setItem("wp-set-tab", t);
+    for (const b of document.querySelectorAll("[data-set-tab]")) b.setAttribute("aria-selected", b.dataset.setTab === t ? "true" : "false");
+    for (const p of document.querySelectorAll(".set-pane")) p.hidden = p.dataset.pane !== t;
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-set-tab],[data-set-go]"); if (!b) return;
+    showSetTab(b.dataset.setTab || b.dataset.setGo);
+    if (b.dataset.setGo) document.querySelector(".set-tabs").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  function tile(id, cls, text) { const t = $(id); if (!t) return; t.className = "set-tile" + (cls ? " " + cls : ""); $(id + "-v").textContent = text; }
+  function chip(id, cls, text) { const c = $(id); if (c) { c.className = "chip-st" + (cls ? " " + cls : ""); c.textContent = text; } }
+  const shortDay = ms => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const stat = (n, label) => `<div><b>${Number(n || 0).toLocaleString()}</b><span>${label}</span></div>`;
+  function setTiles() {
+    if (!shopvox) { tile("tile-sv", "warn", "Not connected"); chip("sv-chip", "warn", "Not connected"); $("sv-help-short").textContent = "Not connected yet. Orders are added with + New Sales Order until it is."; }
+    else {
+      const bad = shopvox.at && !shopvox.ok;
+      const t = bad ? "Can't reach it right now" : shopvox.at ? "Checked " + ago(shopvox.at) : "Connected";
+      tile("tile-sv", bad ? "bad" : "ok", t); chip("sv-chip", bad ? "bad" : "ok", bad ? "Problem" : "Connected");
+      $("sv-help-short").innerHTML = bad ? `Couldn't reach shopVOX (${esc(shopvox.error || "")}). Everything here still works; orders update again once it's back.`
+        : `Orders come in by themselves about every 2 minutes while the app is open. ${shopvox.at ? "Last checked " + ago(shopvox.at) + "." : ""} <span class="muted">shopVOX calls this month: ${(shopvox.calls || 0).toLocaleString()}.</span>`;
+    }
+    const mt = $("tile-mail"); mt.hidden = !mail;
+    if (mail) {
+      const st = !mail.ready ? ["warn", "Not set up"] : mail.connected ? (mail.error ? ["bad", "Needs reconnecting"] : ["ok", "Connected"]) : ["warn", "Not connected"];
+      tile("tile-mail", st[0], mail.connected && !mail.error ? mail.account : st[1]); chip("mail-chip", st[0], st[1]);
+    }
+    const m = pb && pb.meta, can = may("settings") && shopvox;
+    $("tile-pb").hidden = !can;
+    if (m) { tile("tile-pb", "ok", `${m.materials.toLocaleString()} materials · ${shortDay(m.at)}`); chip("pb-chip", "ok", "Loaded " + shortDay(m.at)); }
+    else { tile("tile-pb", "warn", "Not loaded yet"); chip("pb-chip", "warn", "Not loaded"); }
+    $("pb-stats").innerHTML = m ? stat(m.materials, "materials") + stat(m.products, "products") + stat(m.mods, "options") + stat(m.templates, "templates") : "";
+    const np = (svProducts || []).length;
+    $("prod-stats").innerHTML = np ? stat(np, "products known") : "";
+    chip("prod-chip", np ? "ok" : "warn", np ? "Ready" : "None yet");
+    const ns = (suppliers || []).length, nsearch = (suppliers || []).filter(x => x.search).length;
+    tile("tile-sup", ns ? "ok" : "warn", ns ? `${ns} saved${nsearch < ns ? ` · ${ns - nsearch} without search` : ""}` : "None yet");
+    $("pricing-none").hidden = !!can;
+    document.querySelector('[data-set-tab="pricing"]').hidden = !can;
+  }
   function fillSettings() {
     $("prod-panel").hidden = !shopvox || !may("settings");
     if (shopvox && may("settings") && !$("prod-status").textContent) prodStatus();
@@ -1390,6 +1515,7 @@
     $("leads-row").hidden = !shopvox;
     $("lead-save").hidden = !owner;
     $("lead-owner-note").textContent = owner ? "" : " Your account can't change them.";
+    setTiles(); showSetTab(setTab);
   }
   $("lead-form").onsubmit = async e => {
     e.preventDefault();
@@ -1929,7 +2055,8 @@
   }
   function pbStatus() {
     const m = pb && pb.meta;
-    $("pb-status").textContent = m ? `Price lists: ${m.materials.toLocaleString()} materials, ${m.products} products, ${m.mods} options${m.templates ? `, ${m.templates} product templates` : ""} · loaded ${new Date(m.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}${m.by ? " by " + m.by : ""}.` : "No price lists loaded yet.";
+    $("pb-status").textContent = m ? `Loaded ${new Date(m.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}${m.by ? " by " + m.by : ""}.` : "No price lists loaded yet. Until they are, Figure price can't add up framing.";
+    if (me) setTiles();
   }
   $("pb-files").onchange = async e => {
     const files = [...e.target.files]; if (!files.length) return;
@@ -1995,7 +2122,7 @@
   function itemsHint() {
     const h = $("items-hint"); if (!h) return;
     h.hidden = !(svProducts && !prodNames.length);
-    h.innerHTML = may("settings") ? `No products to pick from yet. In <a href="#settings">Settings &amp; Help</a>, press <b>Load price lists</b> and pick the files exported from shopVOX, then <b>Learn products from shopVOX</b>.` : "No products to pick from yet. Ask the owner to load the price lists in Settings.";
+    h.innerHTML = may("settings") ? `No products to pick from yet. In <a href="#settings" data-set-go="pricing">Settings</a>, press <b>Load price lists</b> and pick the files exported from shopVOX, then <b>Learn products from shopVOX</b>.` : "No products to pick from yet. Ask the owner to load the price lists in Settings.";
   }
   function itemsTotal() { const t = draft.items.reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0); $("items-total").textContent = t ? `Total before tax: ${usd(t)}` : ""; }
   $("add-item").onclick = () => { draft.items.push({ name: "", qty: 1, price: "" }); drawItems(); $("it-n" + (draft.items.length - 1)).focus(); };
@@ -2061,7 +2188,7 @@
     try { mail = await api("/api/orders/mail/status"); } catch (e) { mail = null; }
     const box = $("email-settings");
     box.hidden = !mail;
-    if (!mail) return;
+    if (!mail) { if (me) setTiles(); return; }
     $("mail-status-text").innerHTML = !mail.ready
       ? `Email isn't set up on the website yet. It needs a free Microsoft app registration (the website's maintainer adds <code>MS_CLIENT_ID</code> and <code>MS_CLIENT_SECRET</code>; see the README).`
       : mail.connected
@@ -2073,6 +2200,7 @@
     $("mail-connect").href = "/api/orders/mail/connect?back=" + encodeURIComponent(back);
     $("mail-disconnect").hidden = !mail.connected || !mail.canConnect;
     if (mail.connected) loadInbox();
+    if (me) setTiles();
   }
   $("mail-disconnect").onclick = async () => {
     if (!confirm("Disconnect the shop's email from this app? Nobody here will see emails until it's connected again.")) return;
@@ -3383,7 +3511,8 @@
   async function prodStatus() {
     const d = await api("/api/orders/sv/products").catch(() => null); if (!d) return;
     svProducts = d.products; await pbLoad(); fillProducts(); pbStatus();
-    $("prod-status").textContent = d.products.length ? `${d.products.length} products known${d.learned ? ", last read " + new Date(d.learned.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""}.` : "No products learned yet.";
+    $("prod-status").textContent = d.products.length ? (d.learned ? "Last read from shopVOX " + new Date(d.learned.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) + "." : "Learned from the orders you've opened.") : "No products learned yet. Press the button to read your recent sales orders.";
+    setTiles();
   }
   $("prod-learn").onclick = async () => {
     const b = $("prod-learn"); b.disabled = true;
