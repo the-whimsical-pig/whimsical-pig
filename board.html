@@ -313,7 +313,8 @@
   }
 
   /* ---- Today: number tiles, two columns, compact rows ---- */
-  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+  @media (max-width: 1200px) { .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; text-align: left; font: inherit; color: var(--text); cursor: pointer; box-shadow: var(--shadow); display: grid; gap: 2px; }
   .stat:hover { background: var(--hover); }
   .stat b { font: 600 1.7rem/1.1 var(--sans); font-variant-numeric: tabular-nums; }
@@ -1119,10 +1120,100 @@
   /* Email page: tabs, search, and what to do with each email */
   .mail-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 12px; }
   .mail-tools .seg button span:not(:empty) { margin-left: 4px; background: var(--accent); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 0.75rem; }
-  #mail-q { flex: 1 1 240px; min-height: 42px; }
+  .mail-tools .search { flex: 1 1 260px; }
+  .mail-list li.mrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 4px; }
+  .mail-list li.mrow .mail-tray { grid-column: 1 / -1; }
+  .mail-row .when2 { display: grid; justify-items: end; gap: 6px; }
+  .mail-chips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .mail-chip { font: 700 0.74rem var(--sans); background: var(--ok-bg); color: var(--ok); border-radius: 999px; padding: 2px 9px; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+  .mail-chip.past { background: var(--chip); color: var(--text2); }
+  .mail-more { width: 34px; height: 34px; border-radius: 8px; border: 0; background: none; color: var(--muted-c); font-size: 1.2rem; cursor: pointer; opacity: 0.35; }
+  .mail-list li.mrow:hover .mail-more, .mail-more[aria-expanded="true"], .mail-more:focus-visible { opacity: 1; }
+  .mail-more:hover { background: var(--hover); color: var(--text); }
+  @media (hover: none) { .mail-more { opacity: 0.8; } }
+  .mail-tray { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 4px 4px 14px 26px; }
+  .mail-tray select, .mail-acts select { max-width: 300px; }
+  .mail-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 12px; background: var(--soft); border-radius: 12px; }
+  .tpl-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .tpl-chips button { min-height: 32px; padding: 4px 12px; border: 1px solid var(--field); border-radius: 999px; background: var(--card); color: var(--text2); font: 700 0.84rem var(--sans); cursor: pointer; }
+  .tpl-chips button:hover { border-color: var(--accent); color: var(--text); }
+  .tpl-ed { display: grid; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
   .mail-extra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 4px 12px 26px; }
   .mail-maybe { display: inline-flex; gap: 6px; align-items: center; background: var(--warn-bg); color: var(--text); border-radius: 10px; padding: 4px 10px; font-size: 0.88rem; }
   .mail-done { margin-left: auto; }
+
+  /* ===== An order, open: progress on top, the work on the left, the facts on the right ===== */
+  dialog#dlg.jobview { width: min(1180px, 96vw); }
+  dialog#dlg:not(.jobview) #jv { display: none; }
+  dialog#dlg.jobview #quick { display: none !important; }
+  dialog#dlg.jobview .dlg-foot { border-top: 0; padding: 0; justify-content: flex-end; min-height: 0; background: none; position: sticky; bottom: 0; pointer-events: none; }
+  dialog#dlg.jobview #saved { background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 999px; padding: 6px 14px; }
+  dialog#dlg.jobview .dlg-foot:has(#saved:empty) { display: none; }
+  .jv { display: grid; grid-template-columns: minmax(0, 1fr) 310px; grid-template-areas: "top top" "main aside"; gap: 18px 24px; align-items: start; }
+  .jv-top { grid-area: top; display: grid; gap: 8px; }
+  .jv-sort { font: 700 0.88rem var(--sans); color: var(--late); }
+  .jv-steps.choices { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); }
+  .jv-steps.choices button { border: 0; border-radius: 0; min-height: 48px; padding: 6px 8px; background: none; color: var(--muted-c); font: 700 0.88rem var(--sans); line-height: 1.2; position: relative; }
+  .jv-steps.choices button + button { border-left: 1px solid var(--line); }
+  .jv-steps.choices button:hover { background: var(--hover); color: var(--text); }
+  .jv-steps.choices button.past { color: var(--sel-ink); background: color-mix(in srgb, var(--sel) 55%, transparent); }
+  .jv-steps.choices button.past::before { content: "✓ "; }
+  .jv-steps.choices button[aria-pressed="true"] { background: var(--sel); color: var(--sel-ink); box-shadow: inset 0 -4px 0 var(--accent); }
+  .jv-main { grid-area: main; display: grid; gap: 18px; min-width: 0; }
+  .jv-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  .jv-tabs button { border: 0; background: none; padding: 10px 14px 9px; font: 700 0.95rem var(--sans); color: var(--muted-c); border-bottom: 3px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
+  .jv-tabs button:hover { color: var(--text); }
+  .jv-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+  .jt-n { font-size: 0.75rem; background: var(--chip); color: var(--text2); border-radius: 999px; padding: 1px 7px; margin-left: 3px; }
+  .jt-n:empty { display: none; }
+  .jv-pane { display: grid; gap: 22px; min-width: 0; }
+  .jv-pane .label { font: 700 0.78rem var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-c); }
+  .jv-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+  .jv-two .choices { align-items: flex-start; align-content: flex-start; }
+  .jv-two .choices button { min-height: 34px; padding: 4px 11px; font-size: 0.84rem; }
+  #jv #sv-box, #jv #hist-box { border: 0; padding: 0; }
+  #jv #sv-box > summary, #jv #hist-box > summary { display: none; }
+  #jv #sv-box > .in, #jv #hist-box > .in { padding: 0; }
+  .jv-aside { grid-area: aside; position: sticky; top: 84px; display: grid; gap: 12px; min-width: 0; }
+  .jv-card { border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: var(--shadow); padding: 16px; display: grid; gap: 14px; }
+  .jv-who { display: grid; gap: 2px; }
+  .jv-who b { font-size: 1.08rem; }
+  .jv-who span, .jv-who a { font-size: 0.92rem; color: var(--text2); overflow-wrap: anywhere; }
+  .jv-kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 0.92rem; }
+  .jv-kv dt { color: var(--muted-c); }
+  .jv-kv dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+  .jv-money { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; text-align: center; }
+  .jv-money div { background: var(--soft); border-radius: 10px; padding: 8px 4px; }
+  .jv-money small { display: block; font-size: 0.72rem; color: var(--muted-c); text-transform: uppercase; letter-spacing: 0.04em; }
+  .jv-money b { font-size: 0.98rem; }
+  .jv-money .jm-owed b { color: var(--late); }
+  .jv-money .jm-paid b { color: var(--ok, #2f7d4f); }
+  .jv-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.9rem; }
+  .jv-items li { display: flex; gap: 8px; justify-content: space-between; }
+  .jv-items li span:last-child { color: var(--muted-c); white-space: nowrap; }
+  .jv-sec { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--soft); }
+  .jv-sec > small { font: 700 0.72rem var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-c); }
+  .jv-acts { display: grid; gap: 8px; }
+  .jv-acts .btn { width: 100%; justify-content: center; }
+  .jv-acts:not(:has(.btn:not([hidden]))) { display: none; }
+  #jv #details-fold { background: var(--card); }
+  #jv #details-fold .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .jv-aside .link-del { justify-self: start; font-size: 0.85rem; }
+  @media (max-width: 900px) {
+    .jv { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "aside" "main"; }
+    .jv-aside { position: static; }
+  }
+  @media (max-width: 640px) {
+    .jv-steps.choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .jv-steps.choices button:nth-child(4) { border-left: 0; }
+    .jv-steps.choices button:nth-child(n+4) { border-top: 1px solid var(--line); }
+    .jv-two { grid-template-columns: minmax(0, 1fr); }
+  }
+  .past-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .past-bar p { margin: 0; }
+  .past-import { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; border: 1px dashed var(--accent); background: var(--sel); color: var(--sel-ink); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .past-import p { margin: 4px 0 0; color: var(--text2); }
+  #past-list td:first-child { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -1313,7 +1404,7 @@
             <input id="q" type="search" placeholder="Find a customer or SO #">
           </label>
           <div class="views" role="group" aria-label="How to show orders">
-            <button type="button" data-ov="board">Board</button><button type="button" data-ov="calendar">Calendar</button><button type="button" data-ov="list">List</button>
+            <button type="button" data-ov="board">Board</button><button type="button" data-ov="calendar">Calendar</button><button type="button" data-ov="list">List</button><button type="button" data-ov="past">Past orders</button>
           </div>
           <button class="btn head-new" type="button" data-new>+ New Sales Order</button>
         </div>
@@ -1333,6 +1424,12 @@
         <p class="muted" style="margin-top:8px;font-size:0.9rem"><span class="chip" style="display:inline-block;width:auto">Pink</span> = due · <span class="chip remind" style="display:inline-block;width:auto">Blue</span> = reminder · <span class="chip step" style="display:inline-block;width:auto">Grey</span> = a step · <span class="chip late" style="display:inline-block;width:auto">Red</span> = late</p>
       </div>
       <div id="ov-list" class="panel" hidden><div class="table-scroll"><table class="list" id="olist"></table></div></div>
+      <div id="ov-past" class="panel past" hidden>
+        <div class="past-bar"><p class="muted" id="past-note">Every order, open or done. Type a name, SO #, unit, email or what it was in the search box.</p>
+          <label class="inline"><span class="sr-only">Year</span><select id="past-year"><option value="">Any year</option></select></label></div>
+        <div class="past-import" id="past-import" hidden></div>
+        <div class="table-scroll"><table class="list" id="past-list"></table></div>
+      </div>
     </section>
 
     <!-- SHOPPING LIST -->
@@ -1345,8 +1442,8 @@
     <section id="view-email" hidden>
       <div class="page-head"><h1>Email</h1><button class="btn white small" type="button" id="inbox-refresh">Refresh</button></div>
       <div class="mail-tools" id="mail-tools" hidden>
-        <div class="seg" id="mail-tabs" role="tablist"><button type="button" data-mt="all">All <span></span></button><button type="button" data-mt="off">Needs an order <span></span></button><button type="button" data-mt="on">On an order <span></span></button><button type="button" data-mt="unread">Unread <span></span></button></div>
-        <input id="mail-q" type="search" placeholder="Search who or what it's about" autocomplete="off">
+        <div class="seg small" id="mail-tabs" role="tablist"><button type="button" data-mt="all">All</button><button type="button" data-mt="unread">Unread <span></span></button><button type="button" data-mt="on">With an order <span></span></button></div>
+        <label class="search"><span class="sr-only">Search emails</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="mail-q" type="search" placeholder="Search who or what it's about" autocomplete="off"></label>
       </div>
       <div class="panel">
         <p class="muted" id="mail-note"></p>
@@ -1571,6 +1668,74 @@
       <aside class="wz-aside" id="wz-aside"><div class="wz-card"><h4>This order</h4><div id="wz-so-far"></div></div><div id="wz-foot-host"></div></aside>
     </div>
     <div class="quick" id="quick" hidden></div>
+    <div class="group" id="new-sv" hidden>
+      <label class="sv-toggle"><input type="checkbox" id="make-sv" checked> Make this sales order in shopVOX too</label>
+      <div id="new-sv-parts" class="group">
+        <span class="label">Items and prices</span><datalist id="sv-prods"></datalist>
+        <div class="table-scroll"><table class="list items"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price each</th><th class="num">Total</th><th></th></tr></thead><tbody id="new-items"></tbody></table></div>
+        <div class="row"><button class="btn white small" type="button" id="add-item">+ Add an item</button><span class="muted" id="items-total"></span></div>
+        <p class="note-warn" id="items-hint" hidden></p>
+        <p class="muted" style="font-size:0.88rem">Tax is added by shopVOX. Check the prices now: shopVOX doesn't let other apps change items or prices once the order is made.</p>
+        <span class="label" style="margin-top:6px" id="new-files-label">Files (artwork, photos, proofs)</span>
+        <label class="drop" id="new-drop"><input type="file" id="new-files" multiple class="sr-only"><b>+ Add files from this computer</b> <span class="muted">or drop them here. They go in the order's Assets in shopVOX.</span></label>
+        <div class="file-srcs" id="new-srcs"><button type="button" class="btn white small" data-pick="nas">📁 From the NAS</button><button type="button" class="btn white small" data-pick="ds">🔍 From Design Search</button></div>
+        <ul class="file-chips" id="new-file-list"></ul>
+      </div>
+    </div>
+    <div class="jv" id="jv">
+      <div class="jv-top"><span class="jv-sort" id="jv-sort" hidden>Not sorted yet: tap where it is</span><div class="choices jv-steps" id="c-stage" role="group" aria-label="Where is it?"></div></div>
+      <div class="jv-main">
+        <nav class="jv-tabs" id="jv-tabs" role="tablist"><button type="button" role="tab" data-jt="work">The work</button><button type="button" role="tab" data-jt="sv" id="jt-sv">shopVOX <span class="jt-n" id="jt-sv-n"></span></button><button type="button" role="tab" data-jt="mail">Emails <span class="jt-n" id="jt-mail-n"></span></button><button type="button" role="tab" data-jt="hist">History</button></nav>
+        <section class="jv-pane" data-jp="work">
+          <div class="jv-two">
+            <div class="group only-open"><span class="label">Proof</span><div class="choices" id="c-proof"></div></div>
+            <div class="group only-open"><span class="label">Engraving (sent out)</span><div class="choices" id="c-engraving"></div></div>
+          </div>
+    <div class="group" id="dates-box"><span class="label">Key dates</span><div class="dates" id="dates"></div></div>
+    <div class="group">
+      <span class="label">Materials</span>
+      <ul class="mats" id="mats"></ul>
+      <form class="add-mat" id="add-mat">
+        <label class="sr-only" for="mat-name">Material to add</label>
+        <input id="mat-name" data-sug="mats" placeholder="Add a material: type or pick from the list" autocomplete="off">
+        <button class="btn white small" type="submit">Add</button>
+      </form>
+    </div>
+    <div class="group only-open" id="parts-box" hidden><span class="label">What it's made of</span><div id="parts-list"></div></div>
+    <label class="field"><span>Notes</span><textarea id="f-notes" placeholder="Anything the team should know"></textarea></label>
+    <div class="group from-web" id="from-web" hidden></div>
+    <div class="group job-files" id="job-files" hidden></div>
+    <div class="group" id="remind-box">
+      <span class="label">Remind me</span>
+      <div class="form-grid">
+        <label class="field"><span>On</span><input id="f-remind_on" type="date"></label>
+        <label class="field"><span>To</span><input id="f-remind_text" autocomplete="off" placeholder="e.g. Ask if they want a second plate"></label>
+      </div>
+      <p class="muted" id="called-line" style="font-size:0.88rem"></p>
+    </div>
+        </section>
+        <section class="jv-pane" data-jp="sv" hidden>
+    <details class="fold sv-box" id="sv-box" hidden>
+      <summary><span>Everything in shopVOX: items, payments, notes, files and proofs</span></summary>
+      <div class="in"><div class="row"><button class="linkbtn" type="button" id="sv-refresh">Check shopVOX again</button></div><div id="sv-body" style="display:grid;gap:14px"><p class="muted">Loading…</p></div></div>
+    </details>
+        </section>
+        <section class="jv-pane" data-jp="mail" hidden>
+    <div class="group" id="mail-box" hidden>
+      <span class="label">Emails with this customer</span>
+      <div id="mail-in-order"></div>
+    </div>
+        </section>
+        <section class="jv-pane" data-jp="hist" hidden>
+    <details class="fold" id="hist-box" hidden><summary>History</summary><div class="in"><ul class="history" id="history"></ul></div></details>
+        </section>
+      </div>
+      <aside class="jv-aside">
+        <div class="jv-card" id="jv-card"></div>
+        <div class="jv-acts" id="jv-acts">
+          <button class="btn white" type="button" id="dup" hidden title="Start a new sales order with the same customer, items and prices">⧉ Duplicate order</button>
+          <button class="btn white" type="button" id="jv-inv" hidden>Make invoice in shopVOX</button>
+        </div>
     <details class="fold" id="details-fold">
       <summary>Customer and order details</summary>
       <div class="in">
@@ -1588,57 +1753,10 @@
         <p class="muted" id="sv-owns" style="font-size:0.88rem" hidden>The customer, SO # and what it is come from shopVOX. A new due date or description is saved in shopVOX too.</p>
       </div>
     </details>
-    <div class="group" id="new-sv" hidden>
-      <label class="sv-toggle"><input type="checkbox" id="make-sv" checked> Make this sales order in shopVOX too</label>
-      <div id="new-sv-parts" class="group">
-        <span class="label">Items and prices</span><datalist id="sv-prods"></datalist>
-        <div class="table-scroll"><table class="list items"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price each</th><th class="num">Total</th><th></th></tr></thead><tbody id="new-items"></tbody></table></div>
-        <div class="row"><button class="btn white small" type="button" id="add-item">+ Add an item</button><span class="muted" id="items-total"></span></div>
-        <p class="note-warn" id="items-hint" hidden></p>
-        <p class="muted" style="font-size:0.88rem">Tax is added by shopVOX. Check the prices now: shopVOX doesn't let other apps change items or prices once the order is made.</p>
-        <span class="label" style="margin-top:6px" id="new-files-label">Files (artwork, photos, proofs)</span>
-        <label class="drop" id="new-drop"><input type="file" id="new-files" multiple class="sr-only"><b>+ Add files from this computer</b> <span class="muted">or drop them here. They go in the order's Assets in shopVOX.</span></label>
-        <div class="file-srcs" id="new-srcs"><button type="button" class="btn white small" data-pick="nas">📁 From the NAS</button><button type="button" class="btn white small" data-pick="ds">🔍 From Design Search</button></div>
-        <ul class="file-chips" id="new-file-list"></ul>
-      </div>
+        <button class="link-del" type="button" id="del">Remove from board</button>
+      </aside>
     </div>
-    <div class="group only-open"><span class="label">Where is it?</span><div class="choices" id="c-stage"></div></div>
-    <div class="group only-open"><span class="label">Proof</span><div class="choices" id="c-proof"></div></div>
-    <div class="group only-open"><span class="label">Engraving (sent out)</span><div class="choices" id="c-engraving"></div></div>
-    <div class="group">
-      <span class="label">Materials</span>
-      <ul class="mats" id="mats"></ul>
-      <form class="add-mat" id="add-mat">
-        <label class="sr-only" for="mat-name">Material to add</label>
-        <input id="mat-name" data-sug="mats" placeholder="Add a material: type or pick from the list" autocomplete="off">
-        <button class="btn white small" type="submit">Add</button>
-      </form>
-    </div>
-    <div class="group only-open" id="parts-box" hidden><span class="label">What it's made of</span><div id="parts-list"></div></div>
-    <div class="group" id="dates-box"><span class="label">Key dates</span><div class="dates" id="dates"></div></div>
-    <label class="field"><span>Notes</span><textarea id="f-notes" placeholder="Anything the team should know"></textarea></label>
-    <div class="group from-web" id="from-web" hidden></div>
-    <div class="group job-files" id="job-files" hidden></div>
-    <div class="group" id="remind-box">
-      <span class="label">Remind me</span>
-      <div class="form-grid">
-        <label class="field"><span>On</span><input id="f-remind_on" type="date"></label>
-        <label class="field"><span>To</span><input id="f-remind_text" autocomplete="off" placeholder="e.g. Ask if they want a second plate"></label>
-      </div>
-      <p class="muted" id="called-line" style="font-size:0.88rem"></p>
-    </div>
-    <div class="group" id="mail-box" hidden>
-      <span class="label">Emails with this customer</span>
-      <div id="mail-in-order"></div>
-    </div>
-    <details class="fold sv-box" id="sv-box" hidden>
-      <summary><span>Everything in shopVOX: items, payments, notes, files and proofs</span></summary>
-      <div class="in"><div class="row"><button class="linkbtn" type="button" id="sv-refresh">Check shopVOX again</button></div><div id="sv-body" style="display:grid;gap:14px"><p class="muted">Loading…</p></div></div>
-    </details>
-    <details class="fold" id="hist-box" hidden><summary>History</summary><div class="in"><ul class="history" id="history"></ul></div></details>
     <div class="dlg-foot">
-      <button class="link-del" type="button" id="del">Remove from board</button>
-      <button class="btn white" type="button" id="dup" hidden title="Start a new sales order with the same customer, items and prices">⧉ Duplicate order</button>
       <button class="btn white" type="button" id="wz-back" hidden>← Back</button>
       <span class="saved" id="saved" aria-live="polite"></span>
       <span class="wz-sum" id="wz-sum" hidden></span>
@@ -2164,6 +2282,8 @@
     catch (err) { body.innerHTML = `<p class="err">${esc(err.message)}</p>`; return; }
     if (!current || current.id !== j.id) return;
     const o = d.order;
+    svSeen = o; jvCard();
+    $("jt-sv-n").textContent = d.notes.length + d.files.length ? String(d.notes.length + d.files.length) : "";
     const when = t => t ? esc(new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) : "";
     const facts = [["Order date", shortDate(o.date)], ["Due", shortDate(o.due)], ["In hand", shortDate(o.inHand)], ["Ship by", shortDate(o.ship)],
       ["Customer PO", o.po + (o.poDate ? " · " + shortDate(o.poDate) : "")], ["Contact", o.contact], ["Contact email", o.contactEmail], ["Contact phone", o.contactPhone],
@@ -2959,37 +3079,53 @@
     if (!confirm("Disconnect the shop's email from this app? Nobody here will see emails until it's connected again.")) return;
     await api("/api/orders/mail/disconnect", "POST"); mailStatus();
   };
+  // One quiet line per email. Linking, a new order and Archive wait behind ⋯ (or inside the email).
   function mailRows(list, withOrders) {
-    return list.map((m, i) => `<li><button class="mail-row${m.read ? "" : " unread"}" type="button" data-mail="${i}">
+    return list.map((m, i) => {
+      const open = (m.orders || []).filter(o => !o.done), shown = (open.length ? open : (m.orders || []).slice(0, 1)).slice(0, 2);
+      const chips = withOrders && shown.length ? `<span class="mail-chips">${shown.map(o => `<span class="mail-chip${o.done ? " past" : ""}" title="${o.how === "so" ? "The email names this SO number" : o.how === "ref" ? "The email names this website order" : "From the customer's email address"}">${esc(o.customer || "Order")}${o.so ? " · " + esc(o.so) : ""}</span>`).join("")}</span>` : "";
+      return `<li class="mrow"><button class="mail-row${m.read ? "" : " unread"}" type="button" data-mail="${i}">
       <span class="dot2"></span>
       <span style="min-width:0"><span class="who">${m.sent ? "To " + esc((m.to[0] || {}).name || (m.to[0] || {}).email || "") : esc(m.from.name || m.from.email)}</span>${m.files ? " 📎" : ""}<br>
         <span class="subj">${esc(m.subject)}</span><br><span class="prev">${esc(m.preview)}</span></span>
-      <span class="when2">${mailWhen(m.at)}</span></button>
-      ${withOrders ? `<div class="mail-extra">${m.orders.length ? m.orders.map(o => `<button class="flag green" type="button" data-oj="${o.id}" style="border:0;cursor:pointer" title="${o.how === "so" ? "The email names this SO number" : o.how === "ref" ? "The email names this website order" : "From the customer's email address"}">${esc(o.customer || "Order")}${o.so ? " · SO " + esc(o.so) : ""}${o.done ? " (picked up)" : ""}${o.how === "so" || o.how === "ref" ? " ✦" : ""}</button>`).join("")
-        : may("edit") ? `${(m.maybe || []).map(o => `<span class="mail-maybe">Same company as <b>${esc(o.customer || "an order")}${o.so ? " · SO " + esc(o.so) : ""}</b>? <button type="button" class="linkbtn" data-mlink="${i}:${o.id}">Yes, link it</button></span>`).join("")}
-          <label class="inline"><span class="sr-only">Add this sender to an order</span><select data-link="${i}"><option value="">Link to an order…</option>${jobs.filter(j => j.stage !== "done").slice().sort((a, b) => String(a.customer || "").localeCompare(String(b.customer || ""))).map(j => `<option value="${j.id}">${esc(j.customer || "Order")}${j.so ? " · SO " + esc(j.so) : ""}${j.what ? " · " + esc(String(j.what).slice(0, 40)) : ""}</option>`).join("")}</select></label>
-          <button type="button" class="btn white small" data-mnew="${i}">+ New sales order</button>` : `<span class="muted">Not on an order</span>`}
-        ${may("edit") ? `<button type="button" class="linkbtn mail-done" data-mdone="${i}" title="Move it to Outlook's Archive folder">Done ✓</button>` : ""}</div>` : ""}
-    </li>`).join("");
+      <span class="when2"><span>${mailWhen(m.at)}</span>${chips}</span></button>
+      ${withOrders && withOrders !== "chips" && may("edit") ? `<button class="mail-more" type="button" data-mmore="${i}" aria-expanded="false" aria-label="More for this email" title="Link to an order, new sales order, archive">⋯</button>
+      <div class="mail-tray" data-tray="${i}" hidden>${mailActs(m, i)}</div>` : ""}
+    </li>`; }).join("");
+  }
+  // What can be done with one email (in the ⋯ tray and at the top of an open email)
+  function mailActs(m, i) {
+    const on = (m.orders || []).filter(o => !o.done);
+    return `${on.map(o => `<button class="btn white small" type="button" data-oj="${o.id}">Open ${esc(o.customer || "order")}${o.so ? " · SO " + esc(o.so) : ""}</button>`).join("")}
+      ${(m.maybe || []).map(o => `<button class="btn white small" type="button" data-mlink="${i}:${o.id}" title="Same company as this order">Link to ${esc(o.customer || "order")}${o.so ? " · SO " + esc(o.so) : ""}?</button>`).join("")}
+      <label class="inline"><span class="sr-only">Link this sender to an order</span><select data-link="${i}"><option value="">${on.length ? "Link to another order…" : "Link to an order…"}</option>${jobs.filter(j => j.stage !== "done").slice().sort((a, b) => String(a.customer || "").localeCompare(String(b.customer || ""))).map(j => `<option value="${j.id}">${esc(j.customer || "Order")}${j.so ? " · SO " + esc(j.so) : ""}${j.what ? " · " + esc(String(j.what).slice(0, 40)) : ""}</option>`).join("")}</select></label>
+      <button type="button" class="btn white small" data-mnew="${i}">+ New sales order</button>
+      <button type="button" class="linkbtn" data-mdone="${i}" title="Move it to Outlook's Archive folder">Archive</button>`;
   }
   function wireMail(box, list, job) {
     box.querySelectorAll("[data-mail]").forEach(b => b.onclick = () => openMail(list[+b.dataset.mail], job || jobs.find(j => (list[+b.dataset.mail].orders || []).some(o => o.id === j.id))));
-    box.querySelectorAll("[data-oj]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.oj)));
+    box.querySelectorAll("[data-oj]").forEach(b => b.onclick = async () => { if (mailDlg.open) mailDlg.close(); openJob(jobs.find(j => j.id === +b.dataset.oj) || (await api(`/api/orders/board/${b.dataset.oj}`).catch(() => ({}))).job); });
+    box.querySelectorAll("[data-mmore]").forEach(b => b.onclick = () => {
+      const t = box.querySelector(`[data-tray="${b.dataset.mmore}"]`), on = t.hidden;
+      box.querySelectorAll("[data-tray]").forEach(x => x.hidden = true); box.querySelectorAll("[data-mmore]").forEach(x => x.setAttribute("aria-expanded", "false"));
+      t.hidden = !on; b.setAttribute("aria-expanded", on);
+    });
     const link = async (m, j) => {
       const emails = [...new Set([...(j.email || "").split(/[,;\s]+/).filter(Boolean), m.from.email])].join(", ");
-      try { await saveJob(j.id, { email: emails }); toast(`✓ ${m.from.email} is on ${j.customer || "the order"} now. Their emails show there from now on.`); loadInbox(true); } catch (err) { alert(err.message); }
+      try { await saveJob(j.id, { email: emails }); if (mailDlg.open) mailDlg.close(); toast(`✓ ${m.from.email} is on ${j.customer || "the order"} now. Their emails show there from now on.`); loadInbox(true); } catch (err) { alert(err.message); }
     };
     box.querySelectorAll("[data-link]").forEach(sel => sel.onchange = () => { const j = jobs.find(x => x.id === +sel.value); if (j) link(list[+sel.dataset.link], j); });
     box.querySelectorAll("[data-mlink]").forEach(b => b.onclick = () => { const [i, id] = b.dataset.mlink.split(":"); const j = jobs.find(x => x.id === +id); if (j) link(list[+i], j); });
     // A new sales order from an email: the sender and what it's about filled in
     box.querySelectorAll("[data-mnew]").forEach(b => b.onclick = () => {
       const m = list[+b.dataset.mnew];
+      if (mailDlg.open) mailDlg.close();
       openNew({ customer: m.from.name || m.from.email, email: m.from.email, notes: `From their email "${m.subject}" (${mailWhen(m.at)})` });
       if ($("f-customer").value) $("f-customer").dispatchEvent(new Event("input", { bubbles: true }));
     });
     box.querySelectorAll("[data-mdone]").forEach(b => b.onclick = async () => {
-      const m = list[+b.dataset.mdone], li = b.closest("li"); b.disabled = true;
-      try { await api("/api/orders/mail/archive", "POST", { id: m.id }); inbox = inbox.filter(x => x.id !== m.id); li.remove(); mailCounts(); toast("Moved to Archive in Outlook."); }
+      const m = list[+b.dataset.mdone], li = b.closest("li.mrow"); b.disabled = true;
+      try { await api("/api/orders/mail/archive", "POST", { id: m.id }); inbox = inbox.filter(x => x.id !== m.id); if (li) li.remove(); if (mailDlg.open) mailDlg.close(); mailDraw(); toast("Moved to Archive in Outlook."); }
       catch (err) { b.disabled = false; alert(err.message); }
     });
   }
@@ -3003,26 +3139,26 @@
       const d = await api("/api/orders/mail/inbox" + (fresh ? "?fresh=1" : ""));
       inbox = d.list;
     } catch (err) { $("mail-note").textContent = err.message; return; }
-    $("mail-note").innerHTML = `The newest emails in the shop's inbox. They connect to an order by themselves when they come from the customer's email or name the SO number (✦). Link the rest once, and that person's emails connect from then on. <b>Done</b> moves an email to Outlook's Archive.`;
+    $("mail-note").innerHTML = `The newest emails in the shop's inbox. An email shows its order by itself when it's from that customer or names the SO number. Use <b>⋯</b> to link one to an order, start a new order from it, or archive it, only when you want to.`;
     $("mail-tools").hidden = false;
     mailDraw();
     const news = inbox.filter(m => !m.read && m.orders.length);
     $("n-email").textContent = news.length || "";
     $("today-mail").hidden = !news.length;
-    $("today-mail-list").innerHTML = mailRows(news, true);
+    $("today-mail-list").innerHTML = mailRows(news, "chips");
     wireMail($("today-mail-list"), news);
   }
   $("inbox-refresh").onclick = () => loadInbox(true);
   // Tabs and search on the Email page
   let mailTab = "all";
-  const MAIL_TABS = { all: () => true, off: m => !m.orders.length, on: m => m.orders.length > 0, unread: m => !m.read };
+  const MAIL_TABS = { all: () => true, on: m => m.orders.some(o => !o.done), unread: m => !m.read };
   function mailCounts() {
-    document.querySelectorAll("[data-mt]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.mt === mailTab); const n = inbox.filter(MAIL_TABS[b.dataset.mt]).length; b.querySelector("span").textContent = b.dataset.mt === "all" || !n ? "" : n; });
+    document.querySelectorAll("[data-mt]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.mt === mailTab); const sp = b.querySelector("span"); if (sp) { const n = inbox.filter(MAIL_TABS[b.dataset.mt]).length; sp.textContent = n || ""; } });
   }
   function mailDraw() {
     const q = $("mail-q").value.trim().toLowerCase();
     const shown = inbox.filter(MAIL_TABS[mailTab]).filter(m => !q || `${m.from.name} ${m.from.email} ${m.subject} ${m.preview} ${m.orders.map(o => o.customer + " " + o.so).join(" ")}`.toLowerCase().includes(q));
-    $("inbox").innerHTML = mailRows(shown, true) || `<li class="muted" style="padding:14px 4px">${q ? "Nothing matches that." : mailTab === "off" ? "Every email here is on an order. 🎉" : "No emails."}</li>`;
+    $("inbox").innerHTML = mailRows(shown, true) || `<li class="muted" style="padding:14px 4px">${q ? "Nothing matches that." : mailTab === "unread" ? "All read. 🎉" : "No emails."}</li>`;
     wireMail($("inbox"), shown); mailCounts();
   }
   document.querySelectorAll("[data-mt]").forEach(b => b.onclick = () => { mailTab = b.dataset.mt; mailDraw(); });
@@ -3032,12 +3168,16 @@
   async function loadOrderMail(fresh) {
     const j = current, box = $("mail-in-order");
     $("mail-box").hidden = !j || !may("email") || !mail || !mail.connected;
+    const tab = $("jv-tabs").querySelector('[data-jt="mail"]');
+    tab.hidden = $("mail-box").hidden;
+    if (tab.hidden && tab.getAttribute("aria-selected") === "true") jvTab("work");
     if ($("mail-box").hidden) return;
     if (!j.email) { box.innerHTML = `<p class="muted">Add the customer's email above and their emails show up here.</p>`; return; }
     box.innerHTML = `<p class="muted">Looking for emails with ${esc(j.email)}…</p>`;
     try {
       const d = await api(`/api/orders/mail/with?email=${encodeURIComponent(j.email)}${fresh ? "&fresh=1" : ""}`);
       if (!current || current.id !== j.id) return;
+      $("jt-mail-n").textContent = d.list.length ? String(d.list.length) : "";
       box.innerHTML = `<div class="row" style="margin-bottom:6px"><button class="btn small" type="button" id="mail-new">New Email</button><button class="linkbtn" type="button" id="mail-ref">Refresh</button></div>` +
         (d.list.length ? `<ul class="mail-list">${mailRows(d.list, false)}</ul>` : `<p class="muted">No emails with ${esc(j.email)} yet.</p>`);
       wireMail(box, d.list, j);
@@ -3060,11 +3200,13 @@
     $("mail-body").innerHTML = `
       <div><b>From:</b> ${who(d.from)}<br><b>To:</b> ${d.to.map(who).join(", ")}${d.cc.length ? `<br><b>Cc:</b> ${d.cc.map(who).join(", ")}` : ""}<br><span class="muted">${esc(new Date(d.at).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}</span>
         ${job ? `<br><span class="flag green">${esc(job.customer || "Order")}${job.so ? " · SO " + esc(job.so) : ""}</span>` : ""}</div>
+      ${may("edit") && m.orders ? `<div class="mail-acts" id="mail-acts">${mailActs(m, 0)}</div>` : ""}
       <div class="mail-body">${esc(d.text)}</div>
       ${d.attachments.length ? `<div class="group"><span class="label">Attachments</span><ul class="files-list">${d.attachments.map((a, i) => `<li class="row">
           <a href="/api/orders/mail/attachment?id=${encodeURIComponent(d.id)}&aid=${encodeURIComponent(a.id)}">${esc(a.name)}</a> <span class="muted">${Math.max(1, Math.round(a.size / 1024))} KB</span>
           ${job && job.sv_id && shopvox && may("shopvox") ? `<button class="btn white small" type="button" data-att="${i}">Save to shopVOX order</button>` : ""}</li>`).join("")}</ul></div>` : ""}
       <form class="group" id="reply-form"><span class="label">Answer</span>
+        <div class="tpl-chips" id="reply-tpls"></div>
         <textarea id="reply-text" style="min-height:140px;padding:12px;border:2px solid var(--field);border-radius:12px;background:var(--card);color:var(--text);font-size:1rem" placeholder="Type your answer. It's sent from the shop's email and kept in Sent."></textarea>
         <div class="row"><button class="btn" type="submit">Send Answer</button><span class="muted" id="reply-msg"></span></div></form>`;
     $("mail-body").querySelectorAll("[data-att]").forEach(b => b.onclick = async () => {
@@ -3072,6 +3214,8 @@
       try { await api(`/api/orders/mail/attachment?id=${encodeURIComponent(d.id)}&aid=${encodeURIComponent(a.id)}`, "POST", { sv_id: job.sv_id }); b.textContent = "Saved to shopVOX ✓"; }
       catch (err) { b.textContent = "Save to shopVOX order"; b.disabled = false; alert(err.message); }
     });
+    if ($("mail-acts")) wireMail($("mail-acts"), [m], job);
+    tplChips($("reply-tpls"), $("reply-text"), { name: d.from.name, job });
     $("reply-form").onsubmit = async e => {
       e.preventDefault(); const text = $("reply-text").value.trim(); if (!text) return;
       $("reply-msg").textContent = "Sending…";
@@ -3080,14 +3224,56 @@
     };
     if (!m.read) { m.read = true; loadInbox(); }
   }
+  // ----- ready-made answers -----
+  let tplList = null;
+  const tplFill = (t, { name, job }) => {
+    const first = String(name || (job && (job.contact || job.customer)) || "").trim().split(/\s+/)[0] || "there";
+    const First = first.charAt(0).toUpperCase() + first.slice(1);
+    return t.replace(/\{first\}/g, /@/.test(first) ? "there" : First).replace(/\{customer\}/g, (job && job.customer) || "")
+      .replace(/\{so\}/g, job && job.so ? " #" + job.so : "").replace(/\{what\}/g, (job && job.what) || "your order")
+      .replace(/\{due\}/g, job && job.due ? nice(job.due) : "");
+  };
+  async function tplChips(box, ta, ctx) {
+    if (!tplList) tplList = (await api("/api/orders/mail/templates").catch(() => ({ list: [] }))).list;
+    box.innerHTML = `<span class="muted" style="font-size:0.85rem">Quick answer:</span>` + tplList.map((t, i) => `<button type="button" data-tpl="${i}">${esc(t.name)}</button>`).join("") +
+      (may("settings") ? `<button type="button" class="linkbtn" data-tpl-ed style="border:0;background:none">Change these</button>` : "");
+    box.querySelectorAll("[data-tpl]").forEach(b => b.onclick = () => {
+      const text = tplFill(tplList[+b.dataset.tpl].text, ctx);
+      if (ta.value.trim() && !/^Hi [^,]*,\s*Thank you!\s*The Whimsical Pig\s*$/.test(ta.value.trim()) && !confirm("Replace what you've typed with this answer?")) return;
+      ta.value = text; ta.focus();
+      const at = text.indexOf("$____"); if (at >= 0) ta.setSelectionRange(at + 1, at + 5);
+    });
+    const ed = box.querySelector("[data-tpl-ed]"); if (ed) ed.onclick = () => tplEdit();
+  }
+  function tplEdit() {
+    $("mail-title").textContent = "Quick answers";
+    const draw = list => {
+      $("mail-body").innerHTML = `<p class="muted">These show above every answer. {first} becomes the person's first name, {so} the order's SO number, {what} what it is, {due} its due date.</p>
+        ${list.map((t, i) => `<div class="tpl-ed"><label class="field"><span>Name</span><input data-tn="${i}" value="${esc(t.name)}" maxlength="60"></label>
+          <label class="field"><span>Text</span><textarea data-tt="${i}" style="min-height:140px">${esc(t.text)}</textarea></label>
+          <button class="link-del" type="button" data-tdel="${i}">Remove</button></div>`).join("")}
+        <div class="row"><button class="btn white small" type="button" id="tpl-add">+ Add an answer</button><span style="flex:1"></span><button class="btn" type="button" id="tpl-save">Save</button><span class="muted" id="tpl-msg"></span></div>`;
+      const read = () => list.map((t, i) => ({ name: $("mail-body").querySelector(`[data-tn="${i}"]`).value, text: $("mail-body").querySelector(`[data-tt="${i}"]`).value }));
+      $("mail-body").querySelectorAll("[data-tdel]").forEach(b => b.onclick = () => { const l = read(); l.splice(+b.dataset.tdel, 1); draw(l); });
+      $("tpl-add").onclick = () => draw([...read(), { name: "", text: "Hi {first},\n\n\n\nThank you!\nThe Whimsical Pig" }]);
+      $("tpl-save").onclick = async () => {
+        try { tplList = (await api("/api/orders/mail/templates", "PUT", { list: read() })).list; $("tpl-msg").textContent = "Saved ✓"; setTimeout(() => mailDlg.close(), 700); }
+        catch (err) { $("tpl-msg").textContent = err.message; }
+      };
+    };
+    draw((tplList || []).map(t => ({ ...t })));
+    if (!mailDlg.open) mailDlg.showModal();
+  }
   function compose(job) {
     $("mail-title").textContent = "New Email";
     $("mail-body").innerHTML = `<form class="group" id="compose-form">
       <label class="field"><span>To</span><input id="c-to" type="email" multiple value="${esc((job.email || "").split(/[,;\s]+/)[0] || "")}"></label>
       <label class="field"><span>Subject</span><input id="c-subj" value="${esc("Your order" + (job.so ? " #" + job.so : "") + " from The Whimsical Pig")}"></label>
+      <div class="tpl-chips" id="c-tpls"></div>
       <label class="field"><span>Message</span><textarea id="c-text" style="min-height:180px">Hi ${esc((job.customer || "").split(" ")[0] || "there")},\n\n\n\nThank you!\nThe Whimsical Pig</textarea></label>
       <div class="row"><button class="btn" type="submit">Send</button><span class="muted" id="c-msg"></span></div></form>`;
     mailDlg.showModal();
+    tplChips($("c-tpls"), $("c-text"), { name: job.contact || job.customer, job });
     $("compose-form").onsubmit = async e => {
       e.preventDefault(); $("c-msg").textContent = "Sending…";
       try { await api("/api/orders/mail/send", "POST", { to: $("c-to").value, subject: $("c-subj").value, text: $("c-text").value, job_id: job.id });
@@ -3171,8 +3357,10 @@
     const soon = open.filter(j => j.due && j.due >= today && j.due <= in7).length;
     const tile = (n, label, cls, go) => `<button class="stat ${n ? cls : "zero"}" type="button" data-go="${go}"><b>${n}</b><span>${label}</span></button>`;
     $("stats").innerHTML = tile(late, "Past due", "late", "week") + tile(soon, "Due in 7 days", "", "week") +
-      tile(web.length, "Website orders", "hot", "web") + tile(list.length, "To do", "", "todo-panel");
-    $("stats").querySelectorAll("[data-go]").forEach(b => b.onclick = () => { const t = $(b.dataset.go); if (t && !t.hidden) t.closest(".panel").scrollIntoView({ behavior: "smooth", block: "start" }); });
+      tile(web.length, "Website orders", "hot", "web") + tile(list.length, "To do", "", "todo-panel") +
+      tile(open.filter(j => j.stage === "proof").length, "Waiting on customer", "", "#orders") +
+      tile(open.reduce((n, j) => n + j.materials.filter(m => m.status === "need").length, 0), "Materials to order", "", "#shopping");
+    $("stats").querySelectorAll("[data-go]").forEach(b => b.onclick = () => { if (b.dataset.go[0] === "#") { location.hash = b.dataset.go; return; } const t = $(b.dataset.go); if (t && !t.hidden) t.closest(".panel").scrollIntoView({ behavior: "smooth", block: "start" }); });
 
     // To do: late and today first; the rest behind "Show all"
     $("todo-n").textContent = list.length || "";
@@ -4180,10 +4368,54 @@
   // ---------- Orders: Board / Calendar / List ----------
   let ov = localStorage.getItem("wp-ov") || "board";
   function showOv() {
-    for (const v of ["board", "calendar", "list"]) $("ov-" + v).hidden = v !== ov;
+    for (const v of ["board", "calendar", "list", "past"]) $("ov-" + v).hidden = v !== ov;
     document.querySelectorAll("[data-ov]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ov === ov));
+    $("ofilter").hidden = $("stage-tabs").hidden = ov === "past";
+    $("q").placeholder = ov === "past" ? "Search every order ever" : "Find a customer or SO #";
+    if (ov === "past") pastFind();
   }
-  document.querySelectorAll("[data-ov]").forEach(b => b.onclick = () => { ov = b.dataset.ov; localStorage.setItem("wp-ov", ov); showOv(); });
+  // ---------- Past orders: every order the shop has made, searched on the server ----------
+  let pastTimer = null, pastSeq = 0, pastJobs = [];
+  { const y = new Date().getFullYear(); $("past-year").innerHTML += Array.from({ length: 12 }, (_, i) => `<option>${y - i}</option>`).join(""); }
+  $("past-year").onchange = () => pastFind();
+  async function pastFind() {
+    const seq = ++pastSeq, q = $("q").value.trim(), year = $("past-year").value;
+    let d;
+    try { d = await api(`/api/orders/board/find?q=${encodeURIComponent(q)}&year=${year}`); } catch (err) { $("past-list").innerHTML = `<tr><td class="err">${esc(err.message)}</td></tr>`; return; }
+    if (seq !== pastSeq) return;
+    pastJobs = d.jobs;
+    const imp = d.imported || {};
+    $("past-note").textContent = `${d.count.toLocaleString()} orders saved in the app.` + (q || year ? ` Showing ${d.jobs.length >= 80 ? "the newest 80 that match" : d.jobs.length + " that match"}.` : " Newest first. Type in the search box to find one.");
+    const box = $("past-import");
+    box.hidden = !(shopvox && may("settings")) || !!imp.done;
+    if (!box.hidden && !pastRunning) box.innerHTML = `<div><b>Bring in every past order from shopVOX</b><p class="muted">So any order from any year can be found here and duplicated. It reads 200 orders at a time and takes a few minutes. You can keep working.${imp.page ? ` (Stopped after ${imp.page * 200} orders last time; it picks up there.)` : ""}</p></div><button class="btn" type="button" id="past-go">Bring them in</button>`;
+    if ($("past-go")) $("past-go").onclick = pastImport;
+    const money = may("money");
+    $("past-list").innerHTML = d.jobs.length ? `<thead><tr><th>Ordered</th><th>SO #</th><th>Customer</th><th>What</th>${money ? `<th class="num">Total</th>` : ""}<th>Status</th></tr></thead><tbody>` + d.jobs.map(j => {
+      const when = j.ordered || j.due;
+      return `<tr class="clickable" data-past="${j.id}"><td>${when ? esc(toDate(when).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })) : ""}</td><td>${esc(j.so)}</td><td><b>${esc(j.customer)}</b>${j.contact && j.contact !== j.customer ? `<br><span class="muted">${esc(j.contact)}</span>` : ""}</td><td>${esc(String(j.what || "").slice(0, 80))}</td>${money ? `<td class="num">${usd(j.total)}</td>` : ""}<td>${j.stage === "done" ? `<span class="muted">${esc(j.sv_state || "Done")}</span>` : `<span class="tag">${esc(stageName(j.stage) || "Open")}</span>`}</td></tr>`;
+    }).join("") + "</tbody>" : `<tr><td class="muted">No orders match${q ? ` “${esc(q)}”` : ""}.</td></tr>`;
+    $("past-list").querySelectorAll("[data-past]").forEach(tr => tr.onclick = () => openJob(jobs.find(j => j.id === +tr.dataset.past) || pastJobs.find(j => j.id === +tr.dataset.past)));
+  }
+  let pastRunning = false;
+  async function pastImport() {
+    if (pastRunning) return; pastRunning = true;
+    const box = $("past-import"), wait = ms => new Promise(ok => setTimeout(ok, ms));
+    const say = t => { box.innerHTML = `<div><b>Bringing in past orders…</b><p class="muted">${t}</p></div>`; };
+    let page = ((await api("/api/orders/board/import").catch(() => ({}))).page || 0) + 1;
+    try {
+      while (true) {
+        say(`Reading orders ${((page - 1) * 200 + 1).toLocaleString()}–${(page * 200).toLocaleString()}. You can keep working; leave the app open.`);
+        const r = await api("/api/orders/board/import", "POST", { page });
+        if (r.slow) { for (let s = r.wait; s > 0; s--) { say(`shopVOX asked the app to slow down. Carrying on by itself in ${s} seconds…`); await wait(1000); } continue; }
+        if (!r.more) break;
+        page++; await wait(1500);
+        if (ov === "past" && !$("q").value.trim()) pastFind();
+      }
+      pastRunning = false; box.hidden = true; pastFind();
+    } catch (err) { pastRunning = false; box.innerHTML = `<div><b>Stopped</b><p class="err">${esc(err.message)}</p></div><button class="btn" type="button" id="past-go">Try again</button>`; $("past-go").onclick = pastImport; }
+  }
+  document.querySelectorAll("[data-ov]").forEach(b => b.onclick = () => { if ((ov === "past") !== (b.dataset.ov === "past")) $("q").value = ""; ov = b.dataset.ov; localStorage.setItem("wp-ov", ov); showOv(); if (ov !== "past") render(); });
   showOv();
 
   let calMonth = null;   // first day of the month shown
@@ -4401,11 +4633,12 @@
       suppliers = r.suppliers; supDraft = null; supDirty = false; fillSuppliers(); render(); $("sup-saved").textContent = "Saved ✓";
     } catch (err) { $("sup-saved").textContent = err.message; }
   };
-  $("q").oninput = render;
+  $("q").oninput = () => { if (ov === "past") { clearTimeout(pastTimer); pastTimer = setTimeout(pastFind, 250); } else render(); };
 
   async function saveJob(id, change) {
     const d = await api(`/api/orders/board/${id}`, "PUT", change);
-    jobs = jobs.map(j => j.id === id ? d.job : j);
+    jobs = jobs.some(j => j.id === id) ? jobs.map(j => j.id === id ? d.job : j) : d.job.stage !== "done" ? [...jobs, d.job] : jobs;
+    pastJobs = pastJobs.map(j => j.id === id ? d.job : j);
     if (current && current.id === id) { current = d.job; fillDialog(); flashSaved(); loadHistory(); }
     render();
     return d.job;
@@ -4663,7 +4896,7 @@
     draft = { customer: "", due: "", what: "", so: "", phone: "", email: "", notes: "", stage: "new", proof: "", engraving: "", materials: [], ...pre };
     newFiles = []; drawNewFiles();
     const toSv = !!shopvox && may("shopvox");
-    dlgEl.classList.add("is-new");
+    dlgEl.classList.add("is-new"); dlgEl.classList.remove("jobview");
     $("dlg-title").textContent = toSv ? "New Sales Order" : "New Order";
     $("dlg-sub").textContent = pre.request_id ? "From the website" : toSv ? "Made in shopVOX and put on the board" : "";
     $("create").textContent = toSv ? "Make Sales Order" : "Add to Board";
@@ -4694,13 +4927,15 @@
     if (!j) return;
     if (dlgEl.classList.contains("as-page")) { leaveNewPage(); if (location.hash === "#new") { history.replaceState(null, "", "#" + (lastView || "orders")); showView(); } }
     wzRestore(); $("create").hidden = false; $("create").disabled = false;
-    current = j; draft = null;
-    dlgEl.classList.remove("is-new"); $("due-quick").hidden = true; $("cust-hits").hidden = true;
+    current = j; draft = null; svSeen = null;
+    dlgEl.classList.remove("is-new"); dlgEl.classList.add("jobview");
+    $("sv-box").open = true; $("hist-box").open = true; $("jt-mail-n").textContent = ""; $("jt-sv").hidden = !(j.sv_id && shopvox);
+    jvTab(j.sv_id && shopvox || sessionStorage.getItem("wp-jv-tab") !== "sv" ? sessionStorage.getItem("wp-jv-tab") || "work" : "work"); $("due-quick").hidden = true; $("cust-hits").hidden = true;
     $("dlg-title").textContent = j.customer || "Order";
     $("new-sv").hidden = true; $("dates-box").hidden = false; $("remind-box").hidden = false;
     $("details-fold").open = !j.customer && !j.sv_id; $("sv-owns").hidden = !j.sv_id;
-    $("sv-box").hidden = !(j.sv_id && shopvox); $("sv-box").open = false;
-    fillDialog(); $("saved").textContent = "Changes save by themselves.";
+    $("sv-box").hidden = !(j.sv_id && shopvox);
+    fillDialog(); $("saved").textContent = "";
     $("dup").hidden = !may("edit");
     dlgEl.showModal(); loadHistory();
     if (j.sv_id && shopvox) { $("sv-body").innerHTML = `<p class="muted">Loading…</p>`; loadSv(); }
@@ -4726,6 +4961,9 @@
     finHint();
     $("f-so").closest("label").hidden = !!(draft && shopvox && $("make-sv").checked);
     choiceButtons($("c-stage"), [...STAGES, ["done", "Picked Up"]], j.stage, v => change({ stage: v }));
+    { const order = [...STAGES.map(([k]) => k), "done"], at = order.indexOf(j.stage);
+      $("c-stage").querySelectorAll("button").forEach((b, i) => b.classList.toggle("past", !!current && !unsorted(j) && i < at)); }
+    $("jv-sort").hidden = !(current && unsorted(current));
     choiceButtons($("c-proof"), PROOF, j.proof, v => change({ proof: v, ...(v === "sent" && j.stage === "new" ? { stage: "proof" } : {}), ...(v === "approved" && ["new", "proof"].includes(j.stage) ? { stage: "approved" } : {}) }));
     choiceButtons($("c-engraving"), ENGRAVING, j.engraving, v => change({ engraving: v }));
     drawParts(j);
@@ -4762,8 +5000,46 @@
         c.phone ? `<span><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></span>` : ""].filter(Boolean).join("");
       $("from-web").hidden = !(c.web || []).length;
       $("from-web").innerHTML = `<span class="label">From the website</span>` + (c.web || []).map(w => `<span>${esc(w.ref)}: <a href="${esc(w.url)}" target="_blank" rel="noopener">see everything they sent (answers and photos)</a></span>`).join("");
-      jobFiles(c);
+      jobFiles(c); jvCard();
     } else $("job-files").hidden = true;
+  }
+  // ----- the open order: tabs and the card on the right -----
+  let svSeen = null;   // the shopVOX order, once it's loaded
+  function jvTab(t) {
+    const tb = $("jv-tabs").querySelector(`[data-jt="${t}"]`);
+    if (!tb || tb.hidden) t = "work";
+    $("jv-tabs").querySelectorAll("[data-jt]").forEach(b => b.setAttribute("aria-selected", b.dataset.jt === t));
+    $("jv").querySelectorAll("[data-jp]").forEach(p => p.hidden = p.dataset.jp !== t);
+    sessionStorage.setItem("wp-jv-tab", t);
+  }
+  $("jv-tabs").onclick = e => { const b = e.target.closest("[data-jt]"); if (b) jvTab(b.dataset.jt); };
+  function jvCard() {
+    const c = current; if (!c) return;
+    const o = svSeen && svSeen.so === c.so ? svSeen : null;
+    const late = c.due && c.due < today && !["ready", "done"].includes(c.stage);
+    const total = o ? o.total : c.total, owed = o ? o.balance : c.balance, paid = o && o.paid != null ? o.paid : total != null && owed != null ? total - owed : null;
+    const kv = [["Due", c.due ? `<span class="${late ? "late-txt" : ""}">${esc(nice(c.due))}${late ? " · late" : ""}</span>` : `<span class="muted">Not set</span>`],
+      c.finish_on && ["Finish by", esc(nice(c.finish_on))],
+      (o && o.date || c.ordered) && ["Ordered", esc(toDate(o && o.date || c.ordered).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }))],
+      c.so && ["SO #", esc(c.so)],
+      (o && o.po) && ["PO #", esc(o.po)],
+      c.sv_state && ["shopVOX", esc(c.sv_state)]].filter(Boolean);
+    const phone = c.phone || (o && o.contactPhone), email = c.email || (o && o.contactEmail);
+    const items = o && !o.noMoney ? o.items : o ? o.items : [];
+    $("jv-card").innerHTML = `
+      <div class="jv-who"><b>${esc(c.customer || "No customer yet")}</b>${c.contact || (o && o.contact) ? `<span>${esc(c.contact || o.contact)}</span>` : ""}
+        ${phone ? `<a href="tel:${esc(phone)}">${esc(phone)}</a>` : ""}${email ? `<a href="#" data-jv-mail>${esc(email)}</a>` : ""}</div>
+      <dl class="jv-kv">${kv.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
+      ${total != null ? `<div class="jv-money"><div><small>Total</small><b>${usd(total)}</b></div><div><small>Paid</small><b>${paid != null ? usd(paid) : "…"}</b></div><div class="${owed > 0 ? "jm-owed" : "jm-paid"}"><small>Owed</small><b>${owed != null ? (owed > 0 ? usd(owed) : "Paid ✓") : "…"}</b></div></div>` : ""}
+      ${items.length ? `<div class="jv-sec"><small>Items</small><ul class="jv-items">${items.slice(0, 6).map(it => `<li><span>${esc(it.qty)} × ${esc(it.name)}</span>${it.total != null ? `<span>${usd(it.total)}</span>` : ""}</li>`).join("")}
+        ${items.length > 6 ? `<li><a href="#" data-jv-go="sv">+ ${items.length - 6} more</a></li>` : ""}</ul></div>` : ""}
+      ${o && (o.related || []).some(t => /invoice/i.test(t.kind)) ? `<div class="jv-sec"><small>Invoices</small>${o.related.filter(t => /invoice/i.test(t.kind)).map(t => `<span>Invoice <b>${esc(t.number)}</b>${t.state ? " · " + esc(t.state) : ""}${t.total != null ? " · " + usd(t.total) : ""}</span>`).join("")}</div>` : ""}`;
+    $("jv-card").querySelectorAll("[data-jv-mail]").forEach(a => a.onclick = e => { e.preventDefault(); jvTab("mail"); });
+    $("jv-card").querySelectorAll("[data-jv-go]").forEach(a => a.onclick = e => { e.preventDefault(); jvTab(a.dataset.jvGo); });
+    const inv = $("jv-inv");
+    inv.hidden = !(o && !o.noMoney && c.sv_id && may("invoice") && !o.fullyInvoiced && o.items.length);
+    inv.textContent = o && o.invoiced ? "Invoice the rest in shopVOX" : "Make invoice in shopVOX";
+    inv.onclick = () => { const b = $("sv-invoice"); if (b) b.click(); };
   }
   let savedTimer, toastTimer;
   // What shopVOX kept when the app tried to fill in Modifiers and Dropdown Menus
