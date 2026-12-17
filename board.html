@@ -770,10 +770,12 @@
       <div class="page-head">
         <div><h1>Files</h1><p class="sub">Everything on the shop's NAS</p></div>
         <div class="fx-actions">
+          <button class="btn white" type="button" id="fx-warm-btn" hidden title="Make the pictures for every file in this folder and the folders inside it, so they show at once from now on">Make previews</button>
           <button class="btn white" type="button" id="fx-mkdir" hidden>New folder</button>
           <label class="btn" id="fx-up-btn" hidden>Upload<input type="file" id="fx-up" multiple hidden></label>
         </div>
       </div>
+      <div class="fx-pick" id="fx-warm" hidden><span id="fx-warm-txt"></span><span class="acts"><button class="btn white small" type="button" id="fx-warm-stop">Stop</button></span></div>
       <div class="fx-pick" id="fx-pick" hidden></div>
       <div class="panel fx" id="fx-panel">
         <div class="fx-bar">
@@ -2476,6 +2478,7 @@
       fxItems = d.items; fxMay = d.may || {}; fxThumbs = !!d.thumbs;
     } catch (err) { fxItems = []; fxMay = {}; $("fx-list").innerHTML = ""; fxMsg(err.message, true); }
     $("fx-mkdir").hidden = $("fx-up-btn").hidden = !fxMay.upload;
+    $("fx-warm-btn").hidden = !fxThumbs || !may("edit");
     $("fx-hint").hidden = !fxMay.upload || matchMedia("(pointer: coarse)").matches;
     $("fx-q").placeholder = p === "/" ? "Search all folders" : `Search in ${p.split("/").pop()}`;
     fxRender();
@@ -2588,6 +2591,40 @@
   panel.addEventListener("dragover", e => { if (fxMay.upload && e.dataTransfer.types.includes("Files")) { e.preventDefault(); panel.classList.add("drop"); } });
   panel.addEventListener("dragleave", e => { if (!panel.contains(e.relatedTarget)) panel.classList.remove("drop"); });
   panel.addEventListener("drop", e => { panel.classList.remove("drop"); if (!fxMay.upload) return; e.preventDefault(); fxUpload(e.dataTransfer.files); });
+  // Make every preview in a folder (and the folders inside it) now. Each one is made once and kept, so it shows at once from then on.
+  let fxWarming = false;
+  $("fx-warm-stop").onclick = () => { fxWarming = false; };
+  $("fx-warm-btn").onclick = async () => {
+    if (fxWarming) return;
+    const root = fxPath, where = root === "/" ? "the whole NAS" : root.split("/").pop();
+    if (!confirm(`Make previews for every file in ${where} and the folders inside it?\n\nEach picture is made once and kept, so it shows at once from then on. Big folders take a while; keep this tab open (you can use other pages meanwhile). Press Stop any time; it picks up where it left off next time.`)) return;
+    fxWarming = true; $("fx-warm").hidden = false;
+    const say = t => $("fx-warm-txt").textContent = t;
+    const queue = [root], files = []; let folders = 0;
+    while (queue.length && fxWarming) {
+      const dir = queue.shift();
+      try {
+        const d = await api(`/api/orders/files/list?path=${encodeURIComponent(dir)}`);
+        folders++;
+        for (const it of d.items) { const full = fxJoin(dir, it.name); if (it.dir) queue.push(full); else files.push([full, it.modified]); }
+      } catch {}
+      say(`Looking through folders: ${folders} folders, ${files.length} files so far…`);
+    }
+    let done = 0, made = 0;
+    const next = async () => {
+      while (fxWarming && files.length) {
+        const [f, mod] = files.shift();
+        try { const r = await fetch(fxThumb(f, 320, mod), { credentials: "same-origin" }); if (r.ok) made++; await r.arrayBuffer(); } catch {}
+        done++;
+        if (done % 5 === 0 || !files.length) say(`Making previews: ${done} of ${done + files.length} files (${made} with a picture)…`);
+      }
+    };
+    await Promise.all([next(), next(), next()]);
+    say(fxWarming ? `Done: ${made} previews ready for ${done} files in ${folders} folders.` : `Stopped after ${done} files. Press Make previews again to carry on; the ones already made are skipped quickly.`);
+    fxWarming = false;
+    setTimeout(() => { if (!fxWarming) $("fx-warm").hidden = true; }, 15000);
+    if (fxPath === root) fxRender();
+  };
   $("fx-mkdir").onclick = async () => {
     const name = prompt("Name for the new folder:"); if (!name) return;
     try { const d = await api(`/api/orders/files/mkdir?path=${encodeURIComponent(fxPath)}`, "POST", { name }); location.hash = fxHash(d.path); } catch (err) { alert(err.message); }

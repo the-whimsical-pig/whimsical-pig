@@ -343,6 +343,8 @@ How it's wired (nothing on the router is opened):
 - Folder lists are kept 3 minutes (uploads and changes refresh them right away). Search looks through the open folder and the folders inside it, up to 30 folders per search.
 - If Files says it can't reach the NAS: check the desktop is on, and in Windows Services that "NAS for orders app" and "Cloudflared agent" are Running.
 
+**Previews are made once and kept.** Every picture (Files and Designs) is saved the first time it's made, in the R2 bucket `whimsical-pig-thumbs` (binding `THUMBS` in `wrangler.jsonc`; free up to 10 GB), so it's never made again. A file's preview is kept under its last-changed time, so a changed file gets a new one. "No preview for this kind of file" is remembered too. Browsers keep each picture for a year. Without the bucket, pictures are kept in Cloudflare's cache instead (up to 30 days, and it can forget sooner). **Make previews** (Files, top right) goes through the open folder and every folder inside it and makes all the missing previews, 3 at a time; Stop and start again any time, ones already made are skipped.
+
 ### Designs (the shop's design search)
 
 The shop's own Design Search website (`EMBROIDERY\Organized\_SearchIndex`, started on the shop desktop by `start_search_hidden.bat` / `start_search_server.bat`, FastAPI on port 8000) is shown inside the app on the **Designs** page: search by words, unit, size or a photo, "Find similar", design details (size, stitches, sewing time, thread colors, what it shows, words on it), open/download its files, and a **Whole NAS** switch that searches every file name on the NAS. "Show in Files" opens the same folder in Files.
