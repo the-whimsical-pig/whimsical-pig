@@ -216,6 +216,8 @@ const MIGRATIONS = [
   `ALTER TABLE requests ADD COLUMN job_id INTEGER`,
   // The person on a shopVOX order (often a soldier ordering for their unit), for matching website orders
   `ALTER TABLE board_jobs ADD COLUMN contact TEXT NOT NULL DEFAULT ''`,
+  // The order's folder on the NAS, e.g. /ORDERS/Smith
+  `ALTER TABLE board_jobs ADD COLUMN folder TEXT NOT NULL DEFAULT ''`,
 ];
 
 // Tables are set up once per change to SCHEMA/MIGRATIONS, not every time the Worker wakes up:
@@ -2448,6 +2450,8 @@ async function ordersRoute(request, env, url, path, m) {
   if (path.startsWith("/api/orders/sv/")) return svRoute(request, env, url, path, m, user);
   // Website orders: add to an order that's already out, or "not an order"
   if (path.startsWith("/api/orders/web/")) return webRoute(request, env, path, m, user);
+  // Files on the shop's NAS
+  if (path.startsWith("/api/orders/files/")) return filesRoute(request, env, url, path, m, user);
 
   // The board
   if (path === "/api/orders/board" && m === "GET") return listBoard(env, user);
@@ -2535,7 +2539,7 @@ async function listBoard(env, user) {
   const money = can(user, "money");
   const rows = jobs.map(boardRow).map(j => ({ ...(money ? j : { ...j, total: null, balance: null }), web: fromWeb[j.id] || [] }));
   settings.webLeads = await webLeadsOn(env);
-  return json({ jobs: rows, web: can(user, "edit") ? web : [], today: todayNY(), shopvox: sync && (await svStatus(env, sync)), settings, me: publicUser(user) }, 200, { "Cache-Control": "no-store" });
+  return json({ jobs: rows, web: can(user, "edit") ? web : [], today: todayNY(), shopvox: sync && (await svStatus(env, sync)), nas: nasReady(env), settings, me: publicUser(user) }, 200, { "Cache-Control": "no-store" });
 }
 
 // ---- Website orders in the app
@@ -2592,6 +2596,170 @@ async function webPhotosToSv(env, requestId, svId) {
   if (sent) await svForget(env, "so:" + svId);
   return sent;
 }
+// ---- Files on the shop's NAS
+// The ReadyNAS shares are served by rclone (WebDAV) on the always-on shop desktop, reached through a
+// Cloudflare Tunnel at NAS_URL that only lets this app in (Access service token). The app shows them
+// as a file browser: everyone can look and download, "edit" people can upload and make folders,
+// the owner can rename and delete. Folder lists are kept for 3 minutes so clicking around is quick.
+const nasReady = env => !!(env.NAS_URL && env.NAS_USER && env.NAS_PASS);
+const NAS_HIDE = /^(\.ds_store|thumbs\.db|desktop\.ini|\.snapshot|\$recycle\.bin|#recycle)$|^\._|^~\$|\.lnk$/i;
+const NAS_TYPES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", bmp: "image/bmp",
+  pdf: "application/pdf", txt: "text/plain; charset=utf-8", csv: "text/plain; charset=utf-8", mp4: "video/mp4", mov: "video/quicktime" };
+// Shown in the page; anything else downloads (so nothing on the NAS can run as part of the app)
+const NAS_INLINE = /^(image\/(jpeg|png|gif|webp|bmp)|application\/pdf|text\/plain|video\/(mp4|quicktime))/;
+function nasClean(p) {
+  const parts = String(p || "").replace(/\\/g, "/").split("/").map(s => s.trim()).filter(s => s && s !== ".");
+  if (parts.some(s => s === ".." || /[\x00-\x1f]/.test(s))) return null;
+  return "/" + parts.join("/");
+}
+const nasParent = p => p.replace(/\/[^/]*$/, "") || "/";
+const nasName = s => String(s || "").replace(/[\\/:*?"<>|\x00-\x1f]+/g, "-").replace(/^[.\s]+|[.\s]+$/g, "").slice(0, 150);
+const nasHref = (env, p) => env.NAS_URL.replace(/\/+$/, "") + p.split("/").map(encodeURIComponent).join("/");
+function nasHeaders(env, extra = {}) {
+  const h = { Authorization: "Basic " + btoa(String.fromCharCode(...new TextEncoder().encode(`${env.NAS_USER}:${env.NAS_PASS}`))), ...extra };
+  if (env.NAS_ACCESS_ID) { h["CF-Access-Client-Id"] = env.NAS_ACCESS_ID; h["CF-Access-Client-Secret"] = env.NAS_ACCESS_SECRET || ""; }
+  return h;
+}
+class NasError extends Error {}
+async function nasFetch(env, method, p, opts = {}) {
+  let r;
+  try { r = await fetch(nasHref(env, p) + (opts.slash && p !== "/" ? "/" : ""), { method, headers: nasHeaders(env, opts.headers), body: opts.body, redirect: "manual" }); }
+  catch { throw new NasError("Couldn't reach the NAS. Is the shop desktop on?"); }
+  if ([301, 302, 303, 307].includes(r.status) && /cloudflareaccess|cdn-cgi\/access/.test(r.headers.get("location") || ""))
+    throw new NasError("The NAS lock in Cloudflare didn't accept the app's key. Check NAS_ACCESS_ID and NAS_ACCESS_SECRET.");
+  if (r.status === 401) throw new NasError("The NAS didn't accept the app's login. Check NAS_USER and NAS_PASS.");
+  if (r.status === 502 || r.status === 503 || r.status === 530 || r.status === 1033) throw new NasError("Couldn't reach the NAS. Is the shop desktop on, and are the NAS service and the Cloudflare tunnel running?");
+  return r;
+}
+const xmlText = s => String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
+function parseDav(xml, dir) {
+  const out = [];
+  for (const r of String(xml).split(/<(?:[\w-]+:)?response[\s>]/i).slice(1)) {
+    const tag = n => { const m = r.match(new RegExp(`<(?:[\\w-]+:)?${n}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w-]+:)?${n}>`, "i")); return m ? xmlText(m[1]).trim() : ""; };
+    let href = tag("href"); try { href = decodeURIComponent(href.replace(/^https?:\/\/[^/]+/, "")); } catch {}
+    href = href.replace(/\/+$/, "") || "/";
+    if (href === dir || href === dir.replace(/\/+$/, "")) continue;
+    const name = href.split("/").pop();
+    if (!name || NAS_HIDE.test(name) || (dir === "/" ? false : dir.split("/").length === 2 && /^snapshot$/i.test(name))) continue;
+    const isDir = /<(?:[\w-]+:)?collection\b/i.test(r);
+    const mod = Date.parse(tag("getlastmodified"));
+    out.push({ name, dir: isDir, size: isDir ? null : Number(tag("getcontentlength")) || 0, modified: isFinite(mod) ? new Date(mod).toISOString() : "" });
+  }
+  return out.sort((a, b) => (b.dir - a.dir) || a.name.localeCompare(b.name, "en", { numeric: true, sensitivity: "base" }));
+}
+const nasCacheKey = p => new Request("https://nas-list.cache/" + encodeURIComponent(p));
+async function nasList(env, p, fresh = false) {
+  const cache = caches.default, key = nasCacheKey(p);
+  if (!fresh) { const hit = await cache.match(key); if (hit) return hit.json(); }
+  const r = await nasFetch(env, "PROPFIND", p, { slash: true, headers: { Depth: "1", "Content-Type": "application/xml" },
+    body: `<?xml version="1.0"?><propfind xmlns="DAV:"><prop><resourcetype/><getcontentlength/><getlastmodified/></prop></propfind>` });
+  if (r.status === 404) throw new NasError("That folder isn't on the NAS any more.");
+  if (r.status !== 207 && !r.ok) throw new NasError(`The NAS said no (${r.status}).`);
+  const items = parseDav(await r.text(), p);
+  await cache.put(key, new Response(JSON.stringify(items), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=180" } }));
+  return items;
+}
+const nasForget = async (...paths) => { for (const p of paths) await caches.default.delete(nasCacheKey(p)); };
+
+async function filesRoute(request, env, url, path, m, user) {
+  if (!nasReady(env)) return json({ error: "The NAS isn't connected yet." }, 400);
+  const p = nasClean(url.searchParams.get("path") || "/");
+  if (p === null) return json({ error: "That isn't a NAS folder." }, 400);
+  const owner = user.role === "owner";
+  const notAllowed = () => json({ error: "Your account isn't set up to do that. Ask the owner." }, 403);
+  try {
+    if (path === "/api/orders/files/list" && m === "GET") {
+      const items = await nasList(env, p, url.searchParams.get("fresh") === "1");
+      return json({ path: p, items, may: { upload: can(user, "edit") && p !== "/", change: owner && p !== "/" } }, 200, { "Cache-Control": "no-store" });
+    }
+    if (path === "/api/orders/files/get" && m === "GET") {
+      if (p === "/") return json({ error: "Pick a file." }, 400);
+      const name = p.split("/").pop(), ext = (name.match(/\.(\w+)$/) || [, ""])[1].toLowerCase();
+      const type = NAS_TYPES[ext] || "application/octet-stream";
+      const range = request.headers.get("Range");
+      const r = await nasFetch(env, "GET", p, { headers: range ? { Range: range } : {} });
+      if (r.status === 404) return json({ error: "That file isn't on the NAS any more." }, 404);
+      if (!r.ok) return json({ error: `The NAS said no (${r.status}).` }, 502);
+      const inline = url.searchParams.get("dl") !== "1" && NAS_INLINE.test(type);
+      const h = new Headers({ "Content-Type": type, "Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff",
+        "Content-Disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(name)}` });
+      if (type !== "application/pdf") h.set("Content-Security-Policy", "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox");
+      for (const k of ["Content-Length", "Content-Range", "Accept-Ranges", "Last-Modified"]) if (r.headers.get(k)) h.set(k, r.headers.get(k));
+      return new Response(r.body, { status: r.status, headers: h });
+    }
+    if (path === "/api/orders/files/search" && m === "GET") {
+      const words = String(url.searchParams.get("q") || "").toLowerCase().split(/\s+/).filter(w => w.length > 1).slice(0, 6);
+      if (!words.length) return json({ error: "Type a word or two to look for." }, 400);
+      // Look through this folder and the folders in it, closest first, up to 30 folder reads
+      const queue = [[p, 0]], found = []; let read = 0, more = false;
+      while (queue.length) {
+        const [dir, depth] = queue.shift();
+        if (read >= 30) { more = true; break; }
+        let items; try { items = await nasList(env, dir); read++; } catch (e) { if (e instanceof NasError && read === 0) throw e; continue; }
+        for (const it of items) {
+          const full = (dir === "/" ? "" : dir) + "/" + it.name;
+          if (words.every(w => it.name.toLowerCase().includes(w))) found.push({ ...it, path: full });
+          if (it.dir && depth < 5) queue.push([full, depth + 1]);
+        }
+        if (found.length >= 150) { more = true; break; }
+      }
+      return json({ path: p, found: found.slice(0, 150), folders: read, more }, 200, { "Cache-Control": "no-store" });
+    }
+    if (m !== "POST") return json({ error: "Not found" }, 404);
+    if (path === "/api/orders/files/upload") {
+      if (!can(user, "edit") || p === "/") return notAllowed();
+      const form = await request.formData();
+      const have = new Set((await nasList(env, p, true)).map(i => i.name.toLowerCase()));
+      const saved = [];
+      for (const f of form.getAll("file")) {
+        if (!f || typeof f === "string") continue;
+        let name = nasName(f.name) || "photo.jpg";
+        const [, stem, ext] = name.match(/^(.*?)(\.[^.]*)?$/);
+        for (let n = 2; have.has(name.toLowerCase()); n++) name = `${stem} (${n})${ext || ""}`;
+        const r = await nasFetch(env, "PUT", p + "/" + name, { body: f.stream(), headers: { "Content-Type": f.type || "application/octet-stream", "Content-Length": String(f.size) } });
+        if (!r.ok) throw new NasError(`Couldn't save ${name} (${r.status}).`);
+        have.add(name.toLowerCase()); saved.push(name);
+      }
+      await nasForget(p);
+      return json({ ok: true, saved });
+    }
+    if (path === "/api/orders/files/mkdir") {
+      if (!can(user, "edit") || p === "/") return notAllowed();
+      const name = nasName((await readJson(request)).name);
+      if (!name) return json({ error: "Give the folder a name." }, 400);
+      const r = await nasFetch(env, "MKCOL", p + "/" + name);
+      if (r.status === 405) return json({ error: "There's already something with that name here." }, 400);
+      if (!r.ok) throw new NasError(`Couldn't make the folder (${r.status}).`);
+      await nasForget(p);
+      return json({ ok: true, path: p + "/" + name });
+    }
+    if (path === "/api/orders/files/rename") {
+      if (!owner || p.split("/").length < 3) return notAllowed();   // not the shares themselves
+      const name = nasName((await readJson(request)).name);
+      if (!name) return json({ error: "Type the new name." }, 400);
+      const to = nasParent(p) + "/" + name;
+      const r = await nasFetch(env, "MOVE", p, { headers: { Destination: nasHref(env, to), Overwrite: "F" } });
+      if (r.status === 412) return json({ error: "There's already something with that name here." }, 400);
+      if (!r.ok) throw new NasError(`Couldn't rename it (${r.status}).`);
+      await nasForget(nasParent(p), p);
+      return json({ ok: true, path: to });
+    }
+    if (path === "/api/orders/files/delete") {
+      if (!owner || p.split("/").length < 3) return notAllowed();
+      const b = await readJson(request);
+      if (b.dir && (await nasList(env, p, true)).length) return json({ error: "Only empty folders can be deleted here. Move or delete what's inside first." }, 400);
+      const r = await nasFetch(env, "DELETE", p + (b.dir ? "/" : ""));
+      if (!r.ok && r.status !== 404) throw new NasError(`Couldn't delete it (${r.status}).`);
+      await nasForget(nasParent(p), p);
+      return json({ ok: true });
+    }
+    return json({ error: "Not found" }, 404);
+  } catch (e) {
+    if (e instanceof NasError) return json({ error: e.message }, 502);
+    throw e;
+  }
+}
+
 async function webRoute(request, env, path, m, user) {
   if (!can(user, "edit")) return json({ error: "Your account isn't set up to do that. Ask the owner." }, 403);
   const wm = path.match(/^\/api\/orders\/web\/(\d+)\/(link|dismiss|undo)$/);
@@ -2633,6 +2801,7 @@ async function saveBoardJob(request, env, id, user) {
   set("phone", cleanText(b.phone, 40));
   set("email", cleanText(b.email, 160));
   set("what", cleanText(b.what, 300));
+  if (b.folder !== undefined) fields.folder = b.folder ? (nasClean(b.folder) || "") : "";
   set("notes", String(b.notes ?? "").slice(0, 4000));
   if (b.due !== undefined) {
     if (b.due && !/^\d{4}-\d{2}-\d{2}$/.test(b.due)) return json({ error: "Pick a due date." }, 400);
@@ -2658,7 +2827,7 @@ async function saveBoardJob(request, env, id, user) {
   if (b.called_at !== undefined) fields.called_at = /^\d{4}-\d{2}-\d{2}$/.test(b.called_at || "") ? b.called_at : "";
   if (fields.stage) { fields.stage_at = todayNY(); if (fields.stage !== "ready") fields.called_at = ""; }
   if (b.request_id !== undefined && id === 0) fields.request_id = Number.isInteger(b.request_id) ? b.request_id : null;
-  if (id !== 0) fields.sorted = 1;   // someone has looked at it: its to-dos count now
+  if (id !== 0 && Object.keys(fields).some(k => k !== "folder")) fields.sorted = 1;   // someone has looked at it: its to-dos count now
 
   if (id === 0) {
     if (!fields.customer && !fields.what) return json({ error: "Add a customer or what the order is." }, 400);
