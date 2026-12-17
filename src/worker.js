@@ -3235,6 +3235,7 @@ function svPick(o, ...keys) {
 // Learn the shop's products from sales orders: name, type, how it's sold, its usual price and its custom fields (with the choices seen)
 async function svLearn(env, orders) {
   const all = ((await kvGet(env, "sv_products")) || {}).value || {};
+  const mats = ((await kvGet(env, "sv_materials")) || {}).value || {}, matsBefore = JSON.stringify(mats).length;
   for (const o of orders) for (const l of (o && o.lineItems) || []) {
     if (l.parentLineItemId) continue;
     const product = String(l.productName || "").trim(); if (!product) continue;
@@ -3244,6 +3245,18 @@ async function svLearn(env, orders) {
     if (!p.last || when >= p.last) {
       p.last = when; p.type = l.productType || p.type; p.saleType = l.saleType || p.saleType; p.uom = l.uom || p.uom; p.taxable = l.taxable !== false;
       const price = Number(l.priceInDollars); if (Number.isFinite(price) && price > 0) p.price = Math.round(price * 100) / 100;
+    }
+    // How shopVOX prices it: sizes, options and the parts (moulding, mats, glass, labor) it adds up
+    const t = svTpl(l);
+    if (t) {
+      const prev = p.tpl && p.tpl.items ? p.tpl.items : [], newer = when >= (p.tplAt || "");
+      const byKey = new Map(prev.map(x => [x.key, x]));
+      for (const x of t.items) if (newer || !byKey.has(x.key)) byKey.set(x.key, x);
+      const attrs = new Map(((p.tpl && p.tpl.attrs) || []).map(a => [a.n, a]));
+      for (const a of t.attrs) if (newer || !attrs.has(a.n)) attrs.set(a.n, a);
+      p.tpl = { pt: newer ? t.pt : (p.tpl && p.tpl.pt) || t.pt, attrs: [...attrs.values()].slice(0, 24), items: [...byKey.values()].slice(0, 40) };
+      if (newer) p.tplAt = when;
+      for (const x of l.lineItemPricing.pricingItems) svMatSeen(mats, x, when);
     }
     for (const f of l.customFields || []) {
       if (!f || !f.name) continue;
@@ -3255,7 +3268,42 @@ async function svLearn(env, orders) {
   const keys = Object.keys(all);
   if (keys.length > 400) keys.sort((a, b) => all[a].n - all[b].n).slice(0, keys.length - 400).forEach(k => delete all[k]);
   await kvPut(env, "sv_products", all, 0);
+  const mk = Object.keys(mats);
+  if (mk.length > 3000) mk.sort((a, b) => (mats[a].at || "").localeCompare(mats[b].at || "")).slice(0, mk.length - 3000).forEach(k => delete mats[k]);
+  if (JSON.stringify(mats).length !== matsBefore) await kvPut(env, "sv_materials", mats, 0);
   return Object.keys(all).length;
+}
+const svNum = v => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+// One part of a product's shopVOX price (a material, a labor rate or a machine rate), as the app's calculator needs it
+function svPart(x) {
+  return {
+    n: String(x.name || "").slice(0, 160), s: String(x.itemSubType || "").slice(0, 60), k: String(x.itemType || "").slice(0, 20),
+    f: String(x.formula || "").slice(0, 30), xf: String(x.itemFormula || "").slice(0, 200), flt: String(x.filter || "").slice(0, 40),
+    u: String(x.units || "").slice(0, 12), p: svNum(x.priceInDollars), m: svNum(x.multiplier) || 1,
+    oc: svNum(x.otherChargeInDollars), sc: svNum(x.setupChargeInDollars), lc: svNum(x.laborChargeInDollars), mc: svNum(x.machineChargeInDollars),
+    cw: x.calculateWastage ? 1 : 0, sw: svNum(x.sheetWidth), sh: svNum(x.sheetHeight), b: x.includeInBasePrice ? 1 : 0,
+    pu: x.perUnit === false ? 0 : 1, pob: svNum(x.percentageOfBase), pn: String(x.partNumber || "").slice(0, 40),
+  };
+}
+function svTpl(l) {
+  const lp = l && l.lineItemPricing;
+  if (!lp || !Array.isArray(lp.pricingItems) || !lp.pricingItems.length) return null;
+  return {
+    pt: String(lp.pricingType || "").toLowerCase().slice(0, 20),
+    attrs: (lp.pricingAttributes || []).filter(a => a && a.name).slice(0, 24).map(a => ({
+      n: String(a.name).slice(0, 40), l: String(a.attrLabel || a.name).slice(0, 90), t: /bool/i.test(a.type) ? "b" : "n", u: String(a.units || "").slice(0, 12),
+    })),
+    items: lp.pricingItems.slice(0, 40).map(x => ({ ...svPart(x), key: x.requirementId ? "r:" + x.requirementId : "i:" + String(x.name || "").toLowerCase().slice(0, 160), r: x.requirementId ? 1 : 0 })),
+  };
+}
+// Every material seen on an order, with its price then: fills gaps in the price lists
+function svMatSeen(mats, x, when) {
+  if (!x || x.itemType !== "Material" || !x.name || !(svNum(x.priceInDollars) > 0)) return;
+  const k = String(x.name).toLowerCase().slice(0, 160), old = mats[k];
+  if (old && (old.at || "") > when) return;
+  const v = svPart(x); delete v.k; delete v.xf; delete v.flt; delete v.b; delete v.pu; delete v.pob;
+  if (/^(Perimeter|Area|Unit)$/.test(v.f) === false && x.itemFormula) return;
+  mats[k] = { ...v, at: when };
 }
 const svList = d => Array.isArray(d) ? d : Object.values(d || {}).find(v => Array.isArray(v)) || [];
 const svDate = v => { const m = String(v || "").match(/^(\d{4}-\d{2}-\d{2})/); return m ? m[1] : ""; };
@@ -3548,8 +3596,34 @@ async function svRoute(request, env, url, path, m, user) {
   if (path === "/api/orders/sv/products" && m === "GET") {
     const all = ((await kvGet(env, "sv_products")) || {}).value || {};
     const money = can(user, "money");
-    const list = Object.values(all).sort((a, b) => b.n - a.n).map(p => ({ ...p, price: money ? p.price : null }));
+    const list = Object.values(all).sort((a, b) => b.n - a.n).map(p => ({ ...p, price: money ? p.price : null, tpl: money ? p.tpl || null : null }));
     return json({ products: list, learned: (((await kvGet(env, "sv_products_learned")) || {}).value || null) }, 200, { "Cache-Control": "no-store" });
+  }
+  // The shop's price lists (materials, products, options), loaded in Settings from shopVOX's CSV exports
+  if (path === "/api/orders/sv/pricebook" && m === "GET") {
+    if (!can(user, "money")) return json({ error: "Prices are hidden for your account." }, 403);
+    const meta = ((await kvGet(env, "pb:meta")) || {}).value || null;
+    const seen = ((await kvGet(env, "sv_materials")) || {}).value || {};
+    let book = null;
+    if (meta) { const parts = await Promise.all(Array.from({ length: meta.parts }, (_, i) => kvGet(env, "pb:" + i))); try { book = JSON.parse(parts.map(x => (x && x.value) || "").join("")); } catch { book = null; } }
+    return json({ meta, book, seen }, 200, { "Cache-Control": "private, no-cache" });
+  }
+  if (path === "/api/orders/sv/pricebook" && m === "PUT") {
+    if (!can(user, "settings")) return notAllowed();
+    const b = await readJson(request);
+    const str = (v, n) => String(v ?? "").slice(0, n), num = v => svNum(v);
+    const materials = (Array.isArray(b.materials) ? b.materials : []).slice(0, 20000).filter(x => Array.isArray(x) && x[0])
+      .map(x => [str(x[0], 160), str(x[1], 60), str(x[2], 60), str(x[3], 40), num(x[4]), str(x[5], 20), str(x[6], 12), num(x[7]), num(x[8]), x[9] ? 1 : 0, num(x[10]), num(x[11]), num(x[12]), num(x[13])]);
+    const products = (Array.isArray(b.products) ? b.products : []).slice(0, 3000).filter(x => Array.isArray(x) && x[0])
+      .map(x => [str(x[0], 160), str(x[1], 60), str(x[2], 60), str(x[3], 20), num(x[4]), str(x[5], 20), str(x[6], 20), x[7] ? 1 : 0, str(x[8], 30)]);
+    const mods = (Array.isArray(b.mods) ? b.mods : []).slice(0, 500).filter(x => Array.isArray(x) && x[0]).map(x => [str(x[0], 40), str(x[1], 90), x[2] === "b" ? "b" : "n", str(x[3], 12)]);
+    if (!materials.length && !products.length && !mods.length) return json({ error: "Nothing to load: pick the CSV files shopVOX exported." }, 400);
+    const text = JSON.stringify({ materials, products, mods });
+    const size = 400000, parts = Math.ceil(text.length / size);
+    for (let i = 0; i < parts; i++) await kvPut(env, "pb:" + i, text.slice(i * size, (i + 1) * size), 0);
+    const meta = { at: Date.now(), by: user.name || "", parts, materials: materials.length, products: products.length, mods: mods.length };
+    await kvPut(env, "pb:meta", meta, 0);
+    return json({ ok: true, meta });
   }
   // Read past sales orders (20 at a time) to learn the products, their fields and prices
   if (path === "/api/orders/sv/products/learn" && m === "POST") {
@@ -3580,7 +3654,9 @@ async function svRoute(request, env, url, path, m, user) {
     const b = await readJson(request);
     const known = ((await kvGet(env, "sv_products")) || {}).value || {};
     const items = (Array.isArray(b.items) ? b.items : []).slice(0, 60).map((it, i) => {
-      const p = known[String(it.product || "").toLowerCase()];
+      // A product the app learned from orders, else one from the shop's price lists (the app sends how it's sold)
+      const p = known[String(it.product || "").toLowerCase()] || (cleanText(it.product, 160) ? { product: cleanText(it.product, 160), type: "Product",
+        saleType: cleanText(it.sale_type, 30) || "In House", uom: cleanText(it.uom, 20) || "Each" } : null);
       const fields = it.fields && typeof it.fields === "object" ? Object.entries(it.fields).slice(0, 40)
         .map(([name, value]) => ({ name: cleanText(name, 80), value: svLong(value, 1000) })).filter(f => f.name && f.value) : [];
       return {
