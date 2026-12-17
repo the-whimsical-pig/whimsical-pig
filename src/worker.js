@@ -3412,6 +3412,7 @@ async function svLearn(env, orders) {
     const k = product.toLowerCase(), when = String(o.txnDate || o.createdAt || "").slice(0, 10);
     const p = all[k] || (all[k] = { product, type: "", saleType: "", uom: "", taxable: true, price: null, n: 0, last: "", fields: {} });
     p.n++;
+    if (/^\d{4}/.test(when)) { p.y = p.y || {}; p.y[when.slice(0, 4)] = (p.y[when.slice(0, 4)] || 0) + 1; }
     if (svId(l.productId) && l.productType !== "Custom" && when >= (p.idAt || "")) { p.id = l.productId; p.idAt = when; }
     if (!p.last || when >= p.last) {
       p.last = when; p.type = l.productType || p.type; p.saleType = l.saleType || p.saleType; p.uom = l.uom || p.uom; p.taxable = l.taxable !== false;
@@ -3506,10 +3507,11 @@ function svMatSeen(mats, x, when, oid) {
   // How often it's used (an order read again isn't counted twice), so the most used come first
   const again = old && old.o === oid;
   const n = ((old && old.c) || 0) + (again ? 0 : 1);
-  if (old && (old.at || "") > when) { old.c = n; return; }
+  const y = { ...((old && old.y) || {}) }; if (!again && /^\d{4}/.test(when)) y[when.slice(0, 4)] = (y[when.slice(0, 4)] || 0) + 1;
+  if (old && (old.at || "") > when) { old.c = n; old.y = y; return; }
   const v = svPart(x); delete v.k; delete v.xf; delete v.flt; delete v.b; delete v.pu; delete v.pob;
   if (/^(Perimeter|Area|Unit)$/.test(v.f) === false && x.itemFormula) return;
-  mats[k] = { ...v, at: when, c: n, o: oid };
+  mats[k] = { ...v, at: when, c: n, o: oid, y };
 }
 const svList = d => Array.isArray(d) ? d : Object.values(d || {}).find(v => Array.isArray(v)) || [];
 const svDate = v => { const m = String(v || "").match(/^(\d{4}-\d{2}-\d{2})/); return m ? m[1] : ""; };
@@ -3905,7 +3907,9 @@ async function svRoute(request, env, url, path, m, user) {
   if (path === "/api/orders/sv/products/learn" && m === "POST") {
     if (!can(user, "settings")) return notAllowed();
     // Up to 150 pages (3,000 orders). Orders already read are skipped, so pressing it again costs few shopVOX calls.
-    const page = Math.max(1, Math.min(150, Number((await readJson(request)).page) || 1));
+    const body = await readJson(request), page = Math.max(1, Math.min(150, Number(body.page) || 1));
+    // Count again from scratch (adds the per-year counts, so this year's favorites come first)
+    if (page === 1 && body.fresh) await kvPut(env, "sv_learned_ids", {}, 0);
     const r = await svCall(env, "GET", `/sales_orders?page=${page}&per_page=20`);
     // shopVOX says "slow down" (429): tell the page how long to wait, then it carries on by itself
     const slow = x => json({ ok: true, slow: true, wait: Math.min(300, Math.max(30, x.retryAfter || 60)), more: true, page });
@@ -3915,11 +3919,12 @@ async function svRoute(request, env, url, path, m, user) {
     // The first full read starts the counts fresh (earlier reads counted some orders twice)
     if (page === 1 && !Object.keys(seen).length) {
       const all = ((await kvGet(env, "sv_products")) || {}).value || {}, mats = ((await kvGet(env, "sv_materials")) || {}).value || {};
-      for (const p of Object.values(all)) p.n = 0;
-      for (const x of Object.values(mats)) { x.c = 0; x.o = ""; }
+      for (const p of Object.values(all)) { p.n = 0; p.y = {}; }
+      for (const x of Object.values(mats)) { x.c = 0; x.o = ""; x.y = {}; }
       await kvPut(env, "sv_products", all, 0); await kvPut(env, "sv_materials", mats, 0);
     }
-    const ids = listed.map(o => o.id).filter(svId).filter(id => !seen[String(id).slice(0, 40)]);
+    const cutoff = (+todayNY().slice(0, 4) - 3) + todayNY().slice(4);
+    const ids = listed.filter(o => { const d = svDate(svPick(o, "txnDate", "txn_date", "createdAt")); return !d || d >= cutoff; }).map(o => o.id).filter(svId).filter(id => !seen[String(id).slice(0, 40)]);
     // A few at a time, so shopVOX isn't asked for 20 orders at once
     const full = []; let hit = null;
     for (let i = 0; i < ids.length && !hit; i += 4) {
@@ -3931,7 +3936,7 @@ async function svRoute(request, env, url, path, m, user) {
     if (hit) return slow(hit);
     const read = Object.keys(seen).length + ids.length;
     const more = listed.length === 20 && page < 150;
-    await kvPut(env, "sv_products_learned", { at: Date.now(), pages: page, orders: read, done: !more }, 0);
+    await kvPut(env, "sv_products_learned", { at: Date.now(), pages: page, orders: read, done: !more, v: 2 }, 0);
     return json({ ok: true, orders: listed.length, fetched: ids.length, read, products: n, more });
   }
 
