@@ -3632,12 +3632,18 @@ async function svRoute(request, env, url, path, m, user) {
   }
   // The shop's price lists (materials, products, options), loaded in Settings from shopVOX's CSV exports
   if (path === "/api/orders/sv/pricebook" && m === "GET") {
-    if (!can(user, "money")) return json({ error: "Prices are hidden for your account." }, 403);
     const meta = ((await kvGet(env, "pb:meta")) || {}).value || null;
-    const seen = ((await kvGet(env, "sv_materials")) || {}).value || {};
-    let book = null;
-    if (meta) { const parts = await Promise.all(Array.from({ length: meta.parts }, (_, i) => kvGet(env, "pb:" + i))); try { book = JSON.parse(parts.map(x => (x && x.value) || "").join("")); } catch { book = null; } }
-    return json({ meta, book, seen }, 200, { "Cache-Control": "private, no-cache" });
+    // The lists are big: send them as stored, without unpacking them here (keeps the work per request small)
+    const raw = async key => { const r = await env.DB.prepare(`SELECT value FROM kv WHERE key = ?`).bind(key).first(); return r ? r.value : ""; };
+    let book = "null";
+    if (meta) { const parts = await Promise.all(Array.from({ length: meta.parts }, (_, i) => kvGet(env, "pb:" + i))); book = parts.map(x => (x && x.value) || "").join("") || "null"; }
+    const money = can(user, "money");
+    // Without money permission: names only, no prices
+    if (!money && book !== "null") {
+      try { const b = JSON.parse(book); book = JSON.stringify({ materials: (b.materials || []).map(x => [x[0], x[1], x[2], x[3], 0, x[5], x[6], x[7], x[8], 0, 0, 0, 0, 0]), products: (b.products || []).map(x => [x[0], x[1], x[2], x[3], 0, x[5], x[6], x[7], x[8]]), mods: b.mods || [], templates: {} }); } catch { book = "null"; }
+    }
+    const seen = money ? (await raw("sv_materials")) || "{}" : "{}";
+    return new Response(`{"meta":${JSON.stringify(meta)},"book":${book},"seen":${seen}}`, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, no-cache" } });
   }
   if (path === "/api/orders/sv/pricebook" && m === "PUT") {
     if (!can(user, "settings")) return notAllowed();
