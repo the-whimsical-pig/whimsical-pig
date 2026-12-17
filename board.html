@@ -1234,7 +1234,6 @@
   .drop-done { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 999; background: var(--card); color: var(--text); border: 2px dashed var(--ok); border-radius: 14px; padding: 16px 30px; font: 700 1rem var(--sans); box-shadow: var(--shadow); }
   .drop-done.drop-on { background: var(--ok-bg); color: var(--ok); outline: 0; }
   .page-lead { margin: -6px 0 14px; max-width: 760px; }
-  .q-acts { text-align: right; white-space: nowrap; }
   .wz-kind { margin: 0 0 16px; }
   .wz-kind-end { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; padding: 12px 14px; border-radius: 14px; background: var(--soft); }
   .wz-kind-end[hidden] { display: none; }
@@ -1243,9 +1242,44 @@
   .wz-kind[hidden] { display: none; }
   .wz-kind button { min-width: 120px; }
   #view-quotes .page-head .tools { flex-wrap: wrap; }
-  .q-acts > * + * { margin-left: 6px; }
+  .q-acts > div { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 10px; }
+  #quote-list .q-date, #quote-list .q-tot, #quote-list .q-st { white-space: nowrap; }
+  #quotes-list table { min-width: 680px; }
+  @media (max-width: 820px) {
+    #quote-list thead { display: none; }
+    #quote-list, #quote-list tbody { display: block; }
+    #quote-list tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 14px 0; border-top: 1px solid var(--soft); }
+    #quote-list tr:first-child { border-top: 0; }
+    #quote-list td { border: 0; padding: 0; }
+    #quote-list .q-who { grid-column: 1; grid-row: 1; }
+    #quote-list .q-tot { grid-column: 2; grid-row: 1; font-weight: 700; }
+    #quote-list .q-date { grid-column: 2; grid-row: 2; text-align: right; color: var(--muted-c); font-size: 0.85rem; }
+    #quote-list td:nth-child(3) { grid-column: 1; grid-row: 2; color: var(--muted-c); }
+    #quote-list .q-st { grid-column: 1 / -1; padding-top: 6px; }
+    #quote-list .q-acts { grid-column: 1 / -1; padding-top: 8px; }
+    .q-acts > div { justify-content: flex-start; }
+  }
   .linkbtn.danger { color: var(--late); }
   .flag.blue { background: var(--info-bg); color: var(--info); }
+  .bar .bell { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--cream); }
+  .bar .bell:hover, .bar .bell[aria-expanded="true"] { background: rgba(255, 255, 255, 0.12); }
+  .bar .bell i { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #e0457b; color: #fff; font: 700 0.7rem/18px var(--sans); font-style: normal; text-align: center; box-shadow: 0 0 0 2px var(--ink); }
+  .notes { position: fixed; z-index: 60; top: 62px; right: 16px; width: min(400px, calc(100vw - 24px)); max-height: min(70vh, 560px); display: flex; flex-direction: column; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 50px rgba(40, 10, 25, 0.28); overflow: hidden; }
+  .notes[hidden] { display: none; }
+  .notes-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 10px; border-bottom: 1px solid var(--soft); }
+  .notes-head b { font: 600 1.15rem var(--serif); }
+  .notes-list { list-style: none; margin: 0; padding: 4px 0; overflow: auto; flex: 1 1 auto; min-height: 0; max-height: none; }
+  .notes-list li { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: start; padding: 10px 12px 10px 14px; cursor: pointer; }
+  .notes-list li:hover { background: var(--soft); }
+  .notes-list li.new { background: color-mix(in srgb, var(--pink) 14%, transparent); }
+  .notes-list .ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); font-size: 1rem; }
+  .notes-list .tx b { display: block; font-size: 0.95rem; }
+  .notes-list .tx span { display: block; color: var(--muted-c); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 290px; }
+  .notes-list .x { border: 0; background: none; color: var(--muted-c); font-size: 1.1rem; cursor: pointer; padding: 2px 6px; border-radius: 8px; }
+  .notes-list .x:hover { background: var(--line); }
+  .notes-empty { padding: 26px 18px; color: var(--muted-c); text-align: center; cursor: default !important; display: block !important; }
+  .notes-empty:hover { background: none !important; }
+  @media (max-width: 700px) { .notes { top: 56px; right: 12px; } }
 </style>
 </head>
 <body>
@@ -1254,9 +1288,15 @@
 <header class="bar">
   <div class="bar-in">
     <a class="brand" href="#today"><img src="images/logo-mark.webp" alt=""><b>Whimsical Pig Orders</b></a>
-    <div class="me" id="me" hidden><a href="#account" id="me-name" title="My account"></a><button type="button" id="logout">Log out</button></div>
+    <div class="me" id="me" hidden><button type="button" class="bell" id="bell" aria-haspopup="true" aria-expanded="false" aria-label="Notifications"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><i id="bell-n" hidden></i></button><a href="#account" id="me-name" title="My account"></a><button type="button" id="logout">Log out</button></div>
   </div>
 </header>
+
+<!-- Notifications: only the things that need Kat, not every email -->
+<div class="notes" id="notes" hidden role="dialog" aria-label="Notifications">
+  <div class="notes-head"><b>Notifications</b><button type="button" class="linkbtn" id="notes-clear">Clear all</button></div>
+  <ul class="notes-list" id="notes-list"></ul>
+</div>
 
 <!-- Log in / first account -->
 <div class="gate" id="gate" hidden>
@@ -3225,6 +3265,7 @@
     $("today-mail").hidden = !news.length;
     $("today-mail-list").innerHTML = mailRows(news, "chips");
     wireMail($("today-mail-list"), news);
+    renderQuotes(); renderBell();
   }
   $("inbox-refresh").onclick = () => loadInbox(true);
   // Tabs and search on the Email page
@@ -5288,6 +5329,69 @@
     btn.disabled = false;
   }
 
+
+  // ---------- Notifications: replies to quotes, customers writing about an open order, orders the email says moved on,
+  // website orders and quotes to follow up. Made from what the app already loaded (no extra shopVOX or email calls).
+  const noteStore = k => { try { return JSON.parse(localStorage.getItem(k) || "{}"); } catch { return {}; } };
+  const noteSeen = noteStore("wp-note-seen"), noteGone = noteStore("wp-note-gone");
+  const noteSave = () => { for (const o of [noteSeen, noteGone]) { const ks = Object.keys(o); if (ks.length > 600) ks.sort((a, b) => o[a] - o[b]).slice(0, ks.length - 600).forEach(k => delete o[k]); }
+    try { localStorage.setItem("wp-note-seen", JSON.stringify(noteSeen)); localStorage.setItem("wp-note-gone", JSON.stringify(noteGone)); } catch {} };
+  // The customer's newest email since the quote went out (or was made)
+  function quoteReply(q) {
+    if (!inbox || !inbox.length) return null;
+    const mails = String(q.email || "").toLowerCase().split(/[,;\s]+/).filter(x => x.includes("@")), from = (q.draft && (q.draft.sentOn || q.draft.quotedOn)) || "";
+    return inbox.find(m => (m.orders.some(o => o.id === q.id) || mails.includes(String(m.from.email || "").toLowerCase())) && String(m.at || "").slice(0, 10) >= from) || null;
+  }
+  const SIG_SAY = { proof: "the proof went out", approved: "the customer approved it", ready: "it's ready for pickup" };
+  function noteItems() {
+    const out = [], quoteIds = new Set(quotes.map(q => q.id)), took = new Set();
+    for (const q of quotes) {
+      if (qState(q) === "declined") continue;
+      const m = quoteReply(q);
+      if (m) { took.add(m.id); out.push({ key: "q:" + m.id, ic: "💬", at: m.at, title: `${q.customer || m.from.name || "A customer"} answered your quote`, sub: m.subject, go: () => openMail(m, null) }); }
+      else if (qState(q) === "sent" && q.draft.sentOn && -daysFrom(q.draft.sentOn) >= 7)
+        out.push({ key: `f:${q.id}:${q.draft.sentOn}`, ic: "⏰", at: q.draft.sentOn, title: `Follow up on the quote for ${q.customer || "a customer"}`, sub: `Emailed ${shortDate(q.draft.sentOn)}, no answer yet`, go: () => { location.hash = "#quotes"; } });
+    }
+    if (may("email") && mail && mail.connected) for (const m of inbox || []) {
+      if (took.has(m.id) || m.read) continue;
+      const o = m.orders.find(x => !x.done && !quoteIds.has(x.id)); if (!o) continue;
+      out.push({ key: "m:" + m.id, ic: "✉️", at: m.at, title: `${m.from.name || m.from.email} wrote about ${o.so ? "SO " + o.so : o.customer || "an order"}`, sub: m.subject, go: () => openMail(m, jobs.find(j => j.id === o.id) || null) });
+    }
+    for (const j of jobs) { const sg = may("edit") && sigAhead(j); if (sg) out.push({ key: `s:${j.id}:${sg.stage}`, ic: "➡️", at: sg.at, title: `${j.so ? "SO " + j.so : j.customer}: email says ${SIG_SAY[sg.stage] || "it moved on"}`, sub: `${j.customer || ""} · board still says ${stageName(j.stage)}`, go: () => openJob(j) }); }
+    for (const w of web || []) out.push({ key: "w:" + w.id, ic: "🛒", at: String(w.created_at || ""), title: `New website order from ${w.name || w.unit || "a customer"}`, sub: `${w.type || "Website order"} · ${w.ref || ""}`, go: () => { location.hash = "#today"; setTimeout(() => $("web") && $("web").scrollIntoView({ behavior: "smooth", block: "start" }), 250); } });
+    return out.filter(n => !noteGone[n.key]).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  }
+  let noteList = [];
+  function renderBell() {
+    if (!me) return;
+    noteList = noteItems();
+    const fresh = noteList.filter(n => !noteSeen[n.key]).length;
+    $("bell-n").hidden = !fresh; $("bell-n").textContent = fresh > 9 ? "9+" : fresh;
+    $("bell").setAttribute("aria-label", fresh ? `Notifications, ${fresh} new` : "Notifications");
+    if (!$("notes").hidden) drawNotes();
+  }
+  function drawNotes() {
+    $("notes-clear").hidden = !noteList.length;
+    $("notes-list").innerHTML = noteList.length ? noteList.map((n, i) => `<li class="${noteSeen[n.key] ? "" : "new"}" data-note="${i}"><span class="ic" aria-hidden="true">${n.ic}</span>
+      <span class="tx"><b>${esc(n.title)}</b><span>${esc(n.sub || "")}${n.at ? ` · ${esc(shortDate(String(n.at).slice(0, 10)))}` : ""}</span></span>
+      <button type="button" class="x" data-gone="${i}" aria-label="Clear this one" title="Clear">×</button></li>`).join("")
+      : `<li class="notes-empty">Nothing needs you right now.<br><small>Quote answers, customers writing about an order, and new website orders show up here.</small></li>`;
+    $("notes-list").querySelectorAll("[data-note]").forEach(li => li.onclick = e => {
+      const n = noteList[+li.dataset.note]; if (!n) return;
+      if (e.target.closest("[data-gone]")) { noteGone[n.key] = Date.now(); noteSave(); renderBell(); drawNotes(); return; }
+      notesShow(false); n.go();
+    });
+  }
+  function notesShow(on) {
+    $("notes").hidden = !on; $("bell").setAttribute("aria-expanded", on);
+    if (on) { drawNotes(); for (const n of noteList) noteSeen[n.key] = noteSeen[n.key] || Date.now(); noteSave(); $("bell-n").hidden = true; }
+    else renderBell();
+  }
+  $("bell").onclick = e => { e.stopPropagation(); notesShow($("notes").hidden); };
+  $("notes-clear").onclick = () => { for (const n of noteList) noteGone[n.key] = Date.now(); noteSave(); renderBell(); drawNotes(); };
+  document.addEventListener("click", e => { if (!$("notes").hidden && !e.target.closest("#notes, #bell")) notesShow(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("notes").hidden) notesShow(false); });
+
   // ----- quotes -----
   let qTab = "open";
   const qTotal = q => ((q.draft && q.draft.items) || []).reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0);
@@ -5340,28 +5444,30 @@
   }
   function renderQuotes() {
     const open = quotes.filter(Q_TABS.open);
-    $("n-quotes").textContent = open.length || "";
+    $("n-quotes").textContent = open.length || ""; renderBell();
     if ($("view-quotes").hidden) return;
     document.querySelectorAll("[data-qt]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.qt === qTab); const sp = b.querySelector("span"); if (sp) sp.textContent = open.length || ""; });
     const list = quotes.filter(Q_TABS[qTab]).sort((a, b) => String(b.draft.quotedOn || "").localeCompare(String(a.draft.quotedOn || "")) || b.id - a.id);
     const money = may("money");
-    const status = q => { const st = qState(q), on = q.draft.sentOn;
+    const status = q => { const st = qState(q), on = q.draft.sentOn, ans = st !== "declined" && quoteReply(q);
+      if (ans) return `<span class="flag green">Answered ${shortDate(String(ans.at).slice(0, 10))}</span>`;
       if (st === "sent") { const days = on ? -daysFrom(on) : 0; return days >= 7 ? `<span class="flag yellow">Sent ${shortDate(on)} · follow up?</span>` : `<span class="flag blue">Sent ${shortDate(on)}</span>`; }
       return st === "declined" ? `<span class="flag">Declined</span>` : `<span class="flag draft">Not sent yet</span>`; };
     $("quote-list").innerHTML = list.length ? `<thead><tr><th>Quoted</th><th>Customer</th><th>For</th>${money ? `<th class="num">Total</th>` : ""}<th>Status</th><th></th></tr></thead><tbody>` + list.map(q => `<tr class="clickable" data-qo="${q.id}">
-        <td>${q.draft.quotedOn ? shortDate(q.draft.quotedOn) : ""}</td><td><b>${esc(q.customer || "No customer")}</b>${q.email ? `<br><span class="muted">${esc(q.email)}</span>` : ""}</td><td>${esc(q.what || "")}</td>
-        ${money ? `<td class="num">${usd(qTotal(q))}</td>` : ""}<td>${status(q)}</td>
-        <td class="q-acts">${qState(q) === "declined" ? `<button class="btn white small" type="button" data-qa="reopen:${q.id}">Reopen</button>`
+        <td class="q-date">${q.draft.quotedOn ? shortDate(q.draft.quotedOn) : ""}</td><td class="q-who"><b>${esc(q.customer || "No customer")}</b>${q.email ? `<br><span class="muted">${esc(q.email)}</span>` : ""}</td><td>${esc(q.what || "")}</td>
+        ${money ? `<td class="num q-tot">${usd(qTotal(q))}</td>` : ""}<td class="q-st">${status(q)}</td>
+        <td class="q-acts"><div>${qState(q) !== "declined" && quoteReply(q) ? `<button class="btn white small" type="button" data-qa="read:${q.id}">Read their answer</button>` : ""}${qState(q) === "declined" ? `<button class="btn white small" type="button" data-qa="reopen:${q.id}">Reopen</button>`
           : `${may("email") && mail && mail.connected ? `<button class="btn white small" type="button" data-qa="mail:${q.id}">${qState(q) === "sent" ? "Email again" : "Email it"}</button>` : ""}
           ${shopvox && may("shopvox") ? `<button class="btn small" type="button" data-qa="order:${q.id}">Make it a sales order</button>` : ""}
           <button class="linkbtn" type="button" data-qa="decline:${q.id}">Mark declined</button>`}
-          <button class="linkbtn danger" type="button" data-qa="del:${q.id}" aria-label="Delete this quote">Delete</button></td></tr>`).join("") + "</tbody>"
+          <button class="linkbtn danger" type="button" data-qa="del:${q.id}" aria-label="Delete this quote">Delete</button></div></td></tr>`).join("") + "</tbody>"
       : `<tr><td class="muted" style="padding:18px 0;border:0">${qTab === "open" ? "No open quotes. Press <b>+ New Quote</b> to price something out for a customer." : "None here."}</td></tr>`;
     $("quote-list").querySelectorAll("[data-qo]").forEach(tr => tr.onclick = e => { if (e.target.closest("button")) return; openQuote(quotes.find(q => q.id === +tr.dataset.qo)); });
     $("quote-list").querySelectorAll("[data-qa]").forEach(b => b.onclick = async () => {
       const [act, id] = b.dataset.qa.split(":"), q = quotes.find(x => x.id === +id); if (!q) return;
       try {
         if (act === "mail") sendFiles(q, "quote");
+        if (act === "read") { const m = quoteReply(q); if (m) openMail(m, null); }
         if (act === "order") quoteToOrder(q);
         if (act === "decline") { await quoteSet(q, { qstate: "declined" }); toast("Marked declined."); }
         if (act === "reopen") await quoteSet(q, { qstate: q.draft.sentOn ? "sent" : "draft" });
