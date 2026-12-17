@@ -297,7 +297,7 @@
   .gate p { text-align: center; }
 
   @media (max-width: 900px) {
-    .shell { grid-template-columns: 1fr; }
+    .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
     .side { position: sticky; top: 58px; z-index: 10; height: auto; flex-direction: row; align-items: center; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 6px 8px; gap: 4px; }
     .side a { white-space: nowrap; min-height: 0; height: 40px; padding: 0 10px; flex: none; }
     .bar .me a { display: none; }
@@ -382,6 +382,64 @@
     .tp .todo .acts { margin-left: 64px; }
     .tp-head, .tp .todo, .tp .week, .tp #web-list, .tp .srows, .tp .mail-list { padding-left: 14px; padding-right: 14px; }
   }
+
+  /* ---- Files (the NAS) ---- */
+  .fx-actions { display: flex; gap: 8px; }
+  .fx-actions label.btn { cursor: pointer; }
+  .fx { padding: 0; overflow: hidden; }
+  .fx.drop { outline: 2px dashed var(--accent); outline-offset: -6px; background: var(--hover); }
+  .fx-bar { display: flex; gap: 10px 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--soft); }
+  .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 0.95rem; min-width: 0; }
+  .crumbs a { color: var(--accent); text-decoration: none; padding: 2px 4px; border-radius: 6px; }
+  .crumbs a:hover { background: var(--hover); }
+  .crumbs b { padding: 2px 4px; font-weight: 600; }
+  .crumbs .sep { color: var(--muted-c); }
+  .fx-find input { width: 260px; max-width: 100%; padding: 7px 12px; font-size: 0.9rem; min-height: 36px; }
+  .fx-msg { padding: 10px 16px; font-size: 0.9rem; background: var(--info-bg); color: var(--info); border-bottom: 1px solid var(--soft); }
+  .fx-msg.bad { background: var(--late-bg); color: var(--late); }
+  .fx-list { padding: 4px 8px 8px; }
+  .fx-empty, .fx-found { padding: 14px 10px; color: var(--muted-c); font-size: 0.92rem; }
+  .fx-found { padding: 10px 10px 6px; }
+  .fx-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 80px 84px; align-items: center; gap: 8px; border-radius: 8px; }
+  .fx-row:hover { background: var(--hover); }
+  .fx-row + .fx-row { border-top: 1px solid var(--soft); }
+  .fx-main { display: flex; align-items: center; gap: 12px; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; padding: 9px 8px; cursor: pointer; }
+  .fx-name { min-width: 0; display: grid; }
+  .fx-where { font-size: 0.78rem; color: var(--muted-c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fx-mod, .fx-size { font-size: 0.82rem; color: var(--muted-c); white-space: nowrap; }
+  .fx-size { text-align: right; }
+  .fx-acts { display: flex; justify-content: flex-end; gap: 2px; padding-right: 4px; }
+  .fx-act { width: 30px; height: 30px; display: inline-grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--muted-c); cursor: pointer; text-decoration: none; font-size: 0.95rem; }
+  .fx-act:hover { background: var(--chip); color: var(--text); }
+  .fx-ico { flex: none; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; font: 700 0.6rem var(--sans); letter-spacing: 0.02em; background: var(--chip); color: var(--text2); }
+  .fx-ico.dir { background: none; color: #d9a441; }
+  .fx-ico.img { background: var(--ok-bg); color: var(--ok); }
+  .fx-ico.pdf { background: var(--late-bg); color: var(--late); }
+  .fx-ico.video, .fx-ico.text { background: var(--info-bg); color: var(--info); }
+  .fx-ico.dir svg { width: 28px; height: 28px; }
+  .fx-pick { display: flex; gap: 8px 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--sel); color: var(--sel-ink); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: 0.92rem; }
+  .fx-pick .acts { display: flex; gap: 10px; align-items: center; }
+  .fx-drop-hint { font-size: 0.8rem; margin-top: 8px; }
+  .fx-dlg { width: min(1100px, 96vw); height: min(860px, 92vh); padding: 0; border: 0; border-radius: 14px; background: var(--card); color: var(--text); display: none; flex-direction: column; overflow: hidden; }
+  .fx-dlg[open] { display: flex; }
+  .fx-dlg::backdrop { background: rgba(10, 5, 8, 0.6); }
+  .fx-dlg-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .fx-dlg-head b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fx-dlg-acts { display: flex; gap: 8px; flex: none; }
+  .fx-view { flex: 1; min-height: 0; display: grid; place-items: center; background: var(--page); }
+  .fx-view img, .fx-view video { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .fx-view iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+  .job-files .jf-row { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
+  .job-files a { display: inline-flex; gap: 8px; align-items: center; color: var(--accent); }
+  .job-files a svg { color: #d9a441; }
+  @media (max-width: 640px) {
+    .fx-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .fx-mod, .fx-size { display: none; }
+    .fx-find, .fx-find input { width: 100%; }
+    .fx-actions { width: 100%; }
+    .fx-actions > * { flex: 1; text-align: center; }
+    .fx-dlg { width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; border-radius: 0; }
+  }
 </style>
 </head>
 <body>
@@ -422,6 +480,7 @@
     <a href="#orders"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>Orders<span class="count" id="n-orders"></span></a>
     <a href="#shopping"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.8a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg>Shopping List<span class="count" id="n-shop"></span></a>
     <a href="#email" id="nav-email" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Email<span class="count" id="n-email"></span></a>
+    <a href="#files" id="nav-files" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Files</a>
     <a href="#invoices" class="sv-only" id="nav-invoices" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Invoices</a>
     <a href="#team" id="nav-team" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16.5 14.6c2.4.2 4.3 1.9 5 4.4"/></svg>Team</a>
     <a href="#settings"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings &amp; Help</a>
@@ -471,6 +530,27 @@
           <p class="sv-status" id="sv-status" hidden></p>
         </aside>
       </div>
+    </section>
+
+    <!-- FILES (the shop's NAS) -->
+    <section id="view-files" hidden>
+      <div class="page-head">
+        <div><h1>Files</h1><p class="sub">Everything on the shop's NAS</p></div>
+        <div class="fx-actions">
+          <button class="btn white" type="button" id="fx-mkdir" hidden>New folder</button>
+          <label class="btn" id="fx-up-btn" hidden>Upload<input type="file" id="fx-up" multiple hidden></label>
+        </div>
+      </div>
+      <div class="fx-pick" id="fx-pick" hidden></div>
+      <div class="panel fx" id="fx-panel">
+        <div class="fx-bar">
+          <nav class="crumbs" id="fx-crumbs" aria-label="Folder"></nav>
+          <form class="fx-find" id="fx-find" role="search"><input type="search" id="fx-q" placeholder="Search this folder" aria-label="Search this folder"></form>
+        </div>
+        <div class="fx-msg" id="fx-msg" hidden></div>
+        <div class="fx-list" id="fx-list"></div>
+      </div>
+      <p class="fx-drop-hint muted" id="fx-hint" hidden>Tip: drag files onto the list to upload them here.</p>
     </section>
 
     <!-- ORDERS -->
@@ -673,6 +753,7 @@
     <div class="group" id="dates-box"><span class="label">Key dates</span><div class="dates" id="dates"></div></div>
     <label class="field"><span>Notes</span><textarea id="f-notes" placeholder="Anything the team should know"></textarea></label>
     <div class="group from-web" id="from-web" hidden></div>
+    <div class="group job-files" id="job-files" hidden></div>
     <div class="group" id="remind-box">
       <span class="label">Remind me</span>
       <div class="form-grid">
@@ -698,6 +779,10 @@
   </div>
 </dialog>
 
+<dialog id="fx-dlg" class="fx-dlg" aria-labelledby="fx-title">
+  <div class="fx-dlg-head"><b id="fx-title"></b><span class="fx-dlg-acts"><a class="btn white small" id="fx-dl" href="#">Download</a><button class="btn white small" type="button" id="fx-close">Close</button></span></div>
+  <div class="fx-view" id="fx-view"></div>
+</dialog>
 <dialog id="mail-dlg" aria-labelledby="mail-title">
   <div class="dlg-head">
     <h2 id="mail-title">Email</h2>
@@ -717,12 +802,12 @@
   const PROOF = [["", "Not sent yet"], ["sent", "Sent"], ["approved", "Approved"], ["not needed", "No proof needed"]];
   const ENGRAVING = [["", "No engraving"], ["to send", "Needs to go out"], ["at engraver", "At the engraver"], ["back", "Back in shop"]];
   const MAT = [["need", "Need to order"], ["ordered", "Ordered"], ["in", "In the shop"]];
-  const VIEWS = ["today", "orders", "shopping", "email", "invoices", "team", "settings", "account"];
+  const VIEWS = ["today", "orders", "shopping", "files", "email", "invoices", "team", "settings", "account"];
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const may = p => !!me && (me.role === "owner" || (me.perms || []).includes(p));
-  let me = null, jobs = [], web = [], today = "", current = null, shopvox = null, syncing = false, webLeads = false;
+  let me = null, jobs = [], web = [], today = "", current = null, shopvox = null, syncing = false, webLeads = false, nas = false;
 
   // ---------- light / dark ----------
   function applyTheme() {
@@ -773,7 +858,7 @@
   }
   async function load(sync = true) {
     const d = await api("/api/orders/board");
-    me = d.me; jobs = d.jobs.map(j => j.stage === "quote" ? { ...j, stage: "new" } : j); web = d.web; today = d.today; shopvox = d.shopvox;
+    me = d.me; jobs = d.jobs.map(j => j.stage === "quote" ? { ...j, stage: "new" } : j); web = d.web; today = d.today; shopvox = d.shopvox; nas = !!d.nas;
     LEAD = { ...LEAD, ...(d.settings || {}) }; delete LEAD.quoteFollow; webLeads = !!LEAD.webLeads; delete LEAD.webLeads;
     const first = $("app").hidden;
     $("gate").hidden = true; $("app").hidden = false; $("me").hidden = false;
@@ -783,6 +868,7 @@
     // What this person's account can do (the website checks it too)
     $("nav-invoices").hidden = !shopvox || !may("money");
     $("nav-email").hidden = !may("email");
+    $("nav-files").hidden = !nas;
     document.querySelectorAll("[data-new]").forEach(b => b.hidden = !may("edit"));
     if (first && may("email")) mailStatus();
     render(); fillSettings(); fillAccount();
@@ -792,13 +878,16 @@
 
   // ---------- menu ----------
   function showView() {
-    let v = location.hash.slice(1);
+    let v = location.hash.slice(1), fpath = "/";
+    if (/^files(\/|$)/.test(v)) { try { fpath = "/" + v.slice(6).split("/").map(decodeURIComponent).join("/"); } catch {} v = "files"; }
+    if (v === "files" && !nas) v = "today";
     if (!VIEWS.includes(v) || (v === "team" && me.role !== "owner") || (v === "invoices" && (!shopvox || !may("money"))) || (v === "email" && !may("email"))) v = "today";
     for (const x of VIEWS) $("view-" + x).hidden = x !== v;
     document.querySelectorAll(".side a").forEach(a => { if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     if (v === "team") loadTeam();
     if (v === "quotes" || v === "invoices") loadList(v);
     if (v === "email") loadInbox(true);
+    if (v === "files") { fxOpen(fpath.replace(/\/+$/, "") || "/"); return; }
     window.scrollTo(0, 0);
   }
   addEventListener("hashchange", () => { if (me) showView(); });
@@ -1436,6 +1525,156 @@
     $("week").querySelectorAll("[data-wk]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.wk)));
   }
 
+  // ---------- Files: the shop's NAS ----------
+  let fxPath = "/", fxItems = [], fxMay = {}, fxFound = null, fxPick = null, fxBusy = false;
+  const fxUrl = (p, dl) => `/api/orders/files/get?path=${encodeURIComponent(p)}${dl ? "&dl=1" : ""}`;
+  const fxJoin = (dir, name) => (dir === "/" ? "" : dir) + "/" + name;
+  const fxHash = p => "#files" + (p === "/" ? "" : p.split("/").map(encodeURIComponent).join("/"));
+  const fxExt = n => (n.match(/\.(\w{1,5})$/) || [, ""])[1].toLowerCase();
+  const fxKind = n => { const e = fxExt(n);
+    return /^(jpe?g|png|gif|webp|bmp)$/.test(e) ? "img" : e === "pdf" ? "pdf" : /^(mp4|mov)$/.test(e) ? "video" : /^(txt|csv)$/.test(e) ? "text" : ""; };
+  const fxSize = b => b == null ? "" : b < 1024 ? b + " B" : b < 1048576 ? Math.round(b / 1024) + " KB" : (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + " MB";
+  const fxWhen = iso => { if (!iso) return ""; const d = new Date(iso);
+    return d.toLocaleDateString("en-US", d.getFullYear() === new Date().getFullYear() ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" }); };
+  const FX_FOLDER = `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7a2 2 0 0 1 2-2h4.2a1 1 0 0 1 .7.3L12 7.4h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`;
+  const fxIcon = it => it.dir ? `<span class="fx-ico dir">${FX_FOLDER}</span>`
+    : `<span class="fx-ico ${fxKind(it.name) || "file"}">${esc((fxExt(it.name) || "file").toUpperCase().slice(0, 4))}</span>`;
+  function fxMsg(t, bad) { $("fx-msg").hidden = !t; $("fx-msg").className = "fx-msg" + (bad ? " bad" : ""); $("fx-msg").textContent = t || ""; }
+
+  async function fxOpen(p, fresh) {
+    fxPath = p; fxFound = null; $("fx-q").value = "";
+    if (location.hash !== fxHash(p) && decodeURIComponent(location.hash) !== decodeURIComponent(fxHash(p))) history.replaceState(null, "", fxHash(p));
+    fxCrumbs(); fxPickBar();
+    $("fx-list").innerHTML = `<p class="fx-empty">Opening…</p>`; fxMsg("");
+    try {
+      const d = await api(`/api/orders/files/list?path=${encodeURIComponent(p)}${fresh ? "&fresh=1" : ""}`);
+      if (fxPath !== p) return;
+      fxItems = d.items; fxMay = d.may || {};
+    } catch (err) { fxItems = []; fxMay = {}; $("fx-list").innerHTML = ""; fxMsg(err.message, true); }
+    $("fx-mkdir").hidden = $("fx-up-btn").hidden = !fxMay.upload;
+    $("fx-hint").hidden = !fxMay.upload || matchMedia("(pointer: coarse)").matches;
+    $("fx-q").placeholder = p === "/" ? "Search all folders" : `Search in ${p.split("/").pop()}`;
+    fxRender();
+  }
+  function fxCrumbs() {
+    const parts = fxPath.split("/").filter(Boolean);
+    $("fx-crumbs").innerHTML = `<a href="${fxHash("/")}">NAS</a>` + parts.map((x, i) => {
+      const p = "/" + parts.slice(0, i + 1).join("/");
+      return `<span class="sep">/</span>${i === parts.length - 1 ? `<b>${esc(x)}</b>` : `<a href="${fxHash(p)}">${esc(x)}</a>`}`;
+    }).join("");
+  }
+  function fxRender() {
+    const list = fxFound ? fxFound.found : fxItems;
+    const rows = list.map((it, i) => {
+      const full = it.path || fxJoin(fxPath, it.name);
+      const where = it.path ? `<span class="fx-where">${esc(it.path.split("/").slice(1, -1).join(" / ") || "NAS")}</span>` : "";
+      const acts = [!it.dir ? `<a class="fx-act" href="${esc(fxUrl(full, true))}" title="Download" aria-label="Download ${esc(it.name)}">⤓</a>` : "",
+        fxMay.change && !it.path ? `<button class="fx-act" type="button" data-fren="${i}" title="Rename" aria-label="Rename ${esc(it.name)}">✎</button>
+          <button class="fx-act" type="button" data-fdel="${i}" title="Delete" aria-label="Delete ${esc(it.name)}">🗑</button>` : ""].join("");
+      return `<div class="fx-row"><button class="fx-main" type="button" data-fx="${i}">${fxIcon(it)}<span class="fx-name"><span class="one-line">${esc(it.name)}</span>${where}</span></button>
+        <span class="fx-mod">${fxWhen(it.modified)}</span><span class="fx-size">${it.dir ? "" : fxSize(it.size)}</span><span class="fx-acts">${acts}</span></div>`;
+    }).join("");
+    const head = fxFound ? `<div class="fx-found">${fxFound.found.length ? `${fxFound.found.length}${fxFound.more ? "+" : ""} found for “${esc(fxFound.q)}”` : `Nothing named “${esc(fxFound.q)}” here`}${fxFound.more ? ` · looked through the first ${fxFound.folders} folders. Open a folder to look deeper.` : ""} <button class="linkbtn" type="button" id="fx-clear">Back to folder</button></div>` : "";
+    $("fx-list").innerHTML = head + (rows || (fxFound ? "" : `<p class="fx-empty">${$("fx-msg").hidden ? "This folder is empty." : ""}</p>`));
+    if ($("fx-clear")) $("fx-clear").onclick = () => { fxFound = null; $("fx-q").value = ""; fxRender(); };
+    const L = $("fx-list");
+    L.querySelectorAll("[data-fx]").forEach(b => b.onclick = () => {
+      const it = list[+b.dataset.fx], full = it.path || fxJoin(fxPath, it.name);
+      if (it.dir) location.hash = fxHash(full); else fxPreview(it, full);
+    });
+    L.querySelectorAll("[data-fren]").forEach(b => b.onclick = async () => {
+      const it = list[+b.dataset.fren]; const name = prompt("New name:", it.name);
+      if (!name || name === it.name) return;
+      try { await api(`/api/orders/files/rename?path=${encodeURIComponent(fxJoin(fxPath, it.name))}`, "POST", { name }); fxOpen(fxPath, true); } catch (err) { alert(err.message); }
+    });
+    L.querySelectorAll("[data-fdel]").forEach(b => b.onclick = async () => {
+      const it = list[+b.dataset.fdel];
+      if (!confirm(`Delete ${it.dir ? "the folder" : ""} “${it.name}” from the NAS? This can't be undone from the app.`)) return;
+      try { await api(`/api/orders/files/delete?path=${encodeURIComponent(fxJoin(fxPath, it.name))}`, "POST", { dir: it.dir }); fxOpen(fxPath, true); } catch (err) { alert(err.message); }
+    });
+  }
+  $("fx-find").onsubmit = async e => {
+    e.preventDefault(); const q = $("fx-q").value.trim();
+    if (!q) { fxFound = null; return fxRender(); }
+    // Quick look in this folder first; the deeper search reads the folders inside it
+    $("fx-list").innerHTML = `<p class="fx-empty">Looking for “${esc(q)}”…</p>`;
+    try { const d = await api(`/api/orders/files/search?path=${encodeURIComponent(fxPath)}&q=${encodeURIComponent(q)}`); fxFound = { ...d, q }; }
+    catch (err) { fxMsg(err.message, true); fxFound = null; }
+    fxRender();
+  };
+  $("fx-q").oninput = () => { if (!$("fx-q").value && fxFound) { fxFound = null; fxRender(); } };
+
+  // Look at a file without leaving the app
+  const fxDlg = $("fx-dlg");
+  $("fx-close").onclick = () => fxDlg.close();
+  fxDlg.addEventListener("close", () => $("fx-view").innerHTML = "");
+  fxDlg.addEventListener("click", e => { if (e.target === fxDlg) fxDlg.close(); });
+  function fxPreview(it, full) {
+    const k = fxKind(it.name), src = esc(fxUrl(full));
+    if (!k) { location.href = fxUrl(full, true); return; }
+    $("fx-title").textContent = it.name; $("fx-dl").href = fxUrl(full, true);
+    $("fx-view").innerHTML = k === "img" ? `<img src="${src}" alt="${esc(it.name)}">` : k === "video" ? `<video src="${src}" controls playsinline></video>`
+      : `<iframe src="${src}" title="${esc(it.name)}"></iframe>`;
+    fxDlg.showModal();
+  }
+
+  // Upload: the button, or drag files onto the list
+  function fxUpload(files) {
+    if (!files.length || fxBusy) return;
+    const fd = new FormData(); for (const f of files) fd.append("file", f);
+    const total = [...files].reduce((n, f) => n + f.size, 0);
+    if (total > 95 * 1048576) return alert("That's more than 95 MB at once. Upload fewer files at a time.");
+    fxBusy = true; const here = fxPath;
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `/api/orders/files/upload?path=${encodeURIComponent(here)}`);
+    xhr.upload.onprogress = e => { if (e.lengthComputable) fxMsg(`Uploading ${files.length} file${files.length === 1 ? "" : "s"}… ${Math.round(e.loaded / e.total * 100)}%`); };
+    xhr.onload = () => { fxBusy = false; let d = {}; try { d = JSON.parse(xhr.responseText); } catch {}
+      if (xhr.status !== 200) return fxMsg(d.error || "The upload didn't go through. Please try again.", true);
+      fxOpen(here, true).then(() => fxMsg(`Saved ${d.saved.length} file${d.saved.length === 1 ? "" : "s"} ✓`)); };
+    xhr.onerror = () => { fxBusy = false; fxMsg("The upload didn't go through. Check the connection and try again.", true); };
+    fxMsg(`Uploading ${files.length} file${files.length === 1 ? "" : "s"}…`); xhr.send(fd);
+  }
+  $("fx-up").onchange = e => { fxUpload(e.target.files); e.target.value = ""; };
+  const panel = $("fx-panel");
+  panel.addEventListener("dragover", e => { if (fxMay.upload && e.dataTransfer.types.includes("Files")) { e.preventDefault(); panel.classList.add("drop"); } });
+  panel.addEventListener("dragleave", e => { if (!panel.contains(e.relatedTarget)) panel.classList.remove("drop"); });
+  panel.addEventListener("drop", e => { panel.classList.remove("drop"); if (!fxMay.upload) return; e.preventDefault(); fxUpload(e.dataTransfer.files); });
+  $("fx-mkdir").onclick = async () => {
+    const name = prompt("Name for the new folder:"); if (!name) return;
+    try { const d = await api(`/api/orders/files/mkdir?path=${encodeURIComponent(fxPath)}`, "POST", { name }); location.hash = fxHash(d.path); } catch (err) { alert(err.message); }
+  };
+
+  // An order's folder: pick it once, then open it from the order
+  function fxPickBar() {
+    $("fx-pick").hidden = !fxPick;
+    if (!fxPick) return;
+    $("fx-pick").innerHTML = `<span>Choosing the folder for <b>${esc(fxPick.label)}</b>. Open the right folder, then:</span>
+      <span class="acts"><button class="btn small" type="button" id="fx-use" ${fxPath.split("/").length < 3 ? "disabled" : ""}>Use this folder</button><button class="linkbtn" type="button" id="fx-cancel">Cancel</button></span>`;
+    $("fx-use").onclick = async () => {
+      const j = jobs.find(x => x.id === fxPick.id); fxPick = null;
+      try { await saveJob(j.id, { folder: fxPath }); } catch (err) { return alert(err.message); }
+      location.hash = "orders"; openJob(jobs.find(x => x.id === j.id));
+    };
+    $("fx-cancel").onclick = () => { const j = jobs.find(x => x.id === fxPick.id); fxPick = null; fxPickBar(); if (j) { location.hash = "orders"; openJob(j); } };
+  }
+  function jobFiles(c) {
+    const box = $("job-files"); box.hidden = !nas;
+    if (!nas) return;
+    const label = c.customer || "this order";
+    box.innerHTML = `<span class="label">Files on the NAS</span>` + (c.folder
+      ? `<span class="jf-row"><a href="${fxHash(c.folder)}" id="jf-open">${FX_FOLDER}<span>${esc(c.folder.split("/").slice(1).join(" / "))}</span></a>${may("edit") ? `<button class="linkbtn" type="button" id="jf-pick">Change</button>` : ""}</span>`
+      : `<span class="jf-row"><button class="btn white small" type="button" id="jf-find">Find ${esc(label)}'s files</button>${may("edit") ? `<button class="btn white small" type="button" id="jf-pick">Pick a folder</button>` : ""}</span>`);
+    const leave = () => dlgEl.open && dlgEl.close();
+    if ($("jf-open")) $("jf-open").onclick = leave;
+    if ($("jf-pick")) $("jf-pick").onclick = () => { fxPick = { id: c.id, label: c.so ? `SO ${c.so} · ${label}` : label }; leave(); location.hash = fxHash(c.folder ? nasUp(c.folder) : "/ORDERS"); };
+    if ($("jf-find")) $("jf-find").onclick = () => {
+      leave(); const q = String(c.customer || "").replace(/[^\w\s-]/g, " ").trim();
+      location.hash = fxHash("/ORDERS");
+      setTimeout(() => { $("fx-q").value = q; $("fx-find").requestSubmit(); }, 350);
+    };
+  }
+  const nasUp = p => p.replace(/\/[^/]*$/, "") || "/";
+
   // ---------- Orders: Board / Calendar / List ----------
   let ov = localStorage.getItem("wp-ov") || "board";
   function showOv() {
@@ -1638,7 +1877,8 @@
         c.phone ? `<span><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></span>` : ""].filter(Boolean).join("");
       $("from-web").hidden = !(c.web || []).length;
       $("from-web").innerHTML = `<span class="label">From the website</span>` + (c.web || []).map(w => `<span>${esc(w.ref)}: <a href="${esc(w.url)}" target="_blank" rel="noopener">see everything they sent (answers and photos)</a></span>`).join("");
-    }
+      jobFiles(c);
+    } else $("job-files").hidden = true;
   }
   let savedTimer;
   function flashSaved() { $("saved").textContent = "Saved ✓"; clearTimeout(savedTimer); savedTimer = setTimeout(() => $("saved").textContent = "", 2500); }
