@@ -2844,11 +2844,11 @@ async function filesRoute(request, env, url, path, m, user) {
       const size = NAS_THUMB_SIZES.find(n => n >= (Number(url.searchParams.get("size")) || 96)) || 1600;
       const ext = (p.match(/\.(\w+)$/) || [, ""])[1].toLowerCase();
       const inFile = /^(cdr|cdt|cmx|emb)$/.test(ext);
-      const key = new Request(`https://nas-thumb.cache/${size}/${encodeURIComponent(url.searchParams.get("m") || "")}${p.split("/").map(encodeURIComponent).join("/")}`);
+      const key = new Request(`https://nas-thumb.cache/v2/${size}/${encodeURIComponent(url.searchParams.get("m") || "")}${p.split("/").map(encodeURIComponent).join("/")}`);
       const hit = await caches.default.match(key);
       if (hit) return hit;
       const send = async (body, type, status, keepFor) => {
-        const out = new Response(body, { status, headers: { "Content-Type": type, "Cache-Control": `private, max-age=${status === 200 ? 604800 : 600}`, "X-Content-Type-Options": "nosniff" } });
+        const out = new Response(body, { status, headers: { "Content-Type": type, "Cache-Control": status === 200 ? "private, max-age=604800" : "no-store", "X-Content-Type-Options": "nosniff" } });
         if (keepFor) { const keep = out.clone(); keep.headers.set("Cache-Control", `max-age=${keepFor}`); await caches.default.put(key, keep); }
         return out;
       };
@@ -2865,11 +2865,12 @@ async function filesRoute(request, env, url, path, m, user) {
             { headers: nasHeaders(env), redirect: "manual", signal: AbortSignal.timeout(15000) });
         } catch { r = null; }
         if (r && r.status === 200) return send(await r.arrayBuffer(), "image/jpeg", 200, 2592000);
-        if (r && r.status === 404) return send("No preview", "text/plain", 404, 21600);
+        // "No preview for this kind of file" is kept an hour; "not on the NAS" (or the helper couldn't get in) isn't kept
+        if (r && r.status === 404) { const why = await r.text(); return send("No preview", "text/plain", 404, /kind of file/i.test(why) ? 3600 : 0); }
         try { await r?.body?.cancel(); } catch {}
         return send("The preview took too long", "text/plain", 504, 0);
       }
-      return send("No preview", "text/plain", 404, inFile ? 21600 : 0);
+      return send("No preview", "text/plain", 404, 0);
     }
     if (path === "/api/orders/files/inside" && m === "GET") {
       if (!owner || p.split("/").length < 3) return notAllowed();
