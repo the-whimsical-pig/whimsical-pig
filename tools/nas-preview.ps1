@@ -1,9 +1,10 @@
-# The Whimsical Pig: NAS preview helper (version 3)
+# The Whimsical Pig: NAS preview helper (version 4)
 #
 # Runs on the always-on shop desktop next to rclone. It makes picture previews of files on the NAS
 # the same way File Explorer makes thumbnails: photos (small and quick instead of the full file),
 # and any other file File Explorer can draw a picture of (CorelDRAW, Wilcom, ... when those programs
-# are installed on this computer). The order app asks for them through the Cloudflare tunnel
+# are installed on this computer). Embroidery files (.EMB, .CST) and CorelDRAW files are drawn with the
+# shop's own "EMB Thumbnails" add-on when it's installed for any user on this computer. The order app asks for them through the Cloudflare tunnel
 # (nas-preview.thewhimsicalpig.com, locked to the app).
 #
 # Several previews are made at once, and a file that takes longer than 10 seconds is skipped,
@@ -30,6 +31,22 @@ if ($cfg.nasUser) {
 $first = @($cfg.shares)[0]
 if (Test-Path -LiteralPath "\\$($cfg.server)\$first") { Write-Log "Can see \\$($cfg.server)\$first" } else { Write-Log "CAN'T see \\$($cfg.server)\$first. Check nasUser and nasPass in nas-preview.json." }
 
+# The EMB Thumbnails add-on is installed for one Windows user, and this helper runs as a service, so
+# Windows won't hand it to us. Find it ourselves and keep a copy next to this script.
+$embDll = $null
+try {
+  $src = if ($cfg.embDll) { Get-Item -LiteralPath ([string]$cfg.embDll) -Force -ErrorAction Stop } else {
+    Get-ChildItem -Force -ErrorAction SilentlyContinue -Path 'C:\Users\*\AppData\Local\EMB Thumbnails\EmbThumbnails.dll',
+      'C:\Users\*\AppData\Roaming\EMB Thumbnails\EmbThumbnails.dll', 'C:\Program Files\EMB Thumbnails\EmbThumbnails.dll' |
+      Sort-Object LastWriteTime -Descending | Select-Object -First 1 }
+  $copy = Join-Path $here 'EmbThumbnails.dll'
+  if ($src) {
+    try { Copy-Item -LiteralPath $src.FullName -Destination $copy -Force } catch { Write-Log "Couldn't copy the EMB Thumbnails add-on: $($_.Exception.Message)" }
+    Write-Log "Found the EMB Thumbnails add-on: $($src.FullName)"
+  } else { Write-Log "EMB Thumbnails add-on not found (install it on this computer for EMB previews)." }
+  if (Test-Path -LiteralPath $copy) { $embDll = $copy }
+} catch { Write-Log "Looking for the EMB Thumbnails add-on failed: $($_.Exception.Message)" }
+
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 using System;
 using System.IO;
@@ -55,6 +72,55 @@ public static class WpPreview {
   [DllImport("gdi32.dll")] static extern int GetObject(IntPtr h, int c, out DIBSECTION ds);
   [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr h);
 
+  // The EMB Thumbnails add-on, used directly (the same way File Explorer uses it)
+  [ComImport, Guid("00000001-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IClassFactory { [PreserveSig] int CreateInstance(IntPtr outer, ref Guid riid, out IntPtr ppv); [PreserveSig] int LockServer(bool lck); }
+  [ComImport, Guid("b824b49d-22ac-4161-ac8a-9916e8fa3f7f"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IInitializeWithStream { [PreserveSig] int Initialize(IntPtr stream, int mode); }
+  [ComImport, Guid("e357fccd-a995-4576-b01f-234630154e96"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IThumbnailProvider { [PreserveSig] int GetThumbnail(int cx, out IntPtr hbmp, out int alpha); }
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int GetClassObjectFn(ref Guid clsid, ref Guid iid, out IntPtr ppv);
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr LoadLibrary(string path);
+  [DllImport("kernel32.dll", CharSet = CharSet.Ansi)] static extern IntPtr GetProcAddress(IntPtr h, string name);
+  [DllImport("shlwapi.dll")] static extern IntPtr SHCreateMemStream(byte[] data, int size);
+  static GetClassObjectFn getClass;
+  static Guid embClsid = new Guid("0678313A-B65C-412B-B332-4A248F11483E");
+
+  // Returns null when it's ready, or what went wrong
+  public static string UseEmbAddOn(string dll) {
+    IntPtr h = LoadLibrary(dll);
+    if (h == IntPtr.Zero) return "couldn't load it (Windows error " + Marshal.GetLastWin32Error() + (Environment.Is64BitProcess ? ", 64-bit" : ", 32-bit") + " helper)";
+    IntPtr f = GetProcAddress(h, "DllGetClassObject");
+    if (f == IntPtr.Zero) return "it isn't a preview add-on";
+    getClass = (GetClassObjectFn)Marshal.GetDelegateForFunctionPointer(f, typeof(GetClassObjectFn));
+    return null;
+  }
+
+  static IntPtr EmbPicture(string path, int size) {
+    byte[] data = File.ReadAllBytes(path);
+    Guid iidFactory = typeof(IClassFactory).GUID, iidUnknown = new Guid("00000000-0000-0000-C000-000000000046");
+    IntPtr pf, pu;
+    int hr = getClass(ref embClsid, ref iidFactory, out pf);
+    if (hr != 0) throw new Exception("add-on said 0x" + hr.ToString("X8"));
+    IClassFactory fac = (IClassFactory)Marshal.GetObjectForIUnknown(pf); Marshal.Release(pf);
+    object obj = null; IntPtr stream = IntPtr.Zero;
+    try {
+      hr = fac.CreateInstance(IntPtr.Zero, ref iidUnknown, out pu);
+      if (hr != 0) throw new Exception("add-on said 0x" + hr.ToString("X8"));
+      obj = Marshal.GetObjectForIUnknown(pu); Marshal.Release(pu);
+      stream = SHCreateMemStream(data, data.Length);
+      if (stream == IntPtr.Zero) throw new Exception("out of memory");
+      if (((IInitializeWithStream)obj).Initialize(stream, 0) != 0) return IntPtr.Zero;
+      IntPtr hbm; int alpha;
+      hr = ((IThumbnailProvider)obj).GetThumbnail(size, out hbm, out alpha);
+      return hr == 0 ? hbm : IntPtr.Zero;
+    } finally {
+      if (stream != IntPtr.Zero) Marshal.Release(stream);
+      if (obj != null) Marshal.ReleaseComObject(obj);
+      Marshal.ReleaseComObject(fac);
+    }
+  }
+
   static string server, auth, logPath;
   static string[] shares;
   static int timeoutMs = 10000;
@@ -76,7 +142,7 @@ public static class WpPreview {
     HttpListener l = new HttpListener();
     l.Prefixes.Add("http://+:" + port + "/");
     l.Start();
-    Log("Preview helper (v2) started on port " + port);
+    Log("Preview helper (v4) started on port " + port);
     while (true) {
       HttpListenerContext ctx = l.GetContext();
       ThreadPool.QueueUserWorkItem(Handle, ctx);
@@ -144,13 +210,14 @@ public static class WpPreview {
 
   // A JPEG no bigger than size x size, or null when Windows has no picture for this kind of file
   public static byte[] Jpeg(string path, int size) {
-    IShellItemImageFactory f;
-    SHCreateItemFromParsingName(path, IntPtr.Zero, typeof(IShellItemImageFactory).GUID, out f);
     IntPtr hbm = IntPtr.Zero;
+    string ext = Path.GetExtension(path).ToLowerInvariant();
+    if (getClass != null && (ext == ".emb" || ext == ".cst" || ext == ".cdr")) {
+      try { hbm = EmbPicture(path, size); } catch (Exception e) { Log("EMB Thumbnails add-on had no picture for " + path + ": " + e.Message); }
+    }
+    if (hbm == IntPtr.Zero) hbm = ShellPicture(path, size);
+    if (hbm == IntPtr.Zero) return null;
     try {
-      SIZE s; s.cx = size; s.cy = size;
-      int hr = f.GetImage(s, 0x8, out hbm);   // 0x8: a real preview only, not the file-type icon
-      if (hr != 0 || hbm == IntPtr.Zero) return null;
       using (Bitmap src = ToBitmap(hbm))
       using (Bitmap flat = new Bitmap(src.Width, src.Height, PixelFormat.Format24bppRgb)) {
         using (Graphics g = Graphics.FromImage(flat)) { g.Clear(Color.White); g.DrawImage(src, new Rectangle(0, 0, src.Width, src.Height)); }
@@ -160,10 +227,19 @@ public static class WpPreview {
         ep.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 85L);
         using (MemoryStream ms = new MemoryStream()) { flat.Save(ms, jpg, ep); return ms.ToArray(); }
       }
-    } finally {
-      if (hbm != IntPtr.Zero) DeleteObject(hbm);
-      Marshal.ReleaseComObject(f);
-    }
+    } finally { DeleteObject(hbm); }
+  }
+
+  // File Explorer's own picture of the file
+  static IntPtr ShellPicture(string path, int size) {
+    IShellItemImageFactory f;
+    SHCreateItemFromParsingName(path, IntPtr.Zero, typeof(IShellItemImageFactory).GUID, out f);
+    try {
+      SIZE s; s.cx = size; s.cy = size;
+      IntPtr hbm;
+      int hr = f.GetImage(s, 0x8, out hbm);   // 0x8: a real preview only, not the file-type icon
+      return hr == 0 ? hbm : IntPtr.Zero;
+    } finally { Marshal.ReleaseComObject(f); }
   }
 
   // Windows hands back a raw bitmap: copy it out the right way up, keeping see-through parts
@@ -188,4 +264,8 @@ public static class WpPreview {
 }
 '@
 
+if ($embDll) {
+  $why = [WpPreview]::UseEmbAddOn($embDll)
+  if ($why) { Write-Log "EMB Thumbnails add-on not used: $why" } else { Write-Log "EMB Thumbnails add-on ready." }
+}
 [WpPreview]::Serve($port, [string]$cfg.server, [string[]]@($cfg.shares), [string]$cfg.appUser, [string]$cfg.appPass, $logFile)
