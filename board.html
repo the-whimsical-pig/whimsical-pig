@@ -830,32 +830,7 @@
   .next { min-height: 34px; font-size: 0.8rem; }
   .empty-col { border: 1.5px dashed var(--field); border-radius: 10px; padding: 18px 8px; }
   /* New sales order, screen by screen */
-  dialog.wizard .dlg-body > :not(#wz):not(.dlg-foot) { display: none !important; }
-  dialog.wizard .dlg-body { padding-top: 0; gap: 0; }
-  dialog.wizard .dlg-foot { position: sticky; bottom: 0; z-index: 3; background: var(--card); margin: 18px -20px -24px; padding: 12px 20px; border-top: 1px solid var(--line); flex-wrap: nowrap; }
-  dialog.wizard #del { display: none; }
-  dialog.wizard #wz-next, dialog.wizard #create { margin-left: auto; }
-  .wz-sum { font-weight: 700; color: var(--text2); white-space: nowrap; }
-  .wz { display: grid; gap: 0; }
-  .wz-steps { list-style: none; display: flex; gap: 4px; padding: 12px 0; margin: 0 0 6px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--soft); }
-  .wz-steps::-webkit-scrollbar { display: none; }
-  .wz-steps li { flex: 1 0 auto; }
-  .wz-steps button { width: 100%; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 8px 10px; border-radius: 10px; cursor: pointer; font: 700 0.88rem var(--sans); color: var(--muted-c); white-space: nowrap; }
-  .wz-steps button:hover { background: var(--hover); color: var(--text); }
-  .wz-steps i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--chip); color: var(--text2); font-size: 0.8rem; flex: none; }
-  .wz-steps button.done i { background: var(--ok-bg); color: var(--ok); }
-  .wz-steps button.on { background: var(--sel); color: var(--sel-ink); }
-  .wz-steps button.on i { background: var(--accent); color: #fff; }
-  .wz-pane { display: grid; gap: 16px; padding: 14px 0 4px; }
-  .wz-h { font-size: 1.5rem; }
   .wz-stack { display: grid; gap: 14px; }
-  .wz-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-  .wz-type { display: grid; grid-template-rows: auto auto 1fr; gap: 3px; text-align: left; padding: 0 0 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); cursor: pointer; overflow: hidden; color: var(--text); font: inherit; }
-  .wz-type img { width: 100%; height: 96px; object-fit: cover; display: block; margin-bottom: 6px; background: var(--chip); }
-  .wz-type b, .wz-type span { padding: 0 12px; }
-  .wz-type span { font-size: 0.8rem; color: var(--muted-c); line-height: 1.3; }
-  .wz-type:hover { border-color: var(--accent); }
-  .wz-type.on { border-color: var(--accent); background: var(--sel); box-shadow: 0 0 0 3px var(--sel); }
   .wz-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .wz-chip { min-height: 40px; padding: 7px 14px; border: 1px solid var(--field); border-radius: 999px; background: var(--card); font: 700 0.88rem var(--sans); cursor: pointer; color: var(--text2); text-align: left; }
   .wz-chip:hover { border-color: var(--accent); }
@@ -882,29 +857,12 @@
   .calc-profit { font-size: 0.92rem; margin-top: 4px; }
   .calc-profit:empty { display: none; }
   .wz-sugg { display: grid; gap: 8px; margin-bottom: 4px; }
-  .wz-rev { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; }
-  .wz-rev + .wz-rev { margin-top: 10px; }
-  .wz-rev-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 2px; }
   .wz-pre { white-space: pre-line; font-size: 0.92rem; color: var(--text2); }
   .wz-items td { padding: 6px 8px 6px 0; }
   .wz-items td.num { white-space: nowrap; }
   .wz-total { text-align: right; font-weight: 700; font-size: 1.1rem; }
-  #wz-review-top { margin-bottom: 6px; }
   .it-f:empty { display: none; }
   #wz-price #new-sv-parts > .label:first-child { display: none; }
-  @media (max-width: 600px) {
-    .wz-steps span { display: none; }
-    .wz-steps button.on span { display: inline; }
-    .wz-types { grid-template-columns: 1fr 1fr; }
-    .wz-type img { height: 72px; }
-    .wz-type span { display: none; }
-    dialog.wizard .dlg-foot { margin: 14px -14px -18px; padding: 10px 14px; }
-    dialog.wizard .dlg-foot .btn { padding-left: 14px; padding-right: 14px; }
-    dialog.wizard .dlg-foot #create { flex: 1 1 auto; order: 2; }
-    dialog.wizard .dlg-foot #wz-next { flex: 1 1 auto; }
-    dialog.wizard .dlg-foot #saved:empty { display: none; }
-    .wz-sum { display: none; }
-  }
   .file-srcs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .pick-dlg { width: min(760px, 96vw); max-height: 90vh; padding: 0; border: 0; border-radius: 18px; background: var(--card); color: var(--text); box-shadow: 0 24px 80px rgba(0,0,0,.35); display: none; }
   .pick-dlg[open] { display: flex; flex-direction: column; }
@@ -968,53 +926,13 @@
   .set-tile, .wz-type, .wz-rev { box-shadow: var(--shadow); }
   .set-tile { transition: transform 0.12s, box-shadow 0.12s; }
   .set-tile:hover, .wz-type:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
-  .wz-type { transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s; }
   dialog#dlg, .pick-dlg { box-shadow: 0 30px 90px -20px rgba(30, 10, 18, 0.55), 0 0 0 1px var(--line); }
   .dlg-head { background: linear-gradient(135deg, color-mix(in srgb, var(--sel) 100%, transparent), color-mix(in srgb, var(--sel) 55%, var(--card))); }
-  /* The step-by-step form: one clear card per screen */
-  dialog.wizard .wz-pane { background: var(--card); }
-  .wz-steps { gap: 2px; padding: 14px 0 12px; }
-  .wz-steps li { position: relative; }
-  .wz-steps li + li::before { content: ""; position: absolute; left: -6px; top: 50%; width: 10px; height: 2px; background: var(--line); }
-  .wz-h { font-size: 1.6rem; margin-bottom: -4px; }
   .wz-chip { transition: background 0.12s, border-color 0.12s, transform 0.12s; }
   .wz-chip:hover { transform: translateY(-1px); }
   .wz-chip.on { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
   .tab-new { background: var(--grad-pink) !important; box-shadow: 0 6px 18px rgba(196, 87, 122, 0.45) !important; }
   .tabs { box-shadow: 0 -6px 24px -12px rgba(60, 25, 40, 0.35); }
-  /* ---------- New sales order: its own full page, roomy and easy to read ---------- */
-  /* The page fills the window exactly: header on top, one scrolling area, buttons pinned at the bottom. No extra scroll bars. */
-  /* New sales order is a normal page in the app (menu stays on the left), not a popup */
-  dialog#dlg.wizard { position: static; inset: auto; width: auto; max-width: 1080px; height: auto; max-height: none; margin: 0 auto; padding: 0; border-radius: 0; box-shadow: none; background: transparent; overflow: visible; display: block; font-size: 1.06rem; color: var(--text); }
-  dialog#dlg.wizard .dlg-head { position: static; background: none; color: var(--text); border: 0; box-shadow: none; padding: 0 0 6px; align-items: flex-start; }
-  dialog#dlg.wizard .dlg-head h2 { color: var(--text); font-size: 2.3rem; line-height: 1.1; }
-  dialog#dlg.wizard .dlg-head h2::after { content: ""; display: block; width: 44px; height: 3px; border-radius: 3px; margin-top: 8px; background: var(--grad-pink); }
-  dialog#dlg.wizard .dlg-head .sub { color: var(--muted-c); font-size: 0.95rem; margin-top: 6px; }
-  dialog#dlg.wizard #dlg-close { width: auto; height: 42px; border-radius: 10px; padding: 0 16px; background: var(--card); color: var(--text); border: 1px solid var(--field); font-size: 0; }
-  dialog#dlg.wizard #dlg-close::before { content: "Cancel"; font: 700 0.95rem var(--sans); }
-  dialog#dlg.wizard .dlg-body { padding: 0; overflow: visible; display: block; min-height: 0; }
-  dialog#dlg.wizard #wz { flex: 1; display: grid; align-content: start; gap: 0; }
-  dialog#dlg.wizard #wz[hidden] { display: none; }
-  dialog#dlg.wizard .wz-steps { position: sticky; top: 66px; z-index: 2; background: var(--page); margin: 0; padding: 16px 0 14px; }
-  dialog#dlg.wizard .wz-steps button { font-size: 0.98rem; padding: 10px 12px; }
-  dialog#dlg.wizard .wz-steps i { width: 30px; height: 30px; font-size: 0.9rem; }
-  dialog#dlg.wizard .wz-pane { background: var(--card); border-radius: 18px; box-shadow: var(--shadow); padding: 26px 28px 28px; margin-top: 6px; gap: 20px; }
-  dialog#dlg.wizard .wz-h { font-size: 2rem; }
-  dialog#dlg.wizard .wz-types { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
-  dialog#dlg.wizard .wz-type img { height: 120px; }
-  dialog#dlg.wizard .wz-type b { font-size: 1.08rem; }
-  dialog#dlg.wizard .wz-type span { font-size: 0.9rem; }
-  dialog#dlg.wizard .wz-chip { min-height: 46px; padding: 9px 18px; font-size: 0.98rem; }
-  dialog#dlg.wizard .field > span, dialog#dlg.wizard .field > label, dialog#dlg.wizard label.field, dialog#dlg.wizard .wz-q .field > span { font-size: 0.98rem; }
-  dialog#dlg.wizard input:not([type=checkbox]):not([type=radio]), dialog#dlg.wizard select, dialog#dlg.wizard textarea { font-size: 1.05rem; min-height: 50px; }
-  dialog#dlg.wizard .dlg-foot { position: sticky; bottom: 12px; z-index: 5; margin: 16px 0 12px; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-lift); }
-  dialog#dlg.wizard .dlg-foot .btn { min-height: 50px; font-size: 1.02rem; padding: 12px 24px; }
-  dialog#dlg.wizard .wz-sum { font-size: 1.1rem; }
-  dialog#dlg.wizard .wz-steps { position: static; }
-  dialog#dlg.wizard #create { margin-left: 12px; }
-  /* Before the Review step, Make Sales Order is a quiet shortcut; Next is the main button */
-  dialog#dlg.wizard:not([data-wz-at="review"]) #create { background: var(--card); color: var(--text); border: 1px solid var(--field); box-shadow: none; filter: none; }
-  dialog#dlg.wizard #wz-next { margin-left: auto; }
   /* Items: the name gets the room, numbers line up on the right */
   .items { table-layout: auto; width: 100%; }
   .items th:first-child, #new-items > tr > td:first-child { width: 100%; }
@@ -1028,15 +946,6 @@
   .mats li .choices { flex-wrap: nowrap; }
   .mats li.muted { display: block; } .mats .sup-pick select { width: 100%; }
   @media (max-width: 760px) { .mats li { grid-template-columns: 1fr auto; } .mats li .choices { grid-column: 1 / -1; flex-wrap: wrap; } }
-  @media (max-width: 700px) {
-    dialog#dlg.wizard .wz-pane { padding: 18px 16px 20px; border-radius: 14px; }
-    dialog#dlg.wizard .wz-h { font-size: 1.5rem; }
-    dialog#dlg.wizard .dlg-head h2 { font-size: 1.7rem; }
-    dialog#dlg.wizard .dlg-foot { bottom: calc(74px + env(safe-area-inset-bottom)); margin: 12px 0; padding: 10px 12px; }
-    dialog#dlg.wizard .wz-types { grid-template-columns: 1fr 1fr; gap: 10px; }
-    dialog#dlg.wizard .wz-type img { height: 80px; }
-    dialog#dlg.wizard .wz-type b { font-size: 0.98rem; }
-  }
   /* Fix a problem / Keys & logins */
   .fix-list { display: grid; gap: 8px; }
   .fix-q { border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
@@ -1063,19 +972,6 @@
   .pv-steps li.ok { background: var(--ok-bg); color: var(--ok); } .pv-steps li.bad { background: var(--late-bg); color: var(--late); font-weight: 700; }
   /* Boxes in a row keep their own height (a taller neighbour doesn't stretch them) */
   .field { align-content: start; }
-  dialog#dlg.wizard input[type=date] { height: 50px; }
-  /* Short laptop screens: smaller header, step bar and buttons so more of the form shows */
-  @media (min-width: 701px) and (max-height: 820px) {
-    dialog#dlg.wizard .dlg-head h2 { font-size: 1.9rem; }
-    dialog#dlg.wizard .wz-steps { padding: 8px 0 6px; }
-    dialog#dlg.wizard .wz-steps button { padding: 6px 10px; }
-    dialog#dlg.wizard .wz-steps i { width: 26px; height: 26px; }
-    dialog#dlg.wizard .wz-pane { padding: 18px 24px 22px; gap: 14px; }
-    dialog#dlg.wizard .wz-h { font-size: 1.6rem; }
-    dialog#dlg.wizard .wz-type img { height: 90px; }
-    dialog#dlg.wizard .dlg-foot { padding: 8px 14px; margin-top: 12px; }
-    dialog#dlg.wizard .dlg-foot .btn { min-height: 44px; padding: 9px 22px; }
-  }
   /* Side menu: thin, hidden scroll bar; tighter on short laptop screens so it fits */
   .side { scrollbar-width: none; } .side::-webkit-scrollbar { display: none; }
   @media (min-width: 1000px) and (max-height: 800px) {
@@ -1086,6 +982,139 @@
   /* Thin, quiet scroll bars everywhere instead of thick grey ones */
   * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted-c) 45%, transparent) transparent; }
   @media (prefers-reduced-motion: reduce) { .card-wrap, .btn, .set-tile, .wz-type, .wz-chip { transition: none !important; transform: none !important; } }
+
+  /* ========== New sales order (one page: steps on top, the form, and "This order" beside it) ========== */
+  dialog#dlg.wizard { position: static; inset: auto; width: auto; max-width: 1240px; height: auto; max-height: none; margin: 0 auto; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; overflow: visible; display: block; color: var(--text); }
+  dialog#dlg.wizard .dlg-head { position: static; background: none; color: var(--text); border: 0; box-shadow: none; padding: 0 0 4px; align-items: center; }
+  dialog#dlg.wizard .dlg-head h2 { color: var(--text); font-size: 2.1rem; line-height: 1.1; }
+  dialog#dlg.wizard .dlg-head .sub { color: var(--muted-c); font-size: 0.95rem; margin-top: 4px; }
+  dialog#dlg.wizard #dlg-close { width: auto; height: 42px; border-radius: 10px; padding: 0 18px; background: var(--card); color: var(--text); border: 1px solid var(--field); font-size: 0; box-shadow: var(--shadow); }
+  dialog#dlg.wizard #dlg-close::before { content: "Cancel"; font: 700 0.95rem var(--sans); }
+  dialog#dlg.wizard .dlg-body { padding: 0; overflow: visible; display: block; min-height: 0; }
+  dialog#dlg.wizard .dlg-body > :not(#wz) { display: none !important; }
+  dialog#dlg.wizard [hidden] { display: none !important; }
+  dialog#dlg.wizard #del, dialog#dlg.wizard #dup { display: none !important; }
+  #wz { display: grid; grid-template-columns: minmax(0, 1fr) 310px; grid-template-areas: "steps steps" "main aside"; gap: 0 24px; align-items: start; font-size: 1.02rem; }
+  .wz-steps { grid-area: steps; }
+  .wz-main { grid-area: main; min-width: 0; }
+  .wz-aside { grid-area: aside; position: sticky; top: 78px; display: grid; gap: 12px; }
+  /* Steps: evenly spaced, a line joins them, the one you're on stands out */
+  .wz-steps { list-style: none; margin: 14px 0 18px; padding: 0; display: grid; grid-template-columns: repeat(var(--n, 6), 1fr); position: relative; }
+  .wz-steps li { position: relative; display: flex; justify-content: center; }
+  .wz-steps li::before { content: ""; position: absolute; top: 17px; left: -50%; right: 50%; height: 3px; background: var(--line); border-radius: 3px; }
+  .wz-steps li:first-child::before { display: none; }
+  .wz-steps li.past::before, .wz-steps li.on::before { background: var(--accent); }
+  .wz-steps button { position: relative; z-index: 1; display: grid; justify-items: center; gap: 6px; border: 0; background: none; padding: 0 4px; cursor: pointer; font: 700 0.86rem var(--sans); color: var(--muted-c); text-align: center; }
+  .wz-steps i { font-style: normal; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 2px solid var(--line); color: var(--text2); font-size: 0.92rem; transition: transform 0.12s; }
+  .wz-steps button:hover i { border-color: var(--accent); }
+  .wz-steps button.done i { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .wz-steps button.on { color: var(--text); }
+  .wz-steps button.on i { background: var(--card); border: 3px solid var(--accent); color: var(--accent); transform: scale(1.1); box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 18%, transparent); }
+  /* One card per step */
+  .wz-pane { display: grid; gap: 22px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 28px 30px 30px; }
+  .wz-ph { display: grid; gap: 4px; padding-bottom: 18px; border-bottom: 1px solid var(--soft); }
+  .wz-h { font-size: 1.75rem; line-height: 1.15; margin: 0; }
+  .wz-lead { color: var(--muted-c); font-size: 0.95rem; margin: 0; }
+  .wz-stack { display: grid; gap: 16px; }
+  .wz-sec { display: grid; gap: 12px; }
+  .wz-sec > h4 { font: 700 0.78rem var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-c); margin: 0; display: flex; align-items: center; gap: 10px; }
+  .wz-sec > h4::after { content: ""; flex: 1; border-top: 1px solid var(--soft); }
+  .wz-row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  #wz .field { display: grid; gap: 6px; align-content: start; }
+  #wz .field > span, #wz .field > label { font: 700 0.9rem var(--sans); color: var(--text2); }
+  #wz input:not([type=checkbox]):not([type=radio]):not([type=file]), #wz select, #wz textarea { font-size: 1rem; min-height: 48px; border-radius: 10px; }
+  #wz input[type=date] { height: 48px; }
+  #wz textarea { min-height: 110px; }
+  #wz .form-grid { gap: 16px; }
+  #wz .due-quick { margin-top: 6px; }
+  /* What: picture tiles */
+  .wz-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+  .wz-type { display: grid; grid-template-rows: auto auto 1fr; gap: 4px; text-align: left; padding: 0 0 14px; border: 2px solid transparent; border-radius: 14px; background: var(--card); cursor: pointer; overflow: hidden; color: var(--text); font: inherit; box-shadow: 0 0 0 1px var(--line), var(--shadow); transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s; }
+  .wz-type img { width: 100%; aspect-ratio: 16 / 10; height: auto; object-fit: cover; display: block; margin-bottom: 8px; background: var(--chip); }
+  .wz-type b { padding: 0 14px; font-size: 1.02rem; }
+  .wz-type span { padding: 0 14px; font-size: 0.84rem; color: var(--muted-c); line-height: 1.35; }
+  .wz-type:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--accent), var(--shadow-lift); }
+  .wz-type.on { border-color: var(--accent); background: var(--sel); }
+  #wz .calc-h { margin: 6px 0 0; }
+  #wz .wz-chip { min-height: 44px; padding: 8px 16px; font-size: 0.95rem; }
+  .wz-emptyc { display: grid; justify-items: start; gap: 12px; padding: 18px; border: 1.5px dashed var(--field); border-radius: 12px; color: var(--text2); }
+  .wz-emptyc p { margin: 0; }
+  /* Items */
+  #wz .items th { font: 700 0.75rem var(--sans); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted-c); padding: 0 0 8px; border-bottom: 1px solid var(--soft); }
+  #wz #new-items > tr > td { padding: 10px 0 10px 10px; border-bottom: 1px solid var(--soft); }
+  #wz #new-items > tr > td:first-child { padding-left: 0; }
+  #wz .items td.num { font-weight: 700; }
+  .it-x { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line) !important; background: var(--card); color: var(--muted-c); display: inline-grid; place-items: center; padding: 0; font-size: 0.85rem; cursor: pointer; margin-left: 6px; }
+  .it-x:hover { color: var(--late); border-color: var(--late) !important; }
+  #wz #new-sv-parts > .row { margin-top: 2px; }
+  #wz #new-sv-parts > .muted { display: none; }
+  #wz #mats .label, #wz-mats-a .group > .label, #wz-mats-b .group > .label { display: none; }
+  #wz-mats-a .group, #wz-mats-b .group { margin: 0; }
+  /* Files: one box with every way to add them */
+  #wz-files { border: 1.5px dashed var(--field); border-radius: 14px; padding: 16px; gap: 12px; background: color-mix(in srgb, var(--chip) 40%, transparent); }
+  #wz #new-files-label { display: none; }
+  #wz .drop { border: 0; padding: 0; background: none; text-align: left; display: block; }
+  #wz .file-srcs { margin: 0; }
+  #wz .file-chips:empty { display: none; }
+  /* Review */
+  #wz-review { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  #wz-review > .note-warn { grid-column: 1 / -1; margin: 0; }
+  .wz-rev { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: grid; gap: 6px; align-content: start; background: var(--card); }
+  .wz-rev:has(.wz-items) { grid-column: 1 / -1; }
+  .wz-rev-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--soft); margin-bottom: 4px; }
+  .wz-rev-h b { font: 700 0.78rem var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-c); }
+  .wz-rev p { margin: 0; }
+  #wz-review-top:not(:empty) { padding: 14px 16px; border-radius: 12px; background: var(--sel); }
+  #wz-review-top .sv-toggle { font-weight: 700; display: flex; gap: 10px; align-items: center; }
+  /* "This order" card and the buttons */
+  .wz-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 16px 16px 10px; }
+  .wz-card > h4 { font: 700 0.78rem var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-c); margin: 0 0 6px; }
+  .wz-sf { display: grid; gap: 3px; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--soft); padding: 10px 6px; cursor: pointer; color: var(--text); font: inherit; font-size: 0.93rem; border-radius: 8px; }
+  .wz-sf:first-of-type { border-top: 0; }
+  .wz-sf:hover { background: var(--hover); }
+  .wz-sf.at { background: var(--sel); }
+  .wz-sf small { font: 700 0.72rem var(--sans); text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted-c); }
+  .wz-sf.empty > span { color: var(--muted-c); font-style: italic; }
+  .wz-sf em { display: block; font-style: normal; color: var(--muted-c); font-size: 0.86rem; }
+  .wz-sf img { width: 100%; height: 70px; object-fit: cover; border-radius: 8px; display: block; margin: 2px 0 6px; }
+  .wz-sf-it { display: flex; justify-content: space-between; gap: 8px; font-size: 0.88rem; }
+  .wz-sf-it > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wz-sf-it.tot { font-weight: 700; border-top: 1px dashed var(--line); padding-top: 4px; margin-top: 2px; }
+  #wz-foot-host .dlg-foot { position: static; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: 8px; }
+  dialog#dlg.wizard:not([data-wz-at="review"]) #create { display: none !important; }
+  #wz-foot-host .dlg-foot .btn { width: 100%; min-height: 52px; font-size: 1.05rem; justify-content: center; margin: 0; }
+  #wz-foot-host #wz-next, #wz-foot-host #create { order: 1; }
+  #wz-foot-host #wz-back { order: 2; min-height: 44px; font-size: 0.95rem; }
+  #wz-foot-host #saved { order: 3; text-align: center; font-size: 0.9rem; }
+  #wz-foot-host #saved:empty, #wz-foot-host .wz-sum { display: none !important; }
+  [data-theme="dark"] .wz-steps i { background: var(--card); }
+  @media (max-width: 1100px) {
+    #wz { grid-template-columns: minmax(0, 1fr); grid-template-areas: "steps" "main" "aside"; }
+    .wz-aside { position: sticky; top: auto; bottom: 0; z-index: 5; margin: 14px -4px 0; padding: 10px 4px 12px; background: linear-gradient(transparent, var(--page) 30%); }
+    .wz-card { display: none; }
+    #wz-foot-host .dlg-foot { display: flex; justify-content: flex-start; flex-wrap: nowrap; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px; box-shadow: var(--shadow-lift); }
+    #wz-foot-host #wz-back { order: 0; width: auto; flex: none; min-height: 50px; }
+    #wz-foot-host #wz-next, #wz-foot-host #create { flex: 1; width: auto; }
+    #wz-foot-host .wz-sum:not([hidden]) { display: flex !important; align-items: center; font-weight: 700; white-space: nowrap; order: 0; }
+    #wz-foot-host #saved { display: none; }
+  }
+  @media (max-width: 700px) {
+    dialog#dlg.wizard .dlg-head h2 { font-size: 1.6rem; }
+    .wz-pane { padding: 18px 16px 20px; border-radius: 14px; gap: 18px; }
+    .wz-h { font-size: 1.4rem; }
+    .wz-steps span { display: none; }
+    .wz-steps li.on span { display: block; position: absolute; top: 44px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+    .wz-steps { margin-bottom: 30px; }
+    .wz-steps i { width: 30px; height: 30px; }
+    .wz-steps li::before { top: 14px; }
+    .wz-types { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .wz-type span { display: none; }
+    .wz-row3 { grid-template-columns: 1fr 1fr; }
+    .wz-row3 > :last-child { grid-column: 1 / -1; }
+    #wz-review { grid-template-columns: 1fr; }
+    .wz-aside { bottom: calc(66px + env(safe-area-inset-bottom)); }
+    #wz-foot-host .wz-sum { display: none !important; }
+  }
 </style>
 </head>
 <body>
@@ -1514,14 +1543,20 @@
   <div class="dlg-body">
     <div id="wz" class="wz" hidden>
       <ol class="wz-steps" id="wz-steps"></ol>
-      <section class="wz-pane" data-wz="customer"><h3 class="wz-h">Who is it for?</h3><div id="wz-customer" class="wz-stack"></div></section>
-      <section class="wz-pane" data-wz="what" hidden><h3 class="wz-h">What are we making?</h3><div id="wz-what"></div></section>
-      <section class="wz-pane" data-wz="details" hidden><h3 class="wz-h" id="wz-details-h">The details</h3><div id="wz-q" class="wz-q"></div><div id="wz-title" class="wz-stack"></div></section>
-      <section class="wz-pane" data-wz="price" hidden><h3 class="wz-h">Items and prices</h3><div id="wz-sugg"></div><div id="wz-price"></div></section>
-      <section class="wz-pane" data-wz="finish" hidden><h3 class="wz-h">Due date, files and notes</h3>
-        <div class="form-grid" id="wz-finish-a"><label class="field"><span>Customer PO # (optional)</span><input id="wz-po" autocomplete="off"></label></div>
-        <div id="wz-files" class="wz-stack"></div><div id="wz-parts"></div><div id="wz-finish-b" class="wz-stack"></div></section>
-      <section class="wz-pane" data-wz="review" hidden><h3 class="wz-h">Look it over</h3><div id="wz-review-top"></div><div id="wz-review"></div></section>
+      <div class="wz-main">
+        <section class="wz-pane" data-wz="customer"><header class="wz-ph"><h3 class="wz-h">Who is it for?</h3><p class="wz-lead">Type a name or unit. shopVOX customers show up as you type.</p></header><div id="wz-customer" class="wz-stack"></div></section>
+        <section class="wz-pane" data-wz="what" hidden><header class="wz-ph"><h3 class="wz-h">What are we making?</h3><p class="wz-lead">Tap one to keep going. You can change it later.</p></header><div id="wz-what"></div></section>
+        <section class="wz-pane" data-wz="details" hidden><header class="wz-ph"><h3 class="wz-h" id="wz-details-h">The details</h3><p class="wz-lead" id="wz-details-lead">Fill in what you know. Anything left empty can be added later.</p></header><div id="wz-q" class="wz-q"></div><div class="wz-sec"><h4>Title on the order</h4><div id="wz-title" class="wz-stack"></div></div></section>
+        <section class="wz-pane" data-wz="price" hidden><header class="wz-ph"><h3 class="wz-h">Items and prices</h3><p class="wz-lead">What goes on the shopVOX order. Check prices now: shopVOX won't let the app change them later.</p></header><div id="wz-sugg"></div><div id="wz-price"></div>
+          <div class="wz-sec" id="wz-mats-a"><h4>Materials to get</h4><div id="wz-parts"></div></div></section>
+        <section class="wz-pane" data-wz="finish" hidden><header class="wz-ph"><h3 class="wz-h">Dates, files and notes</h3><p class="wz-lead">When it's due, any artwork or photos, and anything the team should know.</p></header>
+          <div class="wz-row3" id="wz-finish-a"><label class="field"><span>Customer PO # <small class="muted">optional</small></span><input id="wz-po" autocomplete="off"></label></div>
+          <div class="wz-sec"><h4>Files</h4><div id="wz-files" class="wz-stack"></div></div>
+          <div class="wz-sec" id="wz-finish-b"></div>
+          <div class="wz-sec" id="wz-mats-b" hidden><h4>Materials to get</h4></div></section>
+        <section class="wz-pane" data-wz="review" hidden><header class="wz-ph"><h3 class="wz-h">Look it over</h3><p class="wz-lead">Tap Change on anything that isn't right, then make the order.</p></header><div id="wz-review"></div><div id="wz-review-top"></div></section>
+      </div>
+      <aside class="wz-aside" id="wz-aside"><div class="wz-card"><h4>This order</h4><div id="wz-so-far"></div></div><div id="wz-foot-host"></div></aside>
     </div>
     <div class="quick" id="quick" hidden></div>
     <details class="fold" id="details-fold">
@@ -1591,6 +1626,7 @@
     <details class="fold" id="hist-box" hidden><summary>History</summary><div class="in"><ul class="history" id="history"></ul></div></details>
     <div class="dlg-foot">
       <button class="link-del" type="button" id="del">Remove from board</button>
+      <button class="btn white" type="button" id="dup" hidden title="Start a new sales order with the same customer, items and prices">⧉ Duplicate order</button>
       <button class="btn white" type="button" id="wz-back" hidden>← Back</button>
       <span class="saved" id="saved" aria-live="polite"></span>
       <span class="wz-sum" id="wz-sum" hidden></span>
@@ -1902,11 +1938,43 @@
         const r = await api("/api/orders/keys/test", "POST", { group: "previews" });
         m.className = "key-msg " + (r.ok ? "ok" : "bad"); m.textContent = r.msg;
         $("pv-steps").innerHTML = (r.steps || []).map(x => `<li class="${x.ok ? "ok" : "bad"}"><span aria-hidden="true">${x.ok ? "✓" : "✕"}</span> ${esc(x.text)}</li>`).join("");
+        // Then the same pictures the Designs page shows, loaded by this browser the same way
+        if (designs) {
+          m.textContent = r.msg + " Now trying pictures in this browser…";
+          const b2 = await pvBrowser();
+          $("pv-steps").insertAdjacentHTML("beforeend", b2.html);
+          if (!b2.ok) { m.className = "key-msg bad"; m.textContent = "Found the problem: see the red line below."; }
+          else m.textContent = r.msg;
+        }
       } catch (err) { m.className = "key-msg bad"; m.textContent = err.message; }
       b.disabled = false;
     };
     try { keysData = (await api("/api/orders/keys")).keys; } catch (err) { $("keys-box").innerHTML = `<p class="late-txt">${esc(err.message)}</p>`; return; }
     keysDraw();
+  }
+  // Loads 8 design pictures exactly like the Designs page does and says what came back for each
+  async function pvBrowser() {
+    let res = [];
+    try { const d = await api(`${DS}api/search?q=a&limit=40`); res = (d.results || []).filter(x => dsPicUrl(x)).slice(0, 8); }
+    catch (err) { return { ok: false, html: `<li class="bad">✕ This browser couldn't search Design Search: ${esc(err.message)}</li>` }; }
+    if (!res.length) return { ok: false, html: `<li class="bad">✕ Design Search gave this browser no designs with pictures to try.</li>` };
+    const out = await Promise.all(res.map(async x => {
+      const u = dsPicUrl(x);
+      try {
+        const r = await fetch(u + (u.includes("?") ? "&" : "?") + "t=" + Date.now(), { credentials: "same-origin", cache: "no-store" });
+        const type = r.headers.get("Content-Type") || "no type", blob = await r.blob();
+        if (!r.ok) { let e = ""; try { e = JSON.parse(await blob.text()).error || ""; } catch {} return { x, ok: false, why: `answered ${r.status}${e ? ": " + e : ""}` }; }
+        if (!/^image\//.test(type)) return { x, ok: false, why: `came back as ${type} (${blob.size} bytes), not a picture` };
+        try { const bm = await createImageBitmap(blob); const w = bm.width, h = bm.height; bm.close && bm.close();
+          if (w < 4) return { x, ok: false, why: `is an empty picture (${w}×${h})` };
+          return { x, ok: true, src: URL.createObjectURL(blob), why: `${w}×${h}, ${Math.round(blob.size / 1024)} KB` };
+        } catch { return { x, ok: false, why: `is a ${type} file (${blob.size} bytes) this browser can't draw` }; }
+      } catch (err) { return { x, ok: false, why: `didn't load (${err.message})` }; }
+    }));
+    const good = out.filter(o => o.ok), bad = out.filter(o => !o.ok);
+    const pics = good.length ? `<li class="ok"><span style="display:flex;gap:6px;flex-wrap:wrap">${good.map(o => `<img src="${o.src}" alt="" style="width:56px;height:56px;object-fit:contain;background:#fff;border-radius:6px">`).join("")}</span></li>` : "";
+    return { ok: !bad.length, html: `<li class="${bad.length ? "bad" : "ok"}">${bad.length ? "✕" : "✓"} This browser loaded ${good.length} of ${out.length} design pictures.</li>` + pics +
+      bad.slice(0, 4).map(o => `<li class="bad">✕ “${esc(o.x.title)}” ${esc(o.why)}</li>`).join("") };
   }
   function keysDraw(msgs = {}) {
     const ok = { shopvox: !!shopvox && !(shopvox.at && !shopvox.ok), nas, designs, email: !!(mail && mail.ready) };
@@ -2173,6 +2241,7 @@
   function drawNewFiles() {
     $("new-file-list").innerHTML = newFiles.map((f, k) => `<li>${esc(f.name)} <span class="muted">${Math.max(1, Math.round(f.size / 1024)).toLocaleString()} KB</span><button type="button" class="linkbtn" data-rmf="${k}" aria-label="Remove ${esc(f.name)}">✕</button></li>`).join("");
     $("new-file-list").querySelectorAll("[data-rmf]").forEach(b => b.onclick = () => { newFiles.splice(+b.dataset.rmf, 1); drawNewFiles(); });
+    if (draft) wzSoFar();
   }
   const addNewFiles = fs => { for (const f of fs) if (!/\.(svg|html?)$/i.test(f.name)) newFiles.push(f); else alert(`shopVOX doesn't take ${f.name} (SVG or HTML).`); drawNewFiles(); };
   $("new-files").onchange = e => { addNewFiles(e.target.files); e.target.value = ""; };
@@ -2217,7 +2286,7 @@
     const cached = pickSrc === "nas" && q.length < 2 && pickCache.get(pickPath)?.d;
     if (!cached) list.innerHTML = `<p class="muted pick-empty">${pickSrc === "nas" ? (q.length > 1 ? "Searching the NAS… this can take a few seconds." : "Opening the folder…") : "Loading…"}</p>`;
     pickFoot();
-    const row = (key, name, url, thumb, sub) => `<button type="button" class="pick-row${pickSel.has(key) ? " on" : ""}" data-pk="${esc(key)}" data-url="${esc(url)}" data-name="${esc(name)}">
+    const row = (key, name, url, thumb, sub, alt = "") => `<button type="button" class="pick-row${pickSel.has(key) ? " on" : ""}" data-pk="${esc(key)}" data-url="${esc(url)}" data-alt="${esc(alt)}" data-name="${esc(name)}">
       <span class="pick-thumb">${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy">` : "📄"}</span><span class="pick-nm"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="pick-tick" aria-hidden="true">✓</span></button>`;
     try {
       let html = "";
@@ -2232,11 +2301,14 @@
           files.map(it => row("n:" + it.path, it.name, `/api/orders/files/get?path=${encodeURIComponent(it.path)}&dl=1`, fxThumb(it.path, 96, it.modified), q ? it.path.split("/").slice(0, -1).join("/") : (it.size ? Math.max(1, Math.round(it.size / 1024)).toLocaleString() + " KB" : ""))).join("");
         if (!items.length) html = `<p class="muted pick-empty">${q ? "Nothing found here." : "This folder is empty."}</p>`;
       } else {
-        if (q.length < 2) { list.innerHTML = `<p class="muted pick-empty">Type what you're looking for, like a unit, crest or name.</p>`; return; }
-        const d = await api(`${DS}api/search?q=${encodeURIComponent(q)}&limit=60`);
+        // Nothing typed yet: show the favorites, so there's always something to pick from
+        const d = await api(q.length < 2 ? `${DS}api/search?q=&fav=1&limit=60` : `${DS}api/search?q=${encodeURIComponent(q)}&limit=60`);
         if (seq !== pickSeq) return;
         const res = d.results || d.items || [];
-        html = res.flatMap(r => (r.paths || []).slice(0, 4).map((p, k) => row(`d:${r.id}:${k}`, dsName(p), `${DS}download/${r.id}/${k}`, dsPicUrl(r, 96), r.title))).join("") || `<p class="muted pick-empty">No designs found.</p>`;
+        // If one way of getting the file fails, the others are tried: Design Search's download, its file view, then the NAS itself
+        const alts = (r, p, k) => [`${DS}file/${r.id}/${k}`, nas && r.id > 0 ? `/api/orders/files/get?path=${encodeURIComponent(dsLib(p))}&dl=1` : ""].filter(Boolean).join(" ");
+        html = (q.length < 2 ? (res.length ? `<p class="muted pick-empty" style="padding:6px 4px">Your favorites. Type to search every design.</p>` : `<p class="muted pick-empty">Type what you're looking for, like a unit, crest or name.</p>`) : "") +
+          (res.flatMap(r => (r.paths || []).slice(0, 4).map((p, k) => row(`d:${r.id}:${k}`, dsName(p), `${DS}download/${r.id}/${k}`, dsPicUrl(r, 96), r.title, alts(r, p, k)))).join("") || (q.length < 2 ? "" : `<p class="muted pick-empty">No designs found. Try fewer words.</p>`));
       }
       list.innerHTML = html;
       if (cached && Date.now() - pickCache.get(pickPath).at > 20000) { const at = pickPath; nasFolder(at, true).then(d => { if (seq === pickSeq && at === pickPath && JSON.stringify(d.items) !== JSON.stringify(cached.items)) pickLoad(); }).catch(() => {}); }
@@ -2244,7 +2316,7 @@
       list.querySelectorAll("[data-pp]").forEach(b => b.onclick = () => { pickPath = b.dataset.pp; localStorage.setItem("wp-pick-path", pickPath); $("pick-q").value = ""; pickLoad(); });
       $("pick-crumbs").querySelectorAll("[data-pp]").forEach(b => b.onclick = () => { pickPath = b.dataset.pp; localStorage.setItem("wp-pick-path", pickPath); $("pick-q").value = ""; pickLoad(); });
       list.querySelectorAll("[data-pk]").forEach(b => b.onclick = () => {
-        const k = b.dataset.pk; if (pickSel.has(k)) pickSel.delete(k); else pickSel.set(k, { name: b.dataset.name, url: b.dataset.url });
+        const k = b.dataset.pk; if (pickSel.has(k)) pickSel.delete(k); else pickSel.set(k, { name: b.dataset.name, url: b.dataset.url, alt: (b.dataset.alt || "").split(" ").filter(Boolean) });
         b.classList.toggle("on", pickSel.has(k)); pickFoot();
       });
     } catch (err) { if (seq === pickSeq) list.innerHTML = `<p class="late-txt pick-empty">${esc(err.message)}</p>`; }
@@ -2254,15 +2326,27 @@
     b.disabled = true;
     for (const [n, x] of want.entries()) {
       b.textContent = `Getting ${n + 1} of ${want.length}…`;
-      try {
-        const r = await fetch(x.url, { credentials: "same-origin" });
-        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `couldn't get it (${r.status})`);
-        const blob = await r.blob(); got.push(new File([blob], x.name, { type: blob.type || "application/octet-stream" }));
-      } catch (err) { bad.push(`${x.name}: ${err.message}`); }
+      let why = "";
+      for (const u of [x.url, ...(x.alt || [])]) {
+        try {
+          const r = await fetch(u, { credentials: "same-origin" });
+          if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `couldn't get it (${r.status})`);
+          const blob = await r.blob();
+          if (!blob.size) throw new Error("the file came back empty");
+          got.push(new File([blob], x.name, { type: blob.type || "application/octet-stream" })); why = ""; break;
+        } catch (err) { why = why || err.message; }
+      }
+      if (why) bad.push(`${x.name}: ${why}`);
+    }
+    if (got.length && pickDone) pickDone(got);
+    if (bad.length) {
+      // Stay open and say why, so it can be tried again or another file picked
+      for (const [k, x] of [...pickSel]) if (got.some(f => f.name === x.name)) pickSel.delete(k);
+      pickFoot(); $("pick-msg").innerHTML = `<span class="late-txt">Couldn't get ${bad.map(esc).join("; ")}</span>`;
+      b.disabled = !pickSel.size;
+      return;
     }
     pickDlg.close(); pickFoot();
-    if (bad.length) alert("Some files couldn't be added:\n" + bad.join("\n"));
-    if (got.length && pickDone) pickDone(got);
   };
   dropZone($("new-drop"), addNewFiles);
   $("sv-refresh").onclick = () => loadSv(true);
@@ -2697,7 +2781,7 @@
       <td class="num"><label class="sr-only" for="it-q${i}">Quantity</label><input id="it-q${i}" class="qty" data-it="${i}:qty" type="number" min="1" step="any" value="${esc(it.qty)}"></td>
       <td class="num"><label class="sr-only" for="it-p${i}">Price each</label><input id="it-p${i}" class="price" data-it="${i}:price" type="number" min="0" step="0.01" value="${esc(it.price)}" placeholder="0.00"></td>
       <td class="num" id="it-t${i}">${usd((+it.qty || 0) * (+it.price || 0))}</td>
-      <td class="it-acts">${canFigure(prodOf(it.product)) && may("money") ? `<button class="btn white small" type="button" data-fig="${i}" aria-expanded="${!!it.calc}">${it.calc ? "Hide" : "Figure price"}</button>` : ""}<button class="rm" type="button" data-rmi="${i}" aria-label="Remove item">Remove</button></td></tr>${it.calc ? `<tr class="it-calc"><td colspan="5">${calcHtml(it, i)}</td></tr>` : ""}${itemFields(it, i)}`).join("");
+      <td class="it-acts">${canFigure(prodOf(it.product)) && may("money") ? `<button class="btn white small" type="button" data-fig="${i}" aria-expanded="${!!it.calc}">${it.calc ? "Hide" : "Figure price"}</button>` : ""}${items.length > 1 || it.name ? `<button class="rm it-x" type="button" data-rmi="${i}" aria-label="Remove item" title="Remove">✕</button>` : ""}</td></tr>${it.calc ? `<tr class="it-calc"><td colspan="5">${calcHtml(it, i)}</td></tr>` : ""}${itemFields(it, i)}`).join("");
     items.forEach((it, i) => { if (it.calc) calcWire(i); });
     itemsHint();
     $("new-items").querySelectorAll("[data-fig]").forEach(b => b.onclick = async () => {
@@ -3255,7 +3339,10 @@
   const dsSel = new Set();
   const dsThumb = id => `${DS}thumb/${id}?v=3`;
   // A picture that doesn't load (or comes back empty) is taken away, so the file type shows instead of a blank square
-  document.addEventListener("error", e => { const im = e.target; if (im && im.tagName === "IMG" && im.closest(".ds-pic, .fx-ico, .pick-thumb")) im.remove(); }, true);
+  // (one retry first: the shop computer can be slow when many pictures are asked for at once)
+  document.addEventListener("error", e => { const im = e.target; if (!(im && im.tagName === "IMG" && im.closest(".ds-pic, .fx-ico, .pick-thumb"))) return;
+    if (!im.dataset.again) { im.dataset.again = "1"; const u = im.src; setTimeout(() => { im.src = u + (u.includes("?") ? "&" : "?") + "r=1"; }, 1500 + Math.random() * 1500); return; }
+    im.remove(); }, true);
   document.addEventListener("load", e => { const im = e.target; if (im && im.tagName === "IMG" && im.closest(".ds-pic") && im.naturalWidth < 4) im.remove(); }, true);
   // A Windows path like \\Nas\embroidery\Organized\x is the same place as /EMBROIDERY/Organized/x in Files
   function dsUnc(p) {
@@ -4322,8 +4409,9 @@
     wzMove($("f-due").closest(".field"), $("wz-finish-a"));
     wzMove($("f-finish_on").closest(".field"), $("wz-finish-a"));
     wzMove($("f-notes").closest(".field"), $("wz-finish-b"));
-    wzMove($("mats").closest(".group"), $("wz-finish-b"));
+    wzMove($("mats").closest(".group"), $("wz-mats-a"));
     wzMove($("make-sv").closest("label"), $("wz-review-top"));
+    wzMove(dlgEl.querySelector(".dlg-foot"), $("wz-foot-host"));
     $("wz-finish-a").appendChild($("wz-po").closest(".field"));
     $("wz-po").value = draft.po || "";
     $("f-what").dataset.auto = draft.what ? "" : "1";
@@ -4343,12 +4431,16 @@
     const steps = wzSteps(); if (!steps.some(x => x[0] === k)) k = steps[0][0];
     wzAt = k; const at = steps.findIndex(x => x[0] === k); dlgEl.dataset.wzAt = k;
     for (const p of document.querySelectorAll(".wz-pane")) p.hidden = p.dataset.wz !== k;
-    $("wz-steps").innerHTML = steps.map(([key, label], n) => `<li><button type="button" data-wz-go="${key}" class="${key === k ? "on" : ""}${wzDone(key) ? " done" : ""}"${key === k ? ' aria-current="step"' : ""}><i>${wzDone(key) && key !== k ? "✓" : n + 1}</i><span>${label}</span></button></li>`).join("");
+    $("wz-steps").style.setProperty("--n", steps.length);
+    $("wz-steps").innerHTML = steps.map(([key, label], n) => `<li class="${key === k ? "on" : ""}${n < at ? " past" : ""}"><button type="button" data-wz-go="${key}" class="${key === k ? "on" : ""}${wzDone(key) ? " done" : ""}"${key === k ? ' aria-current="step"' : ""}><i>${wzDone(key) && key !== k ? "✓" : n + 1}</i><span>${label}</span></button></li>`).join("");
+    const mg = $("mats").closest(".group"), mh = wzSv() ? $("wz-mats-a") : $("wz-mats-b");
+    if (mg.parentNode !== mh) mh.appendChild(mg);
+    $("wz-mats-b").hidden = wzSv();
     if (k === "what") wzWhat();
     if (k === "details") wzDetails();
-    if (k === "price") wzSugg();
+    if (k === "price") { wzSugg(); wzParts(); }
     if (k === "review") wzReview();
-    if (k === "finish") { wzParts(); finHint(); }
+    if (k === "finish") finHint();
     $("wz-back").hidden = at === 0; $("wz-next").hidden = k === "review";
     $("wz-next").textContent = at < steps.length - 1 ? `Next: ${steps[at + 1][1]} →` : "";
     $("create").hidden = k !== "review";
@@ -4362,6 +4454,21 @@
   function wzFoot() {
     const t = draft ? draft.items.reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0) : 0;
     $("wz-sum").hidden = !t; $("wz-sum").textContent = t ? usd(t) + " before tax" : "";
+    wzSoFar();
+  }
+  // The card beside the form: what the order has so far, each line opens its step
+  function wzSoFar() {
+    if (!draft || !draft.items || !$("wz-so-far") || !dlgEl.classList.contains("wizard")) return;
+    const cust = $("f-customer").value.trim(), sel = $("cust-contact"), t = otype();
+    const items = draft.items.filter(it => it.name.trim()), tot = items.reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0);
+    const due = $("f-due").value, what = $("f-what").value.trim();
+    const line = (k, label, body, empty) => `<button type="button" class="wz-sf${body ? "" : " empty"}${wzAt === k ? " at" : ""}" data-wz-go="${k}"><small>${label}</small><span>${body || empty}</span></button>`;
+    $("wz-so-far").innerHTML =
+      line("customer", "Customer", cust ? `<b>${esc(cust)}</b>${sel && sel.value ? `<em>${esc(sel.options[sel.selectedIndex].text.split(" · ")[0])}</em>` : ""}` : "", "Not picked yet") +
+      line("what", "Making", t || what ? `${t && t.photo ? `<img src="/images/work/${esc(t.photo)}-xs.webp" alt="">` : ""}<b>${esc(what || t.title)}</b>` : "", "Not picked yet") +
+      (wzSv() ? line("price", "Items", items.length ? items.map(it => `<span class="wz-sf-it"><span>${+it.qty > 1 ? esc(it.qty) + " × " : ""}${esc(it.name)}</span><span>${usd((+it.qty || 0) * (+it.price || 0))}</span></span>`).join("") + `<span class="wz-sf-it tot"><span>Before tax</span><span>${usd(tot)}</span></span>` : "", "No items yet") : "") +
+      line("finish", "Due", due ? `<b>${new Date(due + "T12:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</b>` : "", "No date yet") +
+      line("finish", "Files", newFiles.length ? `${newFiles.length} file${newFiles.length > 1 ? "s" : ""}` : "", "None");
   }
   function wzStep(d) { const steps = wzSteps(), at = steps.findIndex(x => x[0] === wzAt); const n = steps[at + d]; if (n) wzGo(n[0]); }
   // Step 2: the kind of order and a starting point (pictures from the website)
@@ -4400,7 +4507,8 @@
   function wzDetails() {
     const t = otype();
     $("wz-details-h").textContent = t ? `${draft.example || t.title}: the details` : "The details";
-    if (!t) { $("wz-q").innerHTML = `<p class="muted">Pick what you're making first, or skip this and add notes later. <button type="button" class="linkbtn" data-wz-go="what">Pick what we're making</button></p>`; return; }
+    $("wz-details-lead").hidden = !t;
+    if (!t) { $("wz-q").innerHTML = `<div class="wz-emptyc"><p>No order type picked, so there are no questions to answer. Give the order a short title below, or pick a type to get the questions.</p><button type="button" class="btn white" data-wz-go="what">Pick what we're making</button></div>`; return; }
     const A = draft.answers;
     $("wz-q").innerHTML = (t.questions || []).filter(q => q.type !== "note" && wzShow(q)).map(q => {
       const id = "wq-" + q.id, v = A[q.id], L = `<span>${esc(qLabel(q))}${q.proof ? ` <em class="wz-proof">check spelling</em>` : ""}</span>`;
@@ -4479,7 +4587,8 @@
   $("wz-po").oninput = e => { if (draft) draft.po = e.target.value; };
   dlgEl.addEventListener("click", e => { const b = e.target.closest("[data-wz-go]"); if (b && dlgEl.classList.contains("wizard")) wzGo(b.dataset.wzGo); });
   $("f-what").addEventListener("input", e => { e.target.dataset.auto = ""; });
-  document.addEventListener("input", e => { if (draft && dlgEl.classList.contains("wizard") && e.target.closest && e.target.closest("#new-items")) setTimeout(wzFoot, 0); });
+  document.addEventListener("input", e => { if (draft && dlgEl.classList.contains("wizard")) setTimeout(wzFoot, 0); });
+  document.addEventListener("change", e => { if (draft && dlgEl.classList.contains("wizard")) setTimeout(() => { wzFoot(); if (wzAt === "price") wzParts(); }, 0); });
   function openNew(pre = {}) {
     wzRestore();
     current = null;
@@ -4491,7 +4600,7 @@
     $("dlg-sub").textContent = pre.request_id ? "From the website" : toSv ? "Made in shopVOX and put on the board" : "";
     $("create").textContent = toSv ? "Make Sales Order" : "Add to Board";
     $("due-quick").hidden = false; $("cust-hits").hidden = true; drawDueQuick();
-    draft.items = [{ name: "", qty: 1, price: "" }];
+    draft.items = pre.items && pre.items.length ? pre.items.map(it => ({ ...it })) : [{ name: "", qty: 1, price: "" }];
     $("details-fold").open = true; $("quick").hidden = true; $("from-web").hidden = true; $("sv-owns").hidden = true;
     $("dates-box").hidden = true; $("remind-box").hidden = true;
     $("new-sv").hidden = !shopvox || !may("shopvox"); $("sv-box").hidden = true; $("mail-box").hidden = true; $("make-sv").checked = true; $("new-sv-parts").hidden = false;
@@ -4524,6 +4633,7 @@
     $("details-fold").open = !j.customer && !j.sv_id; $("sv-owns").hidden = !j.sv_id;
     $("sv-box").hidden = !(j.sv_id && shopvox); $("sv-box").open = false;
     fillDialog(); $("saved").textContent = "Changes save by themselves.";
+    $("dup").hidden = !may("edit");
     dlgEl.showModal(); loadHistory();
     if (j.sv_id && shopvox) { $("sv-body").innerHTML = `<p class="muted">Loading…</p>`; loadSv(); }
     loadOrderMail();
@@ -4626,7 +4736,7 @@
   $("create").onclick = async () => {
     for (const k of TEXT) draft[k] = $("f-" + k).value;
     if (dlgEl.classList.contains("wizard")) {
-      const desc = wzDesc(); draft.po = $("wz-po").value.trim();
+      const desc = wzDesc() || draft.baseDesc || ""; draft.po = $("wz-po").value.trim();
       if (shopvox && may("shopvox") && $("make-sv").checked) draft.description = desc;
       else if (desc) draft.notes = [desc, draft.notes].filter(Boolean).join("\n\n");
     }
@@ -4654,6 +4764,28 @@
       }
       if (d.check && d.check.length) sendCheckSay(d.job.so, d.check);
     } catch (err) { $("saved").textContent = err.message; $("create").disabled = false; }
+  };
+  // Duplicate: a new sales order with the same customer, title, items, prices and materials (new dates, new PO)
+  $("dup").onclick = async () => {
+    const j = current; if (!j) return;
+    const b = $("dup"); b.disabled = true; b.textContent = "Copying…";
+    let items = [], baseDesc = "", note = "";
+    if (j.sv_id && shopvox) {
+      try {
+        const o = (await api(`/api/orders/sv/sales_orders/${j.sv_id}`)).order;
+        items = (o.items || []).filter(it => it.name).map(it => ({ name: it.name, product: it.product || "", qty: String(it.qty || 1), price: it.price != null ? String(it.price) : "", description: it.description || "", uom: it.uom || "" }));
+        baseDesc = o.description || "";
+      } catch (err) { note = " Couldn't read its items from shopVOX, so add them again."; }
+    }
+    if (!items.length && (j.parts || []).length) items = j.parts.map(p => ({ name: p.name, qty: String(p.qty || 1), price: String(p.price || "") }));
+    b.disabled = false; b.textContent = "⧉ Duplicate order";
+    const from = j.so ? `SO ${j.so}` : (j.customer || "the old order");
+    if (dlgEl.open) dlgEl.close();
+    openNew({ customer: j.customer || "", phone: j.phone || "", email: j.email || "", what: j.what || "", notes: j.notes || "", baseDesc, items,
+      materials: (j.materials || []).map(m => ({ name: m.name, status: "need", ...(m.supplier ? { supplier: m.supplier } : {}) })) });
+    if ($("f-customer").value) $("f-customer").dispatchEvent(new Event("input", { bubbles: true }));
+    wzGo("review"); $("dlg-sub").textContent = `Copied from ${from}`;
+    toast(`Copied from ${from}. Pick a new due date, check it over, then make the order.${note}`);
   };
   $("del").onclick = async () => {
     if (!confirm(`Take ${current.customer || "this order"} off the board? This can't be undone. (Use "Picked Up" for finished orders.)`)) return;
