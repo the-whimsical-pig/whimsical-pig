@@ -299,6 +299,41 @@ async function keysRoute(request, env, url, path, m, user) {
         const r = await fetch(live.SEARCH_URL.replace(/\/+$/, "") + "/api/search?q=test&limit=1", { headers });
         return json(r.ok ? { ok: true, msg: "Design Search answered. It works." } : { ok: false, msg: `Design Search didn't answer (${r.status}). Is the shop computer on, with Design Search running?` });
       }
+      // Why don't pictures show in Design Search? Check each place pictures come from and say which one is failing
+      if (g === "previews") {
+        const steps = [], say = (ok, text) => steps.push({ ok, text });
+        const acc = live.NAS_ACCESS_ID ? { "CF-Access-Client-Id": live.NAS_ACCESS_ID, "CF-Access-Client-Secret": live.NAS_ACCESS_SECRET || "" } : {};
+        const get = async (u, h = acc) => { try { return await fetch(u, { headers: h, redirect: "manual", signal: AbortSignal.timeout(20000) }); } catch { return null; } };
+        if (!live.SEARCH_URL) say(false, "Design Search isn't connected, so there's nothing to show. Fill in the Design Search address under Keys & logins.");
+        else {
+          const base = live.SEARCH_URL.replace(/\/+$/, "");
+          const r = await get(base + "/api/search?q=a&limit=40");
+          if (!r) say(false, "Couldn't reach Design Search. Is the shop computer on, with Design Search open?");
+          else if (r.status >= 300 && r.status < 400) say(false, "Cloudflare's lock is blocking Design Search. Whoever set up the NAS connection needs to add Design Search's address to the same lock.");
+          else if (!r.ok) say(false, `Design Search answered with an error (${r.status}). Restart Design Search on the shop computer.`);
+          else {
+            const d = await r.json().catch(() => ({})), res = d.results || d.items || [];
+            const own = res.filter(x => x.thumb);
+            if (!res.length) say(false, "Design Search answered but found no designs. Its library may still be loading on the shop computer.");
+            else say(own.length > 0, `Design Search has its own picture for ${own.length} of the first ${res.length} designs.${own.length < res.length ? " The rest need the preview helper (below)." : ""}`);
+            if (own.length) {
+              const t = await get(`${base}/thumb/${own[0].id}`), type = t ? t.headers.get("Content-Type") || "" : "";
+              const size = t && t.ok ? (await t.arrayBuffer()).byteLength : 0;
+              say(!!(t && t.ok && /^image\//.test(type) && size > 200), t && t.ok && /^image\//.test(type) && size > 200 ? "A Design Search picture came through fine." :
+                `Design Search's pictures aren't coming through (${t ? t.status + " " + type : "no answer"}). On the shop computer, open Design Search and let it finish making previews, then try again.`);
+            } else if (res.length) say(false, "Design Search hasn't made any pictures yet. On the shop computer, open Design Search and run its preview step (it makes the pictures for every design).");
+          }
+        }
+        if (!live.NAS_PREVIEW_URL) say(false, "The preview helper isn't set up, so CorelDRAW and embroidery files can't get pictures. Fill in the Preview helper address under NAS files.");
+        else if (!nasReady(live)) say(false, "The NAS login is missing, so the preview helper can't be asked. Fill in NAS files under Keys & logins.");
+        else {
+          const pr = await get(live.NAS_PREVIEW_URL.replace(/\/+$/, "") + "/ping", nasHeaders(live));
+          say(!!(pr && pr.ok), pr && pr.ok ? "The preview helper on the shop computer answered." : pr && pr.status >= 300 && pr.status < 400 ? "Cloudflare's lock is blocking the preview helper. Its address needs adding to the same lock as the NAS." :
+            `The preview helper on the shop computer didn't answer (${pr ? pr.status : "no answer"}). Make sure that computer is on and the preview helper is running (it starts with Windows).`);
+        }
+        const good = steps.every(x => x.ok);
+        return json({ ok: good, msg: good ? "Everything previews need is working. If one design has no picture, that file may not be one that can be drawn." : "Found the problem: see the red line below.", steps });
+      }
       if (g === "email") return json(msReady(live) ? { ok: true, msg: "Saved. Now press Connect Outlook on the Email page to sign in." } : { ok: false, msg: "The Microsoft app ID or secret is missing." });
     } catch (err) {
       return json({ ok: false, msg: err instanceof NasError ? err.message : g === "designs" ? "Couldn't reach Design Search. Is the shop computer on, with Design Search open?" : "It didn't connect. Check the address and try again in a minute." });
@@ -1839,7 +1874,7 @@ async function shopvoxCall(env, method, path, body) {
   const text = await r.text();
   let data = null;
   try { data = JSON.parse(text); } catch (e) { data = { raw: text.slice(0, 300) }; }
-  return { ok: r.ok, status: r.status, data };
+  return { ok: r.ok, status: r.status, data, retryAfter: Number(r.headers.get("retry-after")) || 0 };
 }
 // Read-only check (Admin → Setup): can the website read sales orders and quotes?
 // shopVOX's reference says list calls without a filter return 401, so this tries a few filtered ways.
@@ -2674,7 +2709,7 @@ async function listBoard(env, user) {
   for (const w of web) {
     w.matches = webMatches(w, open);
     w.url = await webViewUrl(env, w);
-    w.summary = String(w.summary || "").slice(0, 1500);
+    w.summary = String(w.summary || "").slice(0, 8000);
     delete w.convert_key;
   }
   const sync = shopvoxReady(env) ? ((await kvGet(env, "sv_sync")) || {}).value || {} : null;
@@ -3784,6 +3819,9 @@ async function svRoute(request, env, url, path, m, user) {
     // Up to 150 pages (3,000 orders). Orders already read are skipped, so pressing it again costs few shopVOX calls.
     const page = Math.max(1, Math.min(150, Number((await readJson(request)).page) || 1));
     const r = await svCall(env, "GET", `/sales_orders?page=${page}&per_page=20`);
+    // shopVOX says "slow down" (429): tell the page how long to wait, then it carries on by itself
+    const slow = x => json({ ok: true, slow: true, wait: Math.min(300, Math.max(30, x.retryAfter || 60)), more: true, page });
+    if (r.status === 429) return slow(r);
     if (!r.ok) return fail(r);
     const listed = svList(r.data), seen = ((await kvGet(env, "sv_learned_ids")) || {}).value || {};
     // The first full read starts the counts fresh (earlier reads counted some orders twice)
@@ -3794,9 +3832,15 @@ async function svRoute(request, env, url, path, m, user) {
       await kvPut(env, "sv_products", all, 0); await kvPut(env, "sv_materials", mats, 0);
     }
     const ids = listed.map(o => o.id).filter(svId).filter(id => !seen[String(id).slice(0, 40)]);
-    const full = await Promise.all(ids.map(id => shopvoxCall(env, "GET", `/sales_orders/${id}`)));
-    await svCount(env, ids.length);
+    // A few at a time, so shopVOX isn't asked for 20 orders at once
+    const full = []; let hit = null;
+    for (let i = 0; i < ids.length && !hit; i += 4) {
+      const got = await Promise.all(ids.slice(i, i + 4).map(id => shopvoxCall(env, "GET", `/sales_orders/${id}`)));
+      for (const x of got) { if (x.status === 429) hit = x; else full.push(x); }
+    }
+    await svCount(env, full.length + (hit ? 1 : 0));
     const n = await svLearn(env, full.filter(x => x.ok).map(x => x.data.salesOrder || x.data));
+    if (hit) return slow(hit);
     const read = Object.keys(seen).length + ids.length;
     const more = listed.length === 20 && page < 150;
     await kvPut(env, "sv_products_learned", { at: Date.now(), pages: page, orders: read, done: !more }, 0);

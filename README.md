@@ -382,3 +382,10 @@ Every change is written to the Team log.
 The first time an owner opens the app, it reads every past shopVOX sales order once (in the background,
 up to 3,000) and counts how often each product and material was used. Orders already read are skipped,
 so pressing **Read past orders from shopVOX** again only reads new ones.
+
+### New sales order page and website orders
++ New Sales Order opens its own page (#new) with the menu still showing; Cancel or the menu goes back
+(it asks first if something was typed). On Today, **Start Sales Order (filled in)** on a website order
+opens that page with the website's answers matched to the same questions (order-config.js), plus name,
+phone, email, needed-by date and notes. Their photos are added to the shopVOX order when it's made.
+shopVOX "slow down" (429) answers while reading past orders make the app wait and carry on by itself.
