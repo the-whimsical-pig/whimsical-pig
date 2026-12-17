@@ -2449,9 +2449,9 @@ async function webPhotosToSv(env, requestId, svId) {
 const nasReady = env => !!(env.NAS_URL && env.NAS_USER && env.NAS_PASS);
 const NAS_HIDE = /^(\.ds_store|thumbs\.db|desktop\.ini|\.snapshot|\$recycle\.bin|#recycle)$|^\._|^~\$|\.lnk$/i;
 const NAS_TYPES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", bmp: "image/bmp",
-  pdf: "application/pdf", txt: "text/plain; charset=utf-8", csv: "text/plain; charset=utf-8", mp4: "video/mp4", mov: "video/quicktime" };
+  pdf: "application/pdf", ai: "application/pdf", svg: "image/svg+xml", txt: "text/plain; charset=utf-8", csv: "text/plain; charset=utf-8", mp4: "video/mp4", mov: "video/quicktime" };
 // Shown in the page; anything else downloads (so nothing on the NAS can run as part of the app)
-const NAS_INLINE = /^(image\/(jpeg|png|gif|webp|bmp)|application\/pdf|text\/plain|video\/(mp4|quicktime))/;
+const NAS_INLINE = /^(image\/(jpeg|png|gif|webp|bmp|svg\+xml)|application\/pdf|text\/plain|video\/(mp4|quicktime))/;
 function nasClean(p) {
   const parts = String(p || "").replace(/\\/g, "/").split("/").map(s => s.trim()).filter(s => s && s !== ".");
   if (parts.some(s => s === ".." || /[\x00-\x1f]/.test(s))) return null;
@@ -2509,6 +2509,170 @@ const nasForget = async (...paths) => { for (const p of paths) await caches.defa
 // File Explorer makes thumbnails, so photos load fast and CorelDRAW / Wilcom files get a picture too
 const NAS_THUMB_SIZES = [96, 320, 1600];
 
+// ---- Pictures stored inside design files, read straight from the NAS (no CorelDRAW or Wilcom needed)
+// CorelDRAW X4 and newer: a zip with metadata/thumbnails/thumbnail.bmp (and sometimes page previews).
+// Older CorelDRAW: a RIFF file with the preview in its "DISP" part. Wilcom EMB and other Office-style
+// (OLE) files: we look inside each part for a stored picture.
+async function nasBytes(env, p, start, end) {
+  const r = await nasFetch(env, "GET", p, { headers: { Range: end == null ? `bytes=-${start}` : `bytes=${start}-${end}` } });
+  if (r.status !== 206 && r.status !== 200) { try { await r.body?.cancel(); } catch {} throw new NasError(`The NAS said no (${r.status}).`); }
+  const total = Number(((r.headers.get("Content-Range") || "").split("/")[1]) || r.headers.get("Content-Length") || 0);
+  const b = new Uint8Array(await r.arrayBuffer());
+  if (r.status === 200 && end != null) return { bytes: b.subarray(start, end + 1), total: b.length, from: start };
+  return { bytes: b, total, from: r.status === 200 ? 0 : (end == null ? total - b.length : start) };
+}
+const u16 = (b, i) => b[i] | (b[i + 1] << 8);
+const u32 = (b, i) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0;
+const sigAt = (b, i, s) => s.every((c, k) => b[i + k] === c);
+async function inflateRaw(data) {
+  return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+}
+// A picture the browser can show, from raw bytes that start with one (PNG, JPEG, GIF, BMP) or a bare bitmap (DIB)
+function asPicture(b) {
+  if (!b || b.length < 32) return null;
+  if (sigAt(b, 0, [0x89, 0x50, 0x4e, 0x47])) return { data: b, type: "image/png" };
+  if (sigAt(b, 0, [0xff, 0xd8, 0xff])) return { data: b, type: "image/jpeg" };
+  if (sigAt(b, 0, [0x47, 0x49, 0x46, 0x38])) return { data: b, type: "image/gif" };
+  if (b[0] === 0x42 && b[1] === 0x4d && u32(b, 2) > 54) return { data: b, type: "image/bmp" };
+  return dibAt(b, 0);
+}
+// A bare bitmap (BITMAPINFOHEADER without the file header): add the 14-byte header so browsers can show it
+function dibAt(b, i) {
+  if (u32(b, i) !== 40) return null;
+  const w = u32(b, i + 4) | 0, h = Math.abs(u32(b, i + 8) | 0), planes = u16(b, i + 12), bits = u16(b, i + 14), comp = u32(b, i + 16);
+  if (w < 8 || w > 4096 || h < 8 || h > 4096 || planes !== 1 || ![1, 4, 8, 16, 24, 32].includes(bits) || comp > 3) return null;
+  const colors = u32(b, i + 32) || (bits <= 8 ? 1 << bits : 0);
+  const head = 40 + colors * 4 + (comp === 3 ? 12 : 0);
+  const size = head + (((w * bits + 31) >> 5) << 2) * h;
+  if (i + size > b.length + 4) return null;
+  const out = new Uint8Array(14 + size);
+  out.set([0x42, 0x4d]); new DataView(out.buffer).setUint32(2, out.length, true); new DataView(out.buffer).setUint32(10, 14 + head, true);
+  out.set(b.subarray(i, i + size), 14);
+  return { data: out, type: "image/bmp" };
+}
+// Zip (CorelDRAW X4+): read the list at the end of the file, then just the preview picture
+async function zipPicture(env, p, tail) {
+  const t = tail.bytes;
+  let e = -1;
+  for (let i = t.length - 22; i >= 0; i--) if (u32(t, i) === 0x06054b50) { e = i; break; }
+  if (e < 0) return null;
+  const cdSize = u32(t, e + 12), cdOff = u32(t, e + 16);
+  const cd = cdOff >= tail.from ? t.subarray(cdOff - tail.from, cdOff - tail.from + cdSize) : (await nasBytes(env, p, cdOff, cdOff + cdSize - 1)).bytes;
+  let best = null;
+  for (let i = 0; i + 46 <= cd.length && u32(cd, i) === 0x02014b50;) {
+    const method = u16(cd, i + 10), csize = u32(cd, i + 20), usize = u32(cd, i + 24), nlen = u16(cd, i + 28), xlen = u16(cd, i + 30), clen = u16(cd, i + 32), off = u32(cd, i + 42);
+    const name = new TextDecoder().decode(cd.subarray(i + 46, i + 46 + nlen));
+    // Bigger page previews beat the small thumbnail
+    const score = /\.(png|jpe?g|bmp)$/i.test(name) && /preview|thumbnail/i.test(name) ? (/thumbnail/i.test(name) ? 1 : 2) * 1e9 + usize : 0;
+    if (score && csize < 12e6 && (method === 0 || method === 8) && (!best || score > best.score)) best = { name, method, csize, off, score };
+    i += 46 + nlen + xlen + clen;
+  }
+  if (!best) return null;
+  const lh = (await nasBytes(env, p, best.off, best.off + 30 + 1024 + best.csize - 1)).bytes;
+  if (u32(lh, 0) !== 0x04034b50) return null;
+  const start = 30 + u16(lh, 26) + u16(lh, 28);
+  let data = lh.subarray(start, start + best.csize);
+  if (best.method === 8) data = await inflateRaw(data);
+  return asPicture(data);
+}
+// Older CorelDRAW (RIFF): the preview bitmap sits in the "DISP" part near the start
+function riffPicture(head) {
+  for (let i = 12; i + 8 < head.length; i++) {
+    if (head[i] === 0x44 && head[i + 1] === 0x49 && head[i + 2] === 0x53 && head[i + 3] === 0x50) {   // "DISP"
+      for (let k = i + 8; k < i + 24; k++) { const pic = dibAt(head, k); if (pic) return pic; }
+    }
+  }
+  return null;
+}
+// Office-style container (OLE / Compound File): Wilcom EMB, older Office files
+function cfbStreams(b) {
+  if (!sigAt(b, 0, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) return null;
+  const ss = 1 << u16(b, 30), ms = 1 << u16(b, 32), nFat = u32(b, 44), dirStart = u32(b, 48), cutoff = u32(b, 56);
+  const mfStart = u32(b, 60), nMf = u32(b, 64), difStart = u32(b, 68), nDif = u32(b, 72);
+  const at = s => (s + 1) * ss, END = 0xfffffffa;
+  const fatSecs = [];
+  for (let i = 0; i < 109 && fatSecs.length < nFat; i++) fatSecs.push(u32(b, 76 + i * 4));
+  for (let d = difStart, k = 0; k < nDif && d < END && at(d) + ss <= b.length; k++) {
+    const per = ss / 4 - 1;
+    for (let i = 0; i < per && fatSecs.length < nFat; i++) fatSecs.push(u32(b, at(d) + i * 4));
+    d = u32(b, at(d) + per * 4);
+  }
+  const fat = [];
+  for (const s of fatSecs) { if (at(s) + ss > b.length) break; for (let i = 0; i < ss / 4; i++) fat.push(u32(b, at(s) + i * 4)); }
+  const read = (start, size, table, unit, base) => {
+    const parts = []; let n = 0;
+    for (let s = start, guard = 0; s < END && guard < 200000 && (size == null || n < size); guard++) {
+      const o = base ? s * unit : at(s);
+      const src = base || b; if (o + unit > src.length) break;
+      parts.push(src.subarray(o, o + unit)); n += unit; s = table[s];
+    }
+    const out = new Uint8Array(n); let k = 0; for (const x of parts) { out.set(x, k); k += x.length; }
+    return size == null ? out : out.subarray(0, size);
+  };
+  const dir = read(dirStart, null, fat, ss);
+  const list = [];
+  for (let i = 0; i + 128 <= dir.length; i += 128) {
+    const nl = u16(dir, i + 64), type = dir[i + 66];
+    if (!type || nl < 2) continue;
+    let name = ""; for (let k = 0; k < nl - 2; k += 2) name += String.fromCharCode(u16(dir, i + k));
+    list.push({ name, type, start: u32(dir, i + 116), size: u32(dir, i + 120) });
+  }
+  const root = list.find(x => x.type === 5);
+  const mini = root ? read(root.start, root.size, fat, ss) : new Uint8Array(0);
+  const mfat = []; if (nMf) { const raw = read(mfStart, null, fat, ss); for (let i = 0; i + 4 <= raw.length; i += 4) mfat.push(u32(raw, i)); }
+  return list.filter(x => x.type === 2).map(x => ({ ...x,
+    get: () => x.size < cutoff ? read(x.start, x.size, mfat, ms, mini) : read(x.start, x.size, fat, ss) }));
+}
+function cfbPicture(b) {
+  const streams = cfbStreams(b);
+  if (!streams) return null;
+  // Parts named like a preview first, then the rest; the picture can start a little way into the part
+  streams.sort((a, c) => (/thumb|preview|icon|image|bitmap|picture/i.test(c.name) ? 1 : 0) - (/thumb|preview|icon|image|bitmap|picture/i.test(a.name) ? 1 : 0));
+  let best = null;
+  for (const s of streams) {
+    if (s.size < 64 || s.size > 8e6) continue;
+    const d = s.get();
+    for (let i = 0; i < Math.min(d.length - 32, 64); i++) {
+      const pic = asPicture(d.subarray(i)) || dibAt(d, i);
+      if (pic && (!best || pic.data.length > best.data.length)) best = pic;
+      if (pic) break;
+    }
+  }
+  return best;
+}
+// The picture inside a design file, or null
+async function filePicture(env, p) {
+  const ext = (p.match(/\.(\w+)$/) || [, ""])[1].toLowerCase();
+  if (ext === "cdr" || ext === "cdt" || ext === "cmx") {
+    const tail = await nasBytes(env, p, 65536);
+    if (sigAt(tail.bytes, 0, [0x50, 0x4b]) || tail.total > tail.bytes.length) {
+      const z = await zipPicture(env, p, tail).catch(() => null);
+      if (z) return z;
+    }
+    const head = tail.from === 0 ? tail.bytes : (await nasBytes(env, p, 0, 262143)).bytes;
+    return sigAt(head, 0, [0x52, 0x49, 0x46, 0x46]) ? riffPicture(head) : null;
+  }
+  if (["emb", "doc", "xls", "ppt", "pub", "vsd", "msg"].includes(ext)) {
+    const all = await nasBytes(env, p, 0, 16 * 1048576 - 1);
+    return cfbPicture(all.bytes);
+  }
+  return null;
+}
+// What's inside a file, for working out where a new kind of file keeps its picture (owner only)
+async function fileInside(env, p) {
+  const head = await nasBytes(env, p, 0, 4 * 1048576 - 1), b = head.bytes;
+  const hex = (x, n = 24) => [...x.subarray(0, n)].map(v => v.toString(16).padStart(2, "0")).join(" ");
+  const sigs = d => { const f = []; for (let i = 0; i + 8 < d.length && f.length < 6; i++) {
+    if (sigAt(d, i, [0x89, 0x50, 0x4e, 0x47])) f.push(`PNG@${i}`); else if (sigAt(d, i, [0xff, 0xd8, 0xff])) f.push(`JPEG@${i}`);
+    else if (u32(d, i) === 40 && dibAt(d, i)) f.push(`BITMAP@${i}`); } return f; };
+  const out = { path: p, size: head.total, start: hex(b, 32) };
+  const streams = cfbStreams(b);
+  if (streams) out.ole = streams.map(s => { const d = s.size <= 4e6 ? s.get() : new Uint8Array(0); return { name: s.name, size: s.size, start: hex(d, 24), pictures: sigs(d) }; });
+  else if (sigAt(b, 0, [0x50, 0x4b])) out.zip = "zip file";
+  else out.pictures = sigs(b);
+  return out;
+}
+
 async function filesRoute(request, env, url, path, m, user) {
   if (!nasReady(env)) return json({ error: "The NAS isn't connected yet." }, 400);
   const p = nasClean(url.searchParams.get("path") || "/");
@@ -2518,24 +2682,43 @@ async function filesRoute(request, env, url, path, m, user) {
   try {
     if (path === "/api/orders/files/list" && m === "GET") {
       const items = await nasList(env, p, url.searchParams.get("fresh") === "1");
-      return json({ path: p, items, thumbs: !!env.NAS_PREVIEW_URL, may: { upload: can(user, "edit") && p !== "/", change: owner && p !== "/" } }, 200, { "Cache-Control": "no-store" });
+      return json({ path: p, items, thumbs: true, helper: !!env.NAS_PREVIEW_URL, may: { upload: can(user, "edit") && p !== "/", change: owner && p !== "/" } }, 200, { "Cache-Control": "no-store" });
     }
     if (path === "/api/orders/files/thumb" && m === "GET") {
-      if (!env.NAS_PREVIEW_URL || p.split("/").length < 3) return new Response("No preview", { status: 404 });
+      if (p.split("/").length < 3) return new Response("No preview", { status: 404 });
       const size = NAS_THUMB_SIZES.find(n => n >= (Number(url.searchParams.get("size")) || 96)) || 1600;
+      const ext = (p.match(/\.(\w+)$/) || [, ""])[1].toLowerCase();
+      const inFile = /^(cdr|cdt|cmx|emb)$/.test(ext);
       const key = new Request(`https://nas-thumb.cache/${size}/${encodeURIComponent(url.searchParams.get("m") || "")}${p.split("/").map(encodeURIComponent).join("/")}`);
       const hit = await caches.default.match(key);
       if (hit) return hit;
-      let r;
-      try {
-        r = await fetch(`${env.NAS_PREVIEW_URL.replace(/\/+$/, "")}/thumb?path=${encodeURIComponent(p)}&size=${size}`, { headers: nasHeaders(env), redirect: "manual" });
-      } catch { return new Response("Preview helper not reachable", { status: 502 }); }
-      if (r.status !== 200 && r.status !== 404) return new Response("Preview helper not reachable", { status: 502 });
-      const out = new Response(r.status === 200 ? await r.arrayBuffer() : "No preview", { status: r.status,
-        headers: { "Content-Type": r.status === 200 ? "image/jpeg" : "text/plain", "Cache-Control": `private, max-age=${r.status === 200 ? 604800 : 3600}`, "X-Content-Type-Options": "nosniff" } });
-      const keep = out.clone(); keep.headers.set("Cache-Control", `max-age=${r.status === 200 ? 2592000 : 21600}`);
-      await caches.default.put(key, keep);
-      return out;
+      const send = async (body, type, status, keepFor) => {
+        const out = new Response(body, { status, headers: { "Content-Type": type, "Cache-Control": `private, max-age=${status === 200 ? 604800 : 600}`, "X-Content-Type-Options": "nosniff" } });
+        if (keepFor) { const keep = out.clone(); keep.headers.set("Cache-Control", `max-age=${keepFor}`); await caches.default.put(key, keep); }
+        return out;
+      };
+      // 1. A picture saved inside the file itself (CorelDRAW, Wilcom)
+      if (inFile) {
+        const pic = await filePicture(env, p).catch(() => null);
+        if (pic) return send(pic.data, pic.type, 200, 2592000);
+      }
+      // 2. The shop computer's preview (photos made small, and anything File Explorer can draw)
+      if (env.NAS_PREVIEW_URL) {
+        let r = null;
+        try {
+          r = await fetch(`${env.NAS_PREVIEW_URL.replace(/\/+$/, "")}/thumb?path=${encodeURIComponent(p)}&size=${size}`,
+            { headers: nasHeaders(env), redirect: "manual", signal: AbortSignal.timeout(15000) });
+        } catch { r = null; }
+        if (r && r.status === 200) return send(await r.arrayBuffer(), "image/jpeg", 200, 2592000);
+        if (r && r.status === 404) return send("No preview", "text/plain", 404, 21600);
+        try { await r?.body?.cancel(); } catch {}
+        return send("The preview took too long", "text/plain", 504, 0);
+      }
+      return send("No preview", "text/plain", 404, inFile ? 21600 : 0);
+    }
+    if (path === "/api/orders/files/inside" && m === "GET") {
+      if (!owner || p.split("/").length < 3) return notAllowed();
+      return json(await fileInside(env, p), 200, { "Cache-Control": "no-store" });
     }
     if (path === "/api/orders/files/get" && m === "GET") {
       if (p === "/") return json({ error: "Pick a file." }, 400);
