@@ -1958,8 +1958,7 @@
     try { const d = await api(`${DS}api/search?q=a&limit=40`); res = (d.results || []).filter(x => dsPicUrl(x)).slice(0, 8); }
     catch (err) { return { ok: false, html: `<li class="bad">✕ This browser couldn't search Design Search: ${esc(err.message)}</li>` }; }
     if (!res.length) return { ok: false, html: `<li class="bad">✕ Design Search gave this browser no designs with pictures to try.</li>` };
-    const out = await Promise.all(res.map(async x => {
-      const u = dsPicUrl(x);
+    const one = async (x, u) => {
       try {
         const r = await fetch(u + (u.includes("?") ? "&" : "?") + "t=" + Date.now(), { credentials: "same-origin", cache: "no-store" });
         const type = r.headers.get("Content-Type") || "no type", blob = await r.blob();
@@ -1970,10 +1969,19 @@
           return { x, ok: true, src: URL.createObjectURL(blob), why: `${w}×${h}, ${Math.round(blob.size / 1024)} KB` };
         } catch { return { x, ok: false, why: `is a ${type} file (${blob.size} bytes) this browser can't draw` }; }
       } catch (err) { return { x, ok: false, why: `didn't load (${err.message})` }; }
+    };
+    const save = dsThumbBad; dsThumbBad = false;
+    const out = await Promise.all(res.map(async x => {
+      const u = dsPicUrl(x), a = await one(x, u);
+      if (a.ok || !dsAlt.get(u)) return a;
+      const b = await one(x, dsAlt.get(u));
+      return b.ok ? { ...b, why: "from the NAS" , viaNas: true, first: a.why } : { ...a, why: a.why + "; from the NAS it " + b.why };
     }));
+    dsThumbBad = save;
     const good = out.filter(o => o.ok), bad = out.filter(o => !o.ok);
     const pics = good.length ? `<li class="ok"><span style="display:flex;gap:6px;flex-wrap:wrap">${good.map(o => `<img src="${o.src}" alt="" style="width:56px;height:56px;object-fit:contain;background:#fff;border-radius:6px">`).join("")}</span></li>` : "";
-    return { ok: !bad.length, html: `<li class="${bad.length ? "bad" : "ok"}">${bad.length ? "✕" : "✓"} This browser loaded ${good.length} of ${out.length} design pictures.</li>` + pics +
+    const via = good.filter(o => o.viaNas).length;
+    return { ok: !bad.length, html: `<li class="${bad.length ? "bad" : "ok"}">${bad.length ? "✕" : "✓"} This browser loaded ${good.length} of ${out.length} design pictures${via ? ` (${via} drawn from the NAS because Design Search's own picture didn't come through)` : ""}.</li>` + pics +
       bad.slice(0, 4).map(o => `<li class="bad">✕ “${esc(o.x.title)}” ${esc(o.why)}</li>`).join("") };
   }
   function keysDraw(msgs = {}) {
@@ -2312,7 +2320,7 @@
       }
       list.innerHTML = html;
       if (cached && Date.now() - pickCache.get(pickPath).at > 20000) { const at = pickPath; nasFolder(at, true).then(d => { if (seq === pickSeq && at === pickPath && JSON.stringify(d.items) !== JSON.stringify(cached.items)) pickLoad(); }).catch(() => {}); }
-      list.querySelectorAll("img").forEach(im => im.onerror = () => { im.replaceWith("📄"); });
+      list.querySelectorAll("img").forEach(im => im.onerror = () => { if (!im.dataset.alted && dsAlt.get(im.getAttribute("src"))) return; im.replaceWith("📄"); });
       list.querySelectorAll("[data-pp]").forEach(b => b.onclick = () => { pickPath = b.dataset.pp; localStorage.setItem("wp-pick-path", pickPath); $("pick-q").value = ""; pickLoad(); });
       $("pick-crumbs").querySelectorAll("[data-pp]").forEach(b => b.onclick = () => { pickPath = b.dataset.pp; localStorage.setItem("wp-pick-path", pickPath); $("pick-q").value = ""; pickLoad(); });
       list.querySelectorAll("[data-pk]").forEach(b => b.onclick = () => {
@@ -3339,8 +3347,12 @@
   const dsSel = new Set();
   const dsThumb = id => `${DS}thumb/${id}?v=3`;
   // A picture that doesn't load (or comes back empty) is taken away, so the file type shows instead of a blank square
-  // (one retry first: the shop computer can be slow when many pictures are asked for at once)
-  document.addEventListener("error", e => { const im = e.target; if (!(im && im.tagName === "IMG" && im.closest(".ds-pic, .fx-ico, .pick-thumb"))) return;
+  // (a Design Search picture that fails switches to the NAS one; after a few, the NAS is used first for the rest of the visit)
+  const dsAlt = new Map(); let dsThumbBad = sessionStorage.getItem("wp-ds-thumb-bad") === "1", dsThumbFails = 0;
+  document.addEventListener("error", e => { const im = e.target; if (!(im && im.tagName === "IMG")) return;
+    const alt = !im.dataset.alted && dsAlt.get(im.getAttribute("src"));
+    if (alt) { im.dataset.alted = "1"; im.src = alt; if (++dsThumbFails >= 3 && !dsThumbBad) { dsThumbBad = true; sessionStorage.setItem("wp-ds-thumb-bad", "1"); } return; }
+    if (!im.closest(".ds-pic, .fx-ico, .pick-thumb, .ds-view, #ds-view")) return;
     if (!im.dataset.again) { im.dataset.again = "1"; const u = im.src; setTimeout(() => { im.src = u + (u.includes("?") ? "&" : "?") + "r=1"; }, 1500 + Math.random() * 1500); return; }
     im.remove(); }, true);
   document.addEventListener("load", e => { const im = e.target; if (im && im.tagName === "IMG" && im.closest(".ds-pic") && im.naturalWidth < 4) im.remove(); }, true);
@@ -3357,11 +3369,17 @@
   const dsDate = t => t ? new Date(t * 1000).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
   // A picture for designs the search has none for: the shop computer draws one from the file (EMB, CDR, PDF…)
   const DS_DRAW = /\.(emb|cst|cdr|pdf|ai|png|jpe?g|gif|bmp|webp|tiff?|psd|svg|eps|dst|pes)$/i;
-  function dsPicUrl(r, size = 320) {
-    if (r.thumb) return dsThumb(r.id);
-    if (!nas) return "";
+  // Design Search's own picture first; if those don't come through (it can point the app at the shop computer's
+  // own name, which only works inside the shop), the same design is drawn from its file on the NAS instead
+  function dsNasPic(r, size) {
+    if (!nas || !(r.id > 0)) return "";
     const p = (r.paths || []).find(x => DS_DRAW.test(x));
     return p ? fxThumb(dsLib(p), size, "") : "";
+  }
+  function dsPicUrl(r, size = 320) {
+    const alt = dsNasPic(r, size);
+    if (r.thumb && !(dsThumbBad && alt)) { const u = dsThumb(r.id); if (alt) dsAlt.set(u, alt); return u; }
+    return alt;
   }
   function dsMsg(t) { $("ds-msg").hidden = !t; $("ds-msg").textContent = t || ""; }
   function dsMark() {
