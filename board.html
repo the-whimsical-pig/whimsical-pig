@@ -636,6 +636,14 @@
   .calc-kind { color: var(--muted-c); font-size: 0.8rem !important; white-space: nowrap; }
   .calc-foot { justify-content: space-between; margin-top: 8px; gap: 8px; }
   .calc-foot b { font-size: 1.05rem; }
+  .calc-sec + .calc-sec { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+  .calc-sec h4, .calc-h { margin: 0 0 8px; font-size: 0.95rem; }
+  .calc-sec h4 small { font-weight: 400; margin-left: 6px; }
+  .calc-dd { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 10px 12px; }
+  .calc-slot .field { margin: 0; }
+  .calc-slot .field input { padding: 8px 10px; }
+  .calc-cost { display: flex; justify-content: space-between; gap: 8px; color: var(--muted-c); font-size: 0.8rem; min-height: 1.2em; padding: 2px 2px 0; }
+  .calc-cost b { color: var(--text); font-weight: 600; }
   @media (max-width: 900px) {
     .calc { padding: 10px; }
     .calc-t, .calc-t tbody { display: block; }
@@ -1653,7 +1661,17 @@
     dl.innerHTML = names.map(n => `<option value="${esc(n)}"></option>`).join(""); document.body.appendChild(dl);
     return pbLists[t] = id;
   }
-  const FRAME_PARTS = ["Moulding", "Mats", "Mats", "Glass Lites", "Foamcore"];
+  // shopVOX's dropdown menus for framing, in the order shopVOX shows them
+  const FRAME_SLOTS = [["Mats", 4], ["Foamcore", 1], ["Glass Lites", 1], ["Moulding", 2]];
+  const slotOrder = s => { const k = FRAME_SLOTS.findIndex(x => x[0] === s || (x[0] === "Glass Lites" && /glass/i.test(s || ""))); return k < 0 ? 9 : k; };
+  // Name each dropdown like shopVOX: Mat 1 (Enter Below)…, Foamcore, Glass, Moulding, Stretcher Bars
+  function slotNames(rows) {
+    const seen = {};
+    for (const r of rows) if (r.r) {
+      const n = seen[r.s] = (seen[r.s] || 0) + 1;
+      r.slot = r.s === "Mats" ? `Mat ${n} (Enter Below)` : /glass/i.test(r.s || "") ? (n > 1 ? `Glass ${n}` : "Glass") : r.s === "Moulding" ? (n === 2 ? "Stretcher Bars" : n > 2 ? `Moulding ${n}` : "Moulding") : n > 1 ? `${r.s} ${n}` : r.s || "Part";
+    }
+  }
   // Can this item be figured? (it has a shopVOX recipe, or it's framing priced by size)
   const canFigure = p => !!(p && ((p.tpl && p.tpl.items && p.tpl.items.length) || p.pricing === "formula" || (/framing/i.test(p.ptype || "") && !p.pricing)));
   function calcStart(it) {
@@ -1663,7 +1681,12 @@
       if (!/^(Area|Total_Area)$/.test(a.n)) attrs.push({ n: a.n, l: a.l || label(a.n), t: a.t, u: a.u }), A[a.n] = a.t === "b" ? false : "";
     }
     let rows = tpl ? tpl.items.map(x => ({ ...x, n: x.r ? "" : x.n, hint: x.r ? x.n : "" })) : [];
-    if (!tpl && /framing|shadow/i.test(((p && p.ptype) || "") + " " + ((p && p.product) || ""))) rows = FRAME_PARTS.map(s => ({ s, k: "Material", n: "", r: 1, b: 1, pu: 1 }));
+    // Framing gets every dropdown shopVOX has, even ones the app hasn't seen used yet
+    if (/framing|shadow/i.test(((p && p.ptype) || "") + " " + ((p && p.product) || "")) && !(tpl && tpl.pt === "basic")) {
+      for (const [s, want] of FRAME_SLOTS) { let have = rows.filter(r => r.r && slotOrder(r.s) === slotOrder(s)).length; while (have++ < want) rows.push({ s, k: "Material", n: "", r: 1, b: 1, pu: 1 }); }
+    }
+    rows = rows.filter(r => !r.r).concat(rows.filter(r => r.r).sort((a, b) => slotOrder(a.s) - slotOrder(b.s)));
+    slotNames(rows);
     rows.forEach(r => { if (r.n) calcMat(r, r.n, true); });
     it.calc = { pt: (tpl && tpl.pt) || (p && p.pricing === "formula" ? "formula" : p && p.pricing ? "basic" : "formula"), base: p ? (p.listPrice || p.price || 0) : 0, A, attrs, rows };
   }
@@ -1681,19 +1704,26 @@
     const attrs = c.attrs.map(a => a.t === "b"
       ? `<label class="calc-opt"><input type="checkbox" data-ca="${i}" data-an="${esc(a.n)}"${c.A[a.n] ? " checked" : ""}> ${esc(a.l)}</label>`
       : `<label class="field calc-num"><span>${esc(a.l)}${a.u && a.u !== "Unit" ? ` (${esc(a.u.toLowerCase())})` : ""}</span><input type="number" step="any" min="0" inputmode="decimal" data-ca="${i}" data-an="${esc(a.n)}" value="${esc(c.A[a.n])}"></label>`).join("");
-    const rows = c.rows.map((r, k) => r.flt || /pbase/i.test(r.f || "") ? "" : `<tr>
+    const cost = (k) => `<small class="calc-cost"><span id="cq-${i}-${k}"></span>${money ? ` <b id="cv-${i}-${k}"></b>` : ""}</small>`;
+    // The dropdown menus (moulding, mats, glass…), as in shopVOX
+    const slots = c.rows.map((r, k) => !r.r ? "" : `<div class="calc-slot"><label class="field"><span>${esc(r.slot || r.s)}</span>
+      <input data-cr="${i}:${k}" value="${esc(r.n)}" list="${pbList(r.s)}" placeholder="${esc(r.hint ? "e.g. " + r.hint : "Type to search")}"></label>${cost(k)}</div>`).join("");
+    // Other parts in the price (hardware, parts added here)
+    const rows = c.rows.map((r, k) => r.r || r.flt || /pbase/i.test(r.f || "") ? "" : `<tr>
       <td class="calc-kind">${esc(r.s || (r.k === "LaborRate" ? "Labor" : r.k) || "Part")}</td>
-      <td><input data-cr="${i}:${k}" value="${esc(r.n)}" list="${pbList(r.s)}" placeholder="${esc(r.hint ? "e.g. " + r.hint : "Type to search")}" aria-label="${esc(r.s || "Part")}"></td>
+      <td><input data-cr="${i}:${k}" value="${esc(r.n)}" list="${pbList(r.s)}" placeholder="Type to search" aria-label="${esc(r.s || "Part")}"></td>
       <td class="num muted" id="cq-${i}-${k}"></td>
       ${money ? `<td class="num" id="cv-${i}-${k}"></td>` : ""}
       <td><button class="rm" type="button" data-crm="${i}:${k}" aria-label="Remove part">✕</button></td></tr>`).join("");
     return `<div class="calc">
-      <div class="calc-attrs">${attrs}</div>
-      <div class="table-scroll"><table class="calc-t"><tbody>${rows}</tbody></table></div>
+      <section class="calc-sec"><h4>Modifiers <small class="muted" id="calc-area-${i}"></small></h4><div class="calc-attrs">${attrs}</div></section>
+      ${slots ? `<section class="calc-sec"><h4>Dropdown Menus</h4><div class="calc-dd">${slots}</div></section>` : ""}
+      <section class="calc-sec"><h4>${slots ? "Also in the price" : "Parts"}</h4>
+      ${rows ? `<div class="table-scroll"><table class="calc-t"><tbody>${rows}</tbody></table></div>` : ""}
       <div class="row calc-foot"><span><button class="btn white small" type="button" data-cadd="${i}">+ Add a part</button>
-        <select class="sup-sel" data-ctype="${i}" aria-label="Kind of part">${Object.keys((pb && pb.byType) || {}).sort().map(t => `<option${t === "Mats" ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></span>
+        <select class="sup-sel" data-ctype="${i}" aria-label="Kind of part">${Object.keys((pb && pb.byType) || {}).sort().map(t => `<option${t === "Hanging Hardware" ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></span>
         <b id="calc-sum-${i}"></b></div>
-      <p class="muted it-note" id="calc-note-${i}"></p></div>`;
+      <p class="muted it-note" id="calc-note-${i}"></p></section></div>`;
   }
   function calcUpdate(it, i) {
     const c = it.calc; if (!c) return;
@@ -1704,6 +1734,7 @@
       q.textContent = r.n && u && W && H ? `${Math.round(partQty(r, c.A) * 100) / 100} ${u}` : "";
       if (v) v.textContent = r.n ? (pb && !pb.mat.get(r.n.trim().toLowerCase()) && !r.p ? "no price" : usd(f.out[k])) : "";
     });
+    const ar = $("calc-area-" + i); if (ar) ar.textContent = +c.A.Width && +c.A.Height ? `Total area ${Math.round(c.A.Width * c.A.Height / 144 * 100) / 100} sq ft` : "";
     const extras = c.rows.map((r, k) => r.flt && c.A[r.flt] && f.out[k] ? `${r.n} ${usd(f.out[k])}` : "").filter(Boolean);
     const missing = c.rows.filter(r => r.n && !r.flt && !r.p && !(pb && pb.mat.get(r.n.trim().toLowerCase())) && r.k === "Material").length;
     if (may("money")) {
@@ -1715,7 +1746,7 @@
     if (f.total) { it.price = f.each.toFixed(2); const p = $("it-p" + i); if (p && document.activeElement !== p) p.value = it.price; $("it-t" + i).textContent = usd((+it.qty || 0) * (+it.price || 0)); itemsTotal(); }
     const lines = [];
     for (const a of c.attrs) if (a.t !== "b" && c.A[a.n] !== "" && +c.A[a.n]) lines.push(`${a.l}: ${c.A[a.n]}${a.u && a.u !== "Unit" ? " " + a.u : ""}`);
-    for (const r of c.rows) if (r.n && !r.flt && !/pbase/i.test(r.f || "") && r.s !== "Hanging Hardware") lines.push(r.n);
+    for (const r of c.rows) if (r.n && !r.flt && !/pbase/i.test(r.f || "") && r.s !== "Hanging Hardware") lines.push(r.slot ? `${r.slot.replace(/ \(Enter Below\)/, "")}: ${r.n}` : r.n);
     for (const a of c.attrs) if (a.t === "b" && c.A[a.n]) lines.push(a.l);
     it.description = lines.join("\n");
     // Mat 1, Mat 2… fields get the mats picked
@@ -1800,7 +1831,7 @@
     const p = prodOf(it.product); if (!p) return "";
     const names = Object.keys(p.fields || {});
     if (!names.length && !canFigure(p) && p.price == null && !p.listPrice) return "";
-    return `<tr class="it-fields"><td colspan="5"><div class="it-f">${names.map((n, k) => { const f = p.fields[n];
+    return `<tr class="it-fields"><td colspan="5">${names.length && it.calc ? `<h4 class="calc-h">Custom Fields</h4>` : ""}<div class="it-f">${names.map((n, k) => { const f = p.fields[n];
       return `<label class="field"><span>${esc(n)}</span>${/text_area/.test(f.type) ? `<textarea data-itf="${i}" data-fn="${esc(n)}" rows="2">${esc((it.fields || {})[n] || "")}</textarea>`
         : `<input data-itf="${i}" data-fn="${esc(n)}" value="${esc((it.fields || {})[n] || "")}"${f.options.length ? ` list="itf-${i}-${k}"` : ""}>${f.options.length ? `<datalist id="itf-${i}-${k}">${f.options.map(o => `<option value="${esc(o)}"></option>`).join("")}</datalist>` : ""}`}</label>`; }).join("")}
       </div><p class="muted it-note">shopVOX product <b>${esc(p.product)}</b>${p.price != null ? ` · last sold for ${usd(p.price)}${p.uom && p.uom !== "Each" ? " / " + esc(p.uom) : ""}` : p.listPrice || (p.listed && p.price) ? ` · list price ${usd(p.listPrice || p.price)}` : ""}.${canFigure(p) && !it.calc ? " Press <b>Figure price</b> to add it up from sizes, moulding and mats." : ""}</p></td></tr>`;
