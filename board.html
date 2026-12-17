@@ -575,10 +575,104 @@
     .ds-nas .fx-row { grid-template-columns: minmax(0, 1fr) 70px; }
     .ds-nas .fx-mod, .ds-nas .fx-size { display: none; }
   }
+
+  /* ---- Polish: new sales order, order filters, sort suggestions ---- */
+  .side-top { display: none; }
+  .side-new { width: 100%; margin: 0 0 12px; }
+  .tabs, .scrim, .stage-tabs { display: none; }
+  .tp-sub { padding: 10px 18px 0; font-size: 0.82rem; color: var(--muted-c); }
+  .ofilter { display: flex; gap: 6px; flex-wrap: wrap; margin: -4px 0 14px; scrollbar-width: none; }
+  .ofilter button, .stage-tabs button { flex: none; min-height: 34px; padding: 4px 13px; border: 1px solid var(--field); border-radius: 999px; background: var(--card); color: var(--text2); font: 700 0.84rem var(--sans); cursor: pointer; white-space: nowrap; }
+  .ofilter button[aria-pressed="true"], .stage-tabs button[aria-pressed="true"] { background: var(--sel); color: var(--sel-ink); border-color: var(--accent); }
+  .ofilter button i, .stage-tabs button i { font-style: normal; font-weight: 600; opacity: 0.7; margin-left: 5px; }
+  .ofilter .late-f[aria-pressed="false"] i { color: var(--late); opacity: 1; }
+  .flag.hold { background: var(--info-bg); color: var(--info); }
+  .srow { grid-template-columns: minmax(0, 1fr) auto minmax(150px, auto); }
+  .srow .pick { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+  .srow .pick .btn { white-space: nowrap; }
+  .srow .pick select { width: auto; max-width: 150px; }
+  .srow .why { display: block; font-size: 0.78rem; color: var(--muted-c); }
+  .srow .why b { color: var(--text2); font-weight: 600; }
+  .cust-hits { display: grid; border: 1px solid var(--field); border-radius: 10px; overflow: hidden; max-height: 260px; overflow-y: auto; background: var(--card); }
+  .cust-hits button { text-align: left; padding: 11px 12px; border: 0; border-top: 1px solid var(--soft); background: none; color: var(--text); font: inherit; cursor: pointer; }
+  .cust-hits button:first-child { border-top: 0; }
+  .cust-hits button:hover, .cust-hits button:focus-visible { background: var(--hover); }
+  .cust-hits .note { padding: 9px 12px; font-size: 0.85rem; color: var(--muted-c); }
+  .cust-hits .ok { color: var(--ok); font-weight: 700; }
+  .due-quick { margin-top: 2px; }
+  .due-quick button { min-height: 32px; padding: 3px 11px; font-size: 0.8rem; }
+  dialog.is-new .only-open { display: none; }
+  dialog.is-new .dlg-head { background: var(--sel); }
+  .dlg-foot { position: sticky; bottom: -24px; background: var(--card); padding-bottom: 14px; z-index: 2; }
+  .card-wrap { transition: box-shadow 0.15s, transform 0.15s; }
+  .card-wrap:hover { box-shadow: 0 4px 16px rgba(40, 20, 28, 0.1); }
+  .job .top b { color: var(--text2); font-weight: 700; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10; background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); font-weight: 700; padding: 12px 18px; border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2); max-width: calc(100vw - 32px); }
+  .loading-line { height: 3px; background: linear-gradient(90deg, transparent, var(--pink), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: ld 1.1s linear infinite; position: fixed; top: 0; left: 0; right: 0; z-index: 100; }
+  @keyframes ld { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+
+  /* ---- Phones and small tablets: a bottom tab bar, the menu as a sheet, full-screen order window ---- */
+  @media (max-width: 900px) {
+    .shell { display: block; }
+    .bar-in { min-height: 52px; padding: 0 14px; }
+    .side { position: fixed; left: 0; right: 0; top: auto; bottom: 0; z-index: 60; height: auto; max-height: 82vh; flex-direction: column; align-items: stretch; gap: 2px;
+      border: 0; border-radius: 18px 18px 0 0; padding: 12px 14px calc(18px + env(safe-area-inset-bottom)); overflow-y: auto;
+      transform: translateY(105%); transition: transform 0.22s ease; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25); visibility: hidden; }
+    body.more-open .side { transform: none; visibility: visible; }
+    .side a { height: 50px; white-space: normal; font-size: 1.02rem; }
+    .side .spacer { display: none; }
+    .side .theme { display: grid; margin-top: 8px; }
+    .side-top { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 8px; font-size: 1.1rem; }
+    .side-new { display: none; }
+    .scrim { display: block; position: fixed; inset: 0; background: rgba(10, 5, 8, 0.5); z-index: 55; }
+    .scrim[hidden] { display: none; }
+    .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: var(--card);
+      border-top: 1px solid var(--line); padding: 2px 4px env(safe-area-inset-bottom); box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06); }
+    .tabs a, .tabs > button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px;
+      color: var(--muted-c); font: 700 0.7rem var(--sans); background: none; border: 0; cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+    .tabs a[aria-current="page"] { color: var(--accent); }
+    .tabs .tab-new { justify-self: center; align-self: center; width: 54px; height: 54px; min-height: 0; border-radius: 50%; background: var(--pink); color: #000; margin-top: -20px; box-shadow: 0 6px 18px rgba(196, 87, 122, 0.45); }
+    .tabs .count { position: absolute; top: 5px; left: calc(50% + 5px); font: 700 0.64rem/1.5 var(--sans); background: var(--pink); color: #000; border-radius: 999px; padding: 0 5px; min-width: 17px; text-align: center; }
+    .tabs .count:empty { display: none; }
+    .page { padding: 16px 14px calc(100px + env(safe-area-inset-bottom)); }
+    .page-head { align-items: center; margin-bottom: 12px; }
+    .page-head h1 { font-size: 1.75rem; }
+    .head-new { display: none !important; }
+    .tools { width: 100%; }
+    .tools .search { flex: 1 1 100%; }
+    .views { flex: 1; } .views button { flex: 1; padding: 0 8px; }
+    .ofilter { flex-wrap: nowrap; overflow-x: auto; margin: 0 -14px 10px; padding: 0 14px; }
+    .stage-tabs { display: flex; gap: 6px; overflow-x: auto; margin: 0 -14px 12px; padding: 0 14px 2px; scrollbar-width: none; }
+    .board-scroll { overflow: visible; }
+    .board { grid-template-columns: 1fr; min-width: 0; }
+    .board .col { display: none; background: none; padding: 0; }
+    .board .col.on { display: grid; }
+    .board .col h3 { display: none; }
+    .job { padding: 14px; }
+    .next { min-height: 44px; font-size: 0.9rem; }
+    #olist th:nth-child(3), #olist td:nth-child(3), #olist th:nth-child(4), #olist td:nth-child(4), #olist th:nth-child(7), #olist td:nth-child(7) { display: none; }
+    dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+    .dlg-head { padding: 10px 14px; }
+    .dlg-head h2 { font-size: 1.3rem; }
+    .dlg-foot { padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); bottom: -20px; }
+    .dlg-foot #create { flex: 1 1 100%; order: -1; min-height: 48px; font-size: 1rem; }
+    .field input, .field textarea, .field select, .add-mat input, .items td input, .search input { font-size: 16px; }
+    .choices button { min-height: 42px; }
+    .tp .todo .btn.small { min-height: 38px; padding: 8px 14px; }
+    .srow { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 0; }
+    .srow .due { grid-column: auto; grid-row: auto; margin: 0; }
+    .srow select { grid-row: auto; grid-column: auto; }
+    .srow .pick { justify-content: flex-start; }
+    .srow .pick .btn { min-height: 38px; }
+    .tp-sub { padding: 10px 14px 0; }
+    .cal-head h2 { min-width: 0; font-size: 1.3rem; flex: 1; }
+    .cal-head .sv-toggle { margin-left: 0; }
+  }
 </style>
 </head>
 <body>
 
+<div class="loading-line" id="loading" hidden></div>
 <header class="bar">
   <div class="bar-in">
     <a class="brand" href="#today"><img src="images/logo-mark.webp" alt=""><b>Whimsical Pig Orders</b></a>
@@ -610,7 +704,9 @@
 </div>
 
 <div class="shell" id="app" hidden>
-  <nav class="side" aria-label="Main menu">
+  <nav class="side" id="side" aria-label="Main menu">
+    <div class="side-top"><b>Menu</b><button class="x" type="button" id="more-close" aria-label="Close menu">×</button></div>
+    <button class="btn side-new" type="button" data-new>+ New Sales Order</button>
     <a href="#today"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Today<span class="count" id="n-today"></span></a>
     <a href="#orders"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>Orders<span class="count" id="n-orders"></span></a>
     <a href="#shopping"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.8a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg>Shopping List<span class="count" id="n-shop"></span></a>
@@ -636,7 +732,7 @@
     <section id="view-today" hidden>
       <div class="page-head">
         <div><h1>Today</h1><p class="sub" id="hello-sub"></p></div>
-        <button class="btn" type="button" data-new>+ New Order</button>
+        <button class="btn head-new" type="button" data-new>+ New Sales Order</button>
       </div>
       <div class="stats" id="stats"></div>
       <div class="today-grid">
@@ -650,7 +746,8 @@
             <ul class="todo" id="todo"></ul>
           </div>
           <div class="panel tp" id="sort" hidden>
-            <div class="tp-head"><h2>Where are these? <span class="n" id="sort-n"></span></h2><span class="tp-note">shopVOX doesn't say if a proof went out. Pick once per order.</span></div>
+            <div class="tp-head"><h2>Where are these? <span class="n" id="sort-n"></span></h2><button class="btn small" type="button" id="sort-all">Use all suggestions</button></div>
+            <p class="tp-sub">Suggestions come from shopVOX: its status, what's been paid and how long ago it was due. Check them, then press <b>Use all suggestions</b>, or tap a different one.</p>
             <div class="srows" id="sort-list"></div>
           </div>
         </div>
@@ -758,9 +855,11 @@
           <div class="views" role="group" aria-label="How to show orders">
             <button type="button" data-ov="board">Board</button><button type="button" data-ov="calendar">Calendar</button><button type="button" data-ov="list">List</button>
           </div>
-          <button class="btn" type="button" data-new>+ New Order</button>
+          <button class="btn head-new" type="button" data-new>+ New Sales Order</button>
         </div>
       </div>
+      <div class="ofilter" id="ofilter" role="group" aria-label="Show only"></div>
+      <div class="stage-tabs" id="stage-tabs" role="group" aria-label="Column"></div>
       <div id="ov-board" class="board-scroll"><div class="board" id="board"></div></div>
       <div id="ov-calendar" hidden>
         <div class="cal-head">
@@ -835,12 +934,13 @@
           <li><b>Today</b> is your list for the day. Press the pink button on a line when it's done (like <b>Ordered</b> or <b>Proof Sent</b>) and it goes away.</li>
           <li><b>Orders</b> shows every order three ways: <b>Board</b> (a column for each step), <b>Calendar</b> (what's due each day, and when each step should happen) and <b>List</b> (press a heading to sort).</li>
           <li><b>Website orders</b> show at the top of Today. If it's for an order you already have, press <b>Add to</b> that order (the app finds orders with the same email, phone, name or unit). Otherwise press <b>Make Sales Order</b>: it's made in shopVOX with everything they sent, photos included.</li>
-          <li><b>Orders from shopVOX</b> come in by themselves. The first time, tap where each one is (Proof Sent, Making It…) under <b>Where are these orders?</b></li>
+          <li><b>Orders from shopVOX</b> come in by themselves. Under <b>Where are these?</b> on Today, each one has a suggestion worked out from shopVOX (its status, what's paid and how long ago it was due). Tap the suggestion, pick something else, or press <b>Use all suggestions</b>.</li>
           <li>When an order is <b>Ready for Pickup</b>, the to-do list reminds you to call, shows what they still owe, and reminds you again if they haven't picked up.</li>
           <li>Need to remember something? Open the order and fill in <b>Remind me</b>. It shows on the to-do list that day.</li>
           <li>Press <b>Move to …</b> at the bottom of an order on the board to move it along. When the customer picks it up, press <b>Picked up</b>.</li>
           <li>Press an order to see or change anything. Changes save by themselves, and each order shows who changed what.</li>
-          <li><b>+ New Order</b> (top right) makes a new sales order in shopVOX with its items, and puts it on the board.</li>
+          <li><b>+ New Sales Order</b> (top of the menu, or the pink + at the bottom on a phone) makes a new sales order in shopVOX with its items, and puts it on the board. Type part of the customer's name and tap them in the list; a name shopVOX doesn't have is added as a new customer.</li>
+          <li>On <b>Orders</b>, the buttons under the title show only what's past due, due this week, owes money, on hold in shopVOX or not sorted yet. On a phone, tap a column name to see that column.</li>
           <li><b>Shopping List</b> shows every material still to buy, with the date to order it by.</li>
           <li>A <span class="late-txt">red outline</span> means something on that order is late.</li>
           <li>Pick <b>Light</b>, <b>Dark</b> or <b>Auto</b> at the bottom of the menu, or under your name at the top.</li>
@@ -897,9 +997,18 @@
       </form>
     </section>
   </main>
+  <div class="scrim" id="scrim" hidden></div>
+  <nav class="tabs" aria-label="Quick menu">
+    <a href="#today" data-tab="today"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>Today</span><i class="count" id="t-today"></i></a>
+    <a href="#orders" data-tab="orders"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg><span>Orders</span></a>
+    <button type="button" class="tab-new" data-new aria-label="New sales order"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    <a href="#shopping" data-tab="shopping" id="tab-shopping"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.8a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg><span>Shopping</span><i class="count" id="t-shop"></i></a>
+    <button type="button" id="more-btn" aria-label="More"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span></button>
+  </nav>
 </div>
 
 <dialog id="dlg" aria-labelledby="dlg-title">
+  <div class="toast" id="toast" role="status" hidden></div>
   <div class="dlg-head">
     <div style="min-width:0"><h2 id="dlg-title">Order</h2><p class="sub" id="dlg-sub"></p></div>
     <button class="x" type="button" id="dlg-close" aria-label="Close">×</button>
@@ -910,8 +1019,8 @@
       <summary>Customer and order details</summary>
       <div class="in">
         <div class="form-grid">
-          <label class="field"><span>Customer</span><input id="f-customer" autocomplete="off" list="customers"><datalist id="customers"></datalist></label>
-          <label class="field"><span>Due date</span><input id="f-due" type="date"></label>
+          <label class="field"><span>Customer</span><input id="f-customer" autocomplete="off" placeholder="Type a name or unit"><datalist id="customers"></datalist><span class="cust-hits" id="cust-hits" hidden></span></label>
+          <label class="field"><span>Due date</span><input id="f-due" type="date"><span class="choices due-quick" id="due-quick" hidden></span></label>
         </div>
         <label class="field"><span>What are we making?</span><input id="f-what" autocomplete="off" placeholder="e.g. Shadow box with flag and 8 medals"></label>
         <div class="form-grid">
@@ -931,9 +1040,9 @@
         <p class="muted" style="font-size:0.88rem">Tax is added by shopVOX. Items can only be added while making the order; to change them later, use shopVOX.</p>
       </div>
     </div>
-    <div class="group"><span class="label">Where is it?</span><div class="choices" id="c-stage"></div></div>
-    <div class="group"><span class="label">Proof</span><div class="choices" id="c-proof"></div></div>
-    <div class="group"><span class="label">Engraving (sent out)</span><div class="choices" id="c-engraving"></div></div>
+    <div class="group only-open"><span class="label">Where is it?</span><div class="choices" id="c-stage"></div></div>
+    <div class="group only-open"><span class="label">Proof</span><div class="choices" id="c-proof"></div></div>
+    <div class="group only-open"><span class="label">Engraving (sent out)</span><div class="choices" id="c-engraving"></div></div>
     <div class="group">
       <span class="label">Materials</span>
       <ul class="mats" id="mats"></ul>
@@ -967,7 +1076,7 @@
     <div class="dlg-foot">
       <button class="link-del" type="button" id="del">Remove from board</button>
       <span class="saved" id="saved" aria-live="polite"></span>
-      <button class="btn" type="button" id="create">Add to Board</button>
+      <button class="btn" type="button" id="create">Make Sales Order</button>
     </div>
   </div>
 </dialog>
@@ -1041,7 +1150,7 @@
   }
   $("login-form").onsubmit = async e => {
     e.preventDefault(); $("login-err").textContent = "";
-    try { await api("/api/orders/login", "POST", { email: $("l-email").value, password: $("l-pw").value }); $("l-pw").value = ""; load(); }
+    try { await api("/api/orders/login", "POST", { email: $("l-email").value, password: $("l-pw").value }); $("l-pw").value = ""; localStorage.removeItem("wp-board"); await load(); }
     catch (err) { $("login-err").textContent = err.message; }
   };
   $("setup-form").onsubmit = async e => {
@@ -1050,15 +1159,26 @@
     try { await api("/api/orders/setup", "POST", body); f.reset(); load(); }
     catch (err) { $("setup-err").textContent = err.message; }
   };
-  $("logout").onclick = async () => { await api("/api/orders/logout", "POST").catch(() => {}); me = null; showGate(false); };
+  $("logout").onclick = async () => { localStorage.removeItem("wp-board"); await api("/api/orders/logout", "POST").catch(() => {}); me = null; showGate(false); };
 
+  // Opens at once with the board from last time (kept on this device), then shows the fresh one
   async function start() {
-    const d = await api("/api/orders/me");
-    if (!d.user) return showGate(d.firstRun);
-    await load();
+    let c = null;
+    try { c = JSON.parse(localStorage.getItem("wp-board") || "null"); } catch {}
+    if (c && c.me && Array.isArray(c.jobs)) { try { await load(false, c); } catch { c = null; } }
+    if (!c) { const d = await api("/api/orders/me"); if (!d.user) return showGate(d.firstRun); }
+    $("loading").hidden = false;
+    try { await load(); }
+    catch (err) {
+      if (!/log in/i.test(err.message)) { if (!c) throw err; return; }
+      localStorage.removeItem("wp-board");
+      const d = await api("/api/orders/me").catch(() => ({}));
+      if (!d.user) showGate(!!d.firstRun);
+    } finally { $("loading").hidden = true; }
   }
-  async function load(sync = true) {
-    const d = await api("/api/orders/board");
+  async function load(sync = true, cached) {
+    const d = cached || await api("/api/orders/board");
+    if (!cached) try { localStorage.setItem("wp-board", JSON.stringify(d)); } catch {}
     me = d.me; jobs = d.jobs.map(j => j.stage === "quote" ? { ...j, stage: "new" } : j); web = d.web; today = d.today; shopvox = d.shopvox; nas = !!d.nas; designs = !!d.designs;
     LEAD = { ...LEAD, ...(d.settings || {}) }; delete LEAD.quoteFollow; webLeads = !!LEAD.webLeads; delete LEAD.webLeads;
     const first = $("app").hidden;
@@ -1075,7 +1195,7 @@
     if (first && may("email")) mailStatus();
     render(); fillSettings(); fillAccount();
     if (first) showView();   // a refresh keeps her place on the page
-    if (sync && shopvox) syncNow();
+    if (sync && shopvox && !cached) syncNow();
   }
 
   // ---------- menu ----------
@@ -1086,7 +1206,9 @@
     if (v === "designs" && !designs) v = "today";
     if (!VIEWS.includes(v) || (v === "team" && me.role !== "owner") || (v === "invoices" && (!shopvox || !may("money"))) || (v === "email" && !may("email"))) v = "today";
     for (const x of VIEWS) $("view-" + x).hidden = x !== v;
-    document.querySelectorAll(".side a").forEach(a => { if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    document.querySelectorAll(".side a, .tabs a").forEach(a => { if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    $("more-btn").style.color = ["today", "orders", "shopping"].includes(v) ? "" : "var(--accent)";
+    closeMore();
     if (v === "team") loadTeam();
     if (v === "quotes" || v === "invoices") loadList(v);
     if (v === "email") loadInbox(true);
@@ -1095,6 +1217,12 @@
     window.scrollTo(0, 0);
   }
   addEventListener("hashchange", () => { if (me) showView(); });
+  // Phones: the full menu opens from "More" in the bottom bar
+  function closeMore() { document.body.classList.remove("more-open"); $("scrim").hidden = true; }
+  $("more-btn").onclick = () => { document.body.classList.add("more-open"); $("scrim").hidden = false; };
+  $("scrim").onclick = closeMore; $("more-close").onclick = closeMore;
+  $("side").addEventListener("click", e => { if (e.target.closest("[data-new]")) closeMore(); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("more-open")) closeMore(); });
 
   // ---------- shopVOX ----------
   async function syncNow(now = false, quiet = false) {
@@ -1373,20 +1501,35 @@
   }
   function itemsTotal() { const t = draft.items.reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0); $("items-total").textContent = t ? `Total before tax: ${usd(t)}` : ""; }
   $("add-item").onclick = () => { draft.items.push({ name: "", qty: 1, price: "" }); drawItems(); $("it-n" + (draft.items.length - 1)).focus(); };
-  $("make-sv").onchange = e => { $("new-sv-parts").hidden = !e.target.checked; fillDialog(); };
-  let lookTimer;
+  $("make-sv").onchange = e => { $("new-sv-parts").hidden = !e.target.checked; $("create").textContent = e.target.checked ? "Make Sales Order" : "Add to Board"; $("cust-hits").hidden = true; fillDialog(); };
+  // Quick due dates for a new order
+  function drawDueQuick() {
+    const opts = [1, 2, 3, 4].map(w => { const d = toDate(today); d.setDate(d.getDate() + 7 * w); return [toStr(d), w === 1 ? "1 week" : w + " weeks"]; });
+    choiceButtons($("due-quick"), opts, draft ? draft.due : "", v => { $("f-due").value = v; change({ due: v }); drawDueQuick(); });
+  }
+  $("f-due").addEventListener("change", () => { if (draft) drawDueQuick(); });
+  let lookTimer, lookSeq = 0;
   $("f-customer").addEventListener("input", e => {
     if (!draft || !shopvox || !$("make-sv").checked) return;
     clearTimeout(lookTimer);
-    const q = e.target.value.trim();
-    if (q.length < 3 || found[q]) return;
+    const q = e.target.value.trim(), box = $("cust-hits");
+    if (found[q]) { box.hidden = false; box.innerHTML = `<span class="note ok">✓ ${esc(q)} is a shopVOX customer</span>`; return; }
+    if (q.length < 2) { box.hidden = true; return; }
+    box.hidden = false; box.innerHTML = `<span class="note">Looking in shopVOX…</span>`;
+    const seq = ++lookSeq;
     lookTimer = setTimeout(async () => {
-      try {
-        const d = await api(`/api/orders/sv/customers?q=${encodeURIComponent(q)}`);
-        d.customers.forEach(c => found[c.name] = c.id);
-        $("customers").innerHTML = d.customers.map(c => `<option value="${esc(c.name)}"></option>`).join("");
-      } catch (err) {}
-    }, 600);
+      let list = [];
+      try { list = (await api(`/api/orders/sv/customers?q=${encodeURIComponent(q)}`)).customers || []; } catch (err) {}
+      if (seq !== lookSeq || !draft) return;
+      list.forEach(c => found[c.name] = c.id);
+      box.innerHTML = list.slice(0, 8).map(c => `<button type="button" data-cust="${esc(c.name)}">${esc(c.name)}</button>`).join("") +
+        `<span class="note">${list.length ? "Tap the customer, or keep typing." : `No shopVOX customer called “${esc(q)}”.`} A name that isn't in shopVOX is added as a new customer.</span>`;
+      box.querySelectorAll("[data-cust]").forEach(b => b.onclick = () => {
+        $("f-customer").value = b.dataset.cust; draft.customer = b.dataset.cust;
+        box.innerHTML = `<span class="note ok">✓ ${esc(b.dataset.cust)} is a shopVOX customer</span>`;
+        $("f-what").focus();
+      });
+    }, 350);
   });
 
   // ---------- email (the shop's Outlook) ----------
@@ -1581,13 +1724,17 @@
   }
 
   // ---------- drawing ----------
-  let showAllTodo = false, showAllSort = false;
+  let showAllTodo = false, showAllSort = false, ofil = "all", pStage = localStorage.getItem("wp-pstage") || "new";
+  const onHold = j => /hold/i.test(j.sv_state || "");
+  const OFILTERS = in7 => [["all", "All open"], ["late", "Past due", j => j.due && j.due < today && j.stage !== "ready"],
+    ["week", "Due in 7 days", j => j.due && j.due >= today && j.due <= in7], ["owed", "Owes money", j => j.balance > 0],
+    ["hold", "On hold", onHold], ["unsorted", "Not sorted yet", unsorted]];
   function render() {
     const open = jobs.filter(j => j.stage !== "done");
     const list = tasks();
     $("hello-sub").textContent = `${toDate(today).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} · ${open.length} open order${open.length === 1 ? "" : "s"}`;
     const toSort = open.filter(unsorted).sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
-    $("n-today").textContent = (list.length + web.length + toSort.length) || "";
+    $("n-today").textContent = $("t-today").textContent = (list.length + web.length + toSort.length) || "";
     $("n-orders").textContent = open.length || "";
 
     // Number tiles at the top
@@ -1625,10 +1772,19 @@
     renderWeb();
     renderSort(toSort);
     const q = $("q").value.trim().toLowerCase();
-    const shown = open.filter(j => !q || [j.customer, j.so, j.what, j.phone, j.email].join(" ").toLowerCase().includes(q));
+    const found = open.filter(j => !q || [j.customer, j.so, j.what, j.phone, j.email].join(" ").toLowerCase().includes(q));
+    const fils = OFILTERS(in7);
+    if (!fils.some(f => f[0] === ofil)) ofil = "all";
+    $("ofilter").innerHTML = fils.map(([k, l, fn]) => { const n = fn ? found.filter(fn).length : found.length;
+      return (k === "all" || n || k === ofil) ? `<button type="button" class="${k}-f" data-of="${k}" aria-pressed="${k === ofil}">${l}<i>${n}</i></button>` : ""; }).join("");
+    $("ofilter").querySelectorAll("[data-of]").forEach(b => b.onclick = () => { ofil = b.dataset.of; render(); });
+    const fn = (fils.find(f => f[0] === ofil) || [])[2];
+    const shown = fn ? found.filter(fn) : found;
+    $("stage-tabs").innerHTML = STAGES.map(([key, label]) => `<button type="button" data-pst="${key}" aria-pressed="${key === pStage}">${label}<i>${shown.filter(j => j.stage === key).length}</i></button>`).join("");
+    $("stage-tabs").querySelectorAll("[data-pst]").forEach(b => b.onclick = () => { pStage = b.dataset.pst; localStorage.setItem("wp-pstage", pStage); render(); });
     $("board").innerHTML = STAGES.map(([key, label]) => {
       const here = shown.filter(j => j.stage === key);
-      return `<div class="col"><h3>${label}<span>${here.length}</span></h3><p class="hint">${STAGE_HINT[key]}</p>
+      return `<div class="col${key === pStage ? " on" : ""}"><h3>${label}<span>${here.length}</span></h3><p class="hint">${STAGE_HINT[key]}</p>
         ${here.map(j => card(j, list)).join("") || `<p class="empty-col">Nothing here</p>`}</div>`;
     }).join("");
     $("board").querySelectorAll("[data-id]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.id)));
@@ -1694,16 +1850,35 @@
   // ---------- Today: shopVOX orders nobody has sorted yet ----------
   const SORT_PICKS = [["Needs a proof", { stage: "new", proof: "" }], ["No proof needed", { stage: "new", proof: "not needed" }], ["Proof sent", { stage: "proof", proof: "sent" }],
     ["Approved", { stage: "approved", proof: "approved" }], ["Making it", { stage: "production", proof: "approved" }], ["Ready for pickup", { stage: "ready" }], ["Picked up", { stage: "done" }]];
+  // A best guess at where a shopVOX order is, from what shopVOX knows: its status, what's paid, and how long ago it was due
+  function suggest(j) {
+    const st = String(j.sv_state || "").toLowerCase(), late = j.due ? -daysFrom(j.due) : null;
+    const paid = j.total > 0 && !(j.balance > 0);
+    if (/process/.test(st)) return [4, "shopVOX says it's in process"];
+    if (paid && late !== null && late > 7) return [6, `Paid in full and was due ${late} days ago`];
+    if (/hold/.test(st)) return [2, "On hold in shopVOX, so it's probably waiting on the customer"];
+    if (paid) return [4, "Already paid in full"];
+    if (late !== null && late > 21) return [5, `Was due ${late} days ago and isn't paid yet, so it's probably done and waiting to be picked up`];
+    if (late !== null && late > 0) return [2, "It's past due, so the proof has probably gone out"];
+    return [0, j.due ? "Not due yet" : "New order with no due date"];
+  }
+  async function sortJob(j, n) {
+    const d = await api(`/api/orders/board/${j.id}`, "PUT", { ...SORT_PICKS[n][1] });
+    jobs = jobs.map(x => x.id === j.id ? d.job : x);
+  }
   function renderSort(toSort) {
     $("sort").hidden = !toSort.length;
     $("sort-n").textContent = toSort.length;
+    $("sort-all").hidden = !may("edit");
     const MAX = 8, shown = showAllSort ? toSort : toSort.slice(0, MAX);
-    $("sort-list").innerHTML = shown.map(j => `<div class="srow">
+    $("sort-list").innerHTML = shown.map(j => { const [n, why] = suggest(j); return `<div class="srow">
       <span class="what" data-open="${j.id}"><span class="one-line"><b>${esc(j.customer || "Order")}</b>${j.so ? ` <span class="muted">· SO ${esc(j.so)}</span>` : ""}</span>
-        <span class="one-line muted">${esc(j.what || "No description")}</span></span>
+        <span class="one-line muted">${esc(j.what || "No description")}</span>
+        <span class="why">${j.sv_state ? `shopVOX: <b>${esc(j.sv_state)}</b> · ` : ""}${j.balance > 0 ? `<b>${usd(j.balance)}</b> owed · ` : j.total > 0 ? "Paid · " : ""}${esc(why)}</span></span>
       <span class="due${j.due && j.due < today ? " late-txt" : ""}">${j.due ? (j.due < today ? "Was due " : "Due ") + shortDate(j.due) : "No due date"}</span>
-      <select data-pick="${j.id}" aria-label="Where is ${esc(j.customer || "this order")}?"><option value="">Where is it?</option>${SORT_PICKS.map(([l], n) => `<option value="${n}">${l}</option>`).join("")}</select>
-    </div>`).join("") +
+      <span class="pick"><button class="btn small" type="button" data-sug="${j.id}:${n}">${esc(SORT_PICKS[n][0])}</button>
+      <select data-pick="${j.id}" aria-label="Somewhere else for ${esc(j.customer || "this order")}"><option value="">Something else…</option>${SORT_PICKS.map(([l], i) => i === n ? "" : `<option value="${i}">${l}</option>`).join("")}</select></span>
+    </div>`; }).join("") +
       (toSort.length > MAX ? `<p class="more"><button class="linkbtn" type="button" id="sort-more">${showAllSort ? "Show fewer" : `Show all ${toSort.length}`}</button></p>` : "");
     if ($("sort-more")) $("sort-more").onclick = () => { showAllSort = !showAllSort; render(); };
     $("sort-list").querySelectorAll("[data-pick]").forEach(sel => sel.onchange = async () => {
@@ -1715,6 +1890,26 @@
       try { await saveJob(j.id, change); } catch (err) { alert(err.message); render(); }
     });
     $("sort-list").querySelectorAll("[data-open]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.open)));
+    $("sort-list").querySelectorAll("[data-sug]").forEach(b => b.onclick = async () => {
+      const [id, n] = b.dataset.sug.split(":").map(Number), j = jobs.find(x => x.id === id);
+      if (SORT_PICKS[n][1].stage === "done" && !confirm(`Has ${j.customer || "the customer"} picked up their order? It leaves the board (it stays open in shopVOX until you close it there).`)) return;
+      b.disabled = true;
+      try { await sortJob(j, n); render(); } catch (err) { alert(err.message); b.disabled = false; }
+    });
+    $("sort-all").onclick = async () => {
+      const picks = toSort.map(j => [j, suggest(j)[0]]), gone = picks.filter(([, n]) => SORT_PICKS[n][1].stage === "done").length;
+      const counts = {}; picks.forEach(([, n]) => counts[SORT_PICKS[n][0]] = (counts[SORT_PICKS[n][0]] || 0) + 1);
+      if (!confirm(`Sort all ${picks.length} orders with the suggestions?\n\n${Object.entries(counts).map(([l, c]) => `${l}: ${c}`).join("\n")}${gone ? `\n\nThe ${gone} marked Picked up leave the board. Nothing changes in shopVOX.` : ""}`)) return;
+      const btn = $("sort-all"); btn.disabled = true;
+      let done = 0, bad = 0;
+      const queue = picks.slice();
+      await Promise.all([0, 1, 2, 3].map(async () => {
+        for (let p; (p = queue.shift());) { try { await sortJob(p[0], p[1]); } catch { bad++; } btn.textContent = `Sorting… ${++done} of ${picks.length}`; }
+      }));
+      btn.disabled = false; btn.textContent = "Use all suggestions";
+      render();
+      if (bad) alert(`${bad} didn't save. Try again for those.`);
+    };
   }
 
   // ---------- Today: the next 2 weeks, by day ----------
@@ -2499,7 +2694,8 @@
 
   function card(j, list) {
     const flags = [];
-    if (unsorted(j)) flags.push(["yellow", "Where is it? Tap to say"]);
+    if (onHold(j)) flags.push(["hold", "On hold in shopVOX"]);
+    if (unsorted(j)) flags.push(["yellow", "Not sorted: " + SORT_PICKS[suggest(j)[0]][0] + "?"]);
     else if (j.proof === "sent") flags.push(["yellow", "Waiting on proof OK"]);
     else if (!j.proof && j.stage === "new") flags.push(["", "Proof not sent"]);
     const need = j.materials.filter(m => m.status === "need").length, ordered = j.materials.filter(m => m.status === "ordered").length;
@@ -2516,7 +2712,7 @@
     const at = STAGES.findIndex(([k]) => k === j.stage);
     const next = at === STAGES.length - 1 ? ["done", "Picked up ✓"] : at >= 0 ? [STAGES[at + 1][0], "Move to " + STAGES[at + 1][1] + " →"] : null;
     return `<div class="card-wrap${late ? " late" : ""}"><button class="job" type="button" data-id="${j.id}" aria-label="Open ${esc(j.customer || "order")}">
-      <span class="top"><span>${j.so ? "SO " + esc(j.so) : "&nbsp;"}</span><span class="${late ? "late-txt" : ""}">${esc(dueWords(j.due))}</span></span>
+      <span class="top"><span>${j.so ? "<b>SO " + esc(j.so) + "</b>" : "&nbsp;"}</span><span class="${late ? "late-txt" : ""}">${esc(dueWords(j.due))}</span></span>
       <span class="who">${esc(j.customer || "No name")}</span>
       ${j.what ? `<span class="what">${esc(j.what)}</span>` : ""}
       ${flags.length ? `<span class="flags">${flags.map(([c, t]) => `<span class="flag ${c}">${esc(t)}</span>`).join("")}</span>` : ""}
@@ -2528,7 +2724,7 @@
     for (const j of jobs) if (j.stage !== "done") j.materials.forEach((m, i) => { if (m.status !== "in") rows.push({ j, m, i, by: keyDates(j).materials || "" }); });
     const need = rows.filter(r => r.m.status === "need").sort((a, b) => (a.by || "9").localeCompare(b.by || "9"));
     const coming = rows.filter(r => r.m.status === "ordered");
-    $("n-shop").textContent = need.length || "";
+    $("n-shop").textContent = $("t-shop").textContent = need.length || "";
     const table = (list, btn, next) => `<div class="table-scroll"><table class="list"><thead><tr><th>Material</th><th>For</th><th>Order by</th><th><span class="sr-only">Action</span></th></tr></thead><tbody>
       ${list.map(r => `<tr><td><b>${esc(r.m.name)}</b></td><td>${esc(r.j.customer)}${r.j.so ? ` <span class="muted">SO ${esc(r.j.so)}</span>` : ""}</td>
         <td class="${r.by && r.by < today && next === "ordered" ? "late-txt" : ""}">${r.by ? nice(r.by) : "No due date"}</td>
@@ -2558,7 +2754,12 @@
   function openNew(pre = {}) {
     current = null;
     draft = { customer: "", due: "", what: "", so: "", phone: "", email: "", notes: "", stage: "new", proof: "", engraving: "", materials: [], ...pre };
-    $("dlg-title").textContent = "New Order"; $("dlg-sub").textContent = pre.request_id ? "From the website" : "";
+    const toSv = !!shopvox && may("shopvox");
+    dlgEl.classList.add("is-new");
+    $("dlg-title").textContent = toSv ? "New Sales Order" : "New Order";
+    $("dlg-sub").textContent = pre.request_id ? "From the website" : toSv ? "Made in shopVOX and put on the board" : "";
+    $("create").textContent = toSv ? "Make Sales Order" : "Add to Board";
+    $("due-quick").hidden = false; $("cust-hits").hidden = true; drawDueQuick();
     draft.items = [{ name: "", qty: 1, price: "" }];
     $("details-fold").open = true; $("quick").hidden = true; $("from-web").hidden = true; $("sv-owns").hidden = true;
     $("dates-box").hidden = true; $("remind-box").hidden = true;
@@ -2570,6 +2771,7 @@
   function openJob(j) {
     if (!j) return;
     current = j; draft = null;
+    dlgEl.classList.remove("is-new"); $("due-quick").hidden = true; $("cust-hits").hidden = true;
     $("dlg-title").textContent = j.customer || "Order";
     $("new-sv").hidden = true; $("dates-box").hidden = false; $("remind-box").hidden = false;
     $("details-fold").open = !j.customer && !j.sv_id; $("sv-owns").hidden = !j.sv_id;
@@ -2634,7 +2836,8 @@
       jobFiles(c);
     } else $("job-files").hidden = true;
   }
-  let savedTimer;
+  let savedTimer, toastTimer;
+  function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.hidden = true, 5000); }
   function flashSaved() { $("saved").textContent = "Saved ✓"; clearTimeout(savedTimer); savedTimer = setTimeout(() => $("saved").textContent = "", 2500); }
   async function change(c) {
     if (draft) { Object.assign(draft, c); fillDialog(); return; }
@@ -2670,9 +2873,10 @@
             items: draft.items.filter(it => it.name.trim()) })
         : await api("/api/orders/board", "POST", draft);
       $("create").disabled = false;
-      if (toSv) alert(`Sales order ${d.job.so} is made in shopVOX and on the board.`);
       jobs.push(d.job); web = web.filter(w => w.id !== draft.request_id);
       dlgEl.close(); render();
+      openJob(d.job);
+      toast(toSv ? `✓ Sales order ${d.job.so} is made in shopVOX and on the board` : "✓ Added to the board");
     } catch (err) { $("saved").textContent = err.message; $("create").disabled = false; }
   };
   $("del").onclick = async () => {
@@ -2681,7 +2885,7 @@
     jobs = jobs.filter(j => j.id !== current.id); dlgEl.close(); render();
   };
   $("dlg-close").onclick = () => dlgEl.close();
-  dlgEl.addEventListener("close", () => { current = null; draft = null; });
+  dlgEl.addEventListener("close", () => { if (!dlgEl.open) { current = null; draft = null; } });
   document.querySelectorAll("[data-new]").forEach(b => b.onclick = () => openNew());
 
   start().catch(err => { if (!/log in/i.test(err.message)) { showGate(false); $("login-err").textContent = err.message; } });
