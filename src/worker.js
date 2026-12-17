@@ -320,6 +320,10 @@ async function keysRoute(request, env, url, path, m, user) {
               const t = await get(`${base}/thumb/${own[0].id}`), type = t ? t.headers.get("Content-Type") || "" : "";
               const size = t && t.ok ? (await t.arrayBuffer()).byteLength : 0;
               if (t && t.ok && /^image\//.test(type) && size < 1500) say(false, `Design Search sends empty pictures (${size} bytes each). On the shop computer, open Design Search and remake its previews.`);
+              else if (t && t.status >= 300 && t.status < 400 && t.headers.get("location")) {
+                const where = (() => { try { return new URL(t.headers.get("location"), base).host; } catch { return "another address"; } })();
+                say(false, `Design Search sends picture requests to ${where}, an address only computers inside the shop can open. The app draws those pictures from the NAS instead (see the browser check below). To use Design Search's own pictures, its setting that sends people to ${where} needs turning off on the shop computer.`);
+              }
               else say(!!(t && t.ok && /^image\//.test(type)), t && t.ok && /^image\//.test(type) ? `A Design Search picture came through fine (${Math.round(size / 1024)} KB).` :
                 `Design Search's pictures aren't coming through (${t ? t.status + " " + type + (t.headers.get("location") ? " → " + t.headers.get("location").slice(0, 100) : "") : "no answer"}). On the shop computer, open Design Search and let it finish making previews, then try again.`);
             } else if (res.length) say(false, "Design Search hasn't made any pictures yet. On the shop computer, open Design Search and run its preview step (it makes the pictures for every design).");
