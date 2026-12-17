@@ -303,7 +303,7 @@ async function keysRoute(request, env, url, path, m, user) {
       if (g === "previews") {
         const steps = [], say = (ok, text) => steps.push({ ok, text });
         const acc = live.NAS_ACCESS_ID ? { "CF-Access-Client-Id": live.NAS_ACCESS_ID, "CF-Access-Client-Secret": live.NAS_ACCESS_SECRET || "" } : {};
-        const get = async (u, h = acc) => { try { return await fetch(u, { headers: h, redirect: "manual", signal: AbortSignal.timeout(20000) }); } catch { return null; } };
+        const get = async (u, h = acc) => { try { return await fetchSameHost(u, { method: "GET", headers: h, signal: AbortSignal.timeout(20000) }); } catch { return null; } };
         if (!live.SEARCH_URL) say(false, "Design Search isn't connected, so there's nothing to show. Fill in the Design Search address under Keys & logins.");
         else {
           const base = live.SEARCH_URL.replace(/\/+$/, "");
@@ -321,7 +321,7 @@ async function keysRoute(request, env, url, path, m, user) {
               const size = t && t.ok ? (await t.arrayBuffer()).byteLength : 0;
               if (t && t.ok && /^image\//.test(type) && size < 1500) say(false, `Design Search sends empty pictures (${size} bytes each). On the shop computer, open Design Search and remake its previews.`);
               else say(!!(t && t.ok && /^image\//.test(type)), t && t.ok && /^image\//.test(type) ? `A Design Search picture came through fine (${Math.round(size / 1024)} KB).` :
-                `Design Search's pictures aren't coming through (${t ? t.status + " " + type : "no answer"}). On the shop computer, open Design Search and let it finish making previews, then try again.`);
+                `Design Search's pictures aren't coming through (${t ? t.status + " " + type + (t.headers.get("location") ? " → " + t.headers.get("location").slice(0, 100) : "") : "no answer"}). On the shop computer, open Design Search and let it finish making previews, then try again.`);
             } else if (res.length) say(false, "Design Search hasn't made any pictures yet. On the shop computer, open Design Search and run its preview step (it makes the pictures for every design).");
           }
         }
@@ -3024,6 +3024,26 @@ async function fileInside(env, p) {
   return out;
 }
 
+// Follow the shop computer's own redirects (same address only, the Access key kept on each hop).
+// A redirect to Cloudflare's login page means the lock really is blocking: that comes back as it is.
+async function fetchSameHost(u, init, hops = 4) {
+  let r = await fetch(u, { ...init, redirect: "manual" });
+  for (let n = 0; n < hops && r.status >= 300 && r.status < 400; n++) {
+    const loc = r.headers.get("location") || "";
+    if (!loc || /cloudflareaccess|cdn-cgi\/access/.test(loc)) break;
+    const next = new URL(loc, u), here = new URL(u);
+    // Behind the tunnel the program may point at its own inside address (localhost, 192.168…) or at http://
+    if (next.host !== here.host) {
+      if (next.hostname === here.hostname || /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\])/.test(next.hostname)) { next.protocol = here.protocol; next.host = here.host; }
+      else break;
+    }
+    if (next.protocol !== here.protocol) next.protocol = here.protocol;
+    u = next.href;
+    r = await fetch(u, { ...init, method: init.method === "POST" && [301, 302, 303].includes(r.status) ? "GET" : init.method, body: [307, 308].includes(r.status) ? init.body : undefined, redirect: "manual" });
+  }
+  return r;
+}
+
 // ---------- Design search: the shop's own search website on the shop computer (start_search_server.bat) ----------
 // Reached through the Cloudflare tunnel (SEARCH_URL, locked by the same Access service token as the NAS).
 // Only looking things up is passed on: moving, renaming and other changes stay on the shop computer.
@@ -3056,10 +3076,16 @@ async function designsRoute(request, env, url, path, m, user) {
   const down = "The design search on the shop computer isn't answering. Make sure that computer is on and Design Search is running.";
   let r;
   try {
-    r = await fetch(`${env.SEARCH_URL.replace(/\/+$/, "")}/${rest}${url.search}`, { method: m, headers, body: m === "POST" ? request.body : undefined,
-      redirect: "manual", signal: AbortSignal.timeout(long ? 300000 : 30000) });
+    // A POST body can only be sent once, so only GETs follow redirects
+    const init = { method: m, headers, body: m === "POST" ? request.body : undefined, signal: AbortSignal.timeout(long ? 300000 : 30000) };
+    const u = `${env.SEARCH_URL.replace(/\/+$/, "")}/${rest}${url.search}`;
+    r = m === "GET" ? await fetchSameHost(u, init) : await fetch(u, { ...init, redirect: "manual" });
   } catch { return json({ error: down }, 502); }
-  if (r.status >= 300 && r.status < 400) return json({ error: "Design search is blocked by Cloudflare Access. Add its address to the NAS Access app." }, 502);
+  if (r.status >= 300 && r.status < 400) {
+    const loc = r.headers.get("location") || "";
+    return json({ error: /cloudflareaccess|cdn-cgi\/access/.test(loc) ? "Design search is blocked by Cloudflare Access. Add its address to the NAS Access app."
+      : `Design search sent the app somewhere else (${r.status}${loc ? " to " + loc.slice(0, 120) : ""}).` }, 502);
+  }
   if ([502, 503, 504, 530].includes(r.status)) return json({ error: down }, 502);
   if (!r.ok) {
     let msg = "";
