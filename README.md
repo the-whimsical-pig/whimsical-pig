@@ -333,6 +333,8 @@ How it's wired (nothing on the router is opened):
 - **Cloudflare Tunnel** `shop-desktop` (cloudflared service on the desktop) publishes it at `nas.thewhimsicalpig.com` → `http://localhost:8080`.
 - **Cloudflare Access** app "NAS" lets only the service token "orders app" through, so the address can't be opened in a browser; people reach the files through the order app's own logins.
 - **Worker settings:** `NAS_URL` (text), secrets `NAS_USER`, `NAS_PASS` (the rclone WebDAV login), `NAS_ACCESS_ID`, `NAS_ACCESS_SECRET` (the service token).
+- **Previews (optional helper):** `tools/nas-preview.ps1` runs on the desktop as the service **NASPreview** (NSSM, Windows PowerShell 5.1, settings in `C:\rclone\nas-preview.json`: server, shares, its own NAS login, and the wpapp login it checks). It asks Windows for the same picture File Explorer shows (photos shrunk to 1600px, CorelDRAW/Wilcom files when those programs are installed) and serves it on port 8081, published by the tunnel at `nas-preview.thewhimsicalpig.com` (added to the same Access app). Worker text variable `NAS_PREVIEW_URL`. Without it, photos open full size and other files just download.
+- Previews are kept 30 days and opened files (up to 25 MB) 7 days in Cloudflare's cache, keyed by the file's last-changed time, so a changed file is fetched fresh.
 - Folder lists are kept 3 minutes (uploads and changes refresh them right away). Search looks through the open folder and the folders inside it, up to 30 folders per search.
 - If Files says it can't reach the NAS: check the desktop is on, and in Windows Services that "NAS for orders app" and "Cloudflared agent" are Running.
 
