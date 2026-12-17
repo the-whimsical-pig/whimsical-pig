@@ -756,7 +756,7 @@
   }
   /* Settings */
   .set-tiles, .set-tabs { max-width: 980px; }
-  .set-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .set-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 16px; }
   .set-tile { display: grid; grid-template-columns: auto 1fr; column-gap: 9px; row-gap: 2px; align-items: center; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; color: var(--text); font: inherit; box-shadow: var(--shadow); }
   .set-tile:hover { background: var(--hover); }
   .set-tile .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted-c); }
@@ -930,7 +930,7 @@
   .pick-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--line); }
   .pick-foot .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 0.85rem; }
   /* ---------- Depth: layered surfaces, soft light, a little color ---------- */
-  :root, [data-theme="light"] {
+  html:not([data-theme="dark"]) {
     --page: #f4eef1; --col: #ece2e7;
     --line: rgba(60, 30, 42, 0.11);
     --shadow: 0 1px 1px rgba(60, 25, 40, 0.04), 0 2px 6px rgba(60, 25, 40, 0.05), 0 10px 24px -8px rgba(60, 25, 40, 0.10);
@@ -943,6 +943,7 @@
     --grad-pink: linear-gradient(135deg, #f2a9c1 0%, #d97b9c 100%);
   }
   body { background: radial-gradient(1200px 500px at 85% -10%, rgba(233, 148, 178, 0.16), transparent 60%), radial-gradient(900px 400px at -10% 110%, rgba(233, 148, 178, 0.10), transparent 60%), var(--page); background-attachment: fixed; }
+  [data-theme="dark"] body { background: radial-gradient(1200px 500px at 85% -10%, rgba(233, 148, 178, 0.07), transparent 60%), var(--page); background-attachment: fixed; }
   .bar { background: linear-gradient(180deg, #1b1216 0%, #0f0a0c 100%); box-shadow: 0 1px 0 rgba(233, 148, 178, 0.35), 0 6px 18px rgba(0, 0, 0, 0.18); }
   .side { background: color-mix(in srgb, var(--side) 88%, transparent); backdrop-filter: blur(8px); box-shadow: 1px 0 0 var(--line), 6px 0 24px -18px rgba(60, 25, 40, 0.25); border-right: 0; }
   .side a { position: relative; transition: background 0.15s, color 0.15s; }
@@ -981,6 +982,81 @@
   .wz-chip.on { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
   .tab-new { background: var(--grad-pink) !important; box-shadow: 0 6px 18px rgba(196, 87, 122, 0.45) !important; }
   .tabs { box-shadow: 0 -6px 24px -12px rgba(60, 25, 40, 0.35); }
+  /* ---------- New sales order: its own full page, roomy and easy to read ---------- */
+  dialog#dlg.wizard { overflow-x: hidden; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; box-shadow: none; background: var(--page); font-size: 1.08rem; overflow: auto; }
+  dialog#dlg.wizard::backdrop { background: var(--page); }
+  dialog#dlg.wizard .dlg-head { background: linear-gradient(180deg, #1b1216 0%, #0f0a0c 100%); color: var(--cream); border: 0; padding: 12px max(20px, calc((100vw - 1120px) / 2)); box-shadow: 0 1px 0 rgba(233, 148, 178, 0.35); }
+  dialog#dlg.wizard .dlg-head h2 { color: var(--cream); font-size: 1.7rem; }
+  dialog#dlg.wizard .dlg-head .sub { color: #cdb9c1; font-size: 0.95rem; }
+  dialog#dlg.wizard #dlg-close { width: auto; height: 42px; border-radius: 10px; padding: 0 16px; font: 700 0.95rem var(--sans); background: transparent; color: var(--cream); border-color: rgba(255, 255, 255, 0.3); }
+  dialog#dlg.wizard #dlg-close::before { content: "Cancel"; }
+  dialog#dlg.wizard #dlg-close { font-size: 0; } dialog#dlg.wizard #dlg-close::before { font-size: 0.95rem; }
+  dialog#dlg.wizard .dlg-body { max-width: 1120px; margin: 0 auto; padding: 0 20px; min-height: calc(100dvh - 70px); display: flex; flex-direction: column; }
+  dialog#dlg.wizard #wz { flex: 1; display: grid; align-content: start; gap: 0; }
+  dialog#dlg.wizard #wz[hidden] { display: none; }
+  dialog#dlg.wizard .wz-steps { position: sticky; top: 66px; z-index: 2; background: var(--page); margin: 0; padding: 16px 0 14px; }
+  dialog#dlg.wizard .wz-steps button { font-size: 0.98rem; padding: 10px 12px; }
+  dialog#dlg.wizard .wz-steps i { width: 30px; height: 30px; font-size: 0.9rem; }
+  dialog#dlg.wizard .wz-pane { background: var(--card); border-radius: 18px; box-shadow: var(--shadow); padding: 26px 28px 28px; margin-top: 6px; gap: 20px; }
+  dialog#dlg.wizard .wz-h { font-size: 2rem; }
+  dialog#dlg.wizard .wz-types { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+  dialog#dlg.wizard .wz-type img { height: 120px; }
+  dialog#dlg.wizard .wz-type b { font-size: 1.08rem; }
+  dialog#dlg.wizard .wz-type span { font-size: 0.9rem; }
+  dialog#dlg.wizard .wz-chip { min-height: 46px; padding: 9px 18px; font-size: 0.98rem; }
+  dialog#dlg.wizard .field > span, dialog#dlg.wizard .field > label, dialog#dlg.wizard label.field, dialog#dlg.wizard .wz-q .field > span { font-size: 0.98rem; }
+  dialog#dlg.wizard input:not([type=checkbox]):not([type=radio]), dialog#dlg.wizard select, dialog#dlg.wizard textarea { font-size: 1.05rem; min-height: 50px; }
+  dialog#dlg.wizard .dlg-foot { margin: 18px calc(-1 * max(20px, (100vw - 1120px) / 2 + 20px)) 0; padding: 14px max(20px, calc((100vw - 1120px) / 2 + 20px)); background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(8px); box-shadow: 0 -8px 24px -16px rgba(0, 0, 0, 0.4); }
+  dialog#dlg.wizard .dlg-foot .btn { min-height: 50px; font-size: 1.02rem; padding: 12px 24px; }
+  dialog#dlg.wizard .wz-sum { font-size: 1.1rem; }
+  dialog#dlg.wizard .wz-steps { position: static; }
+  dialog#dlg.wizard #create { margin-left: 12px; }
+  /* Before the Review step, Make Sales Order is a quiet shortcut; Next is the main button */
+  dialog#dlg.wizard:not([data-wz-at="review"]) #create { background: var(--card); color: var(--text); border: 1px solid var(--field); box-shadow: none; filter: none; }
+  dialog#dlg.wizard #wz-next { margin-left: auto; }
+  /* Items: the name gets the room, numbers line up on the right */
+  .items { table-layout: auto; width: 100%; }
+  .items th:first-child, #new-items > tr > td:first-child { width: 100%; }
+  #new-items > tr > td:first-child input { width: 100%; }
+  #new-items .qty { width: 80px; } #new-items .price { width: 120px; }
+  .items th.num, .items td.num { text-align: right; padding-left: 12px; white-space: nowrap; }
+  #new-items > tr > td { vertical-align: middle; }
+  #new-items .it-acts { white-space: nowrap; text-align: right; padding-left: 12px; }
+  /* Order window materials: name, supplier, status and Remove on one tidy line */
+  .mats li { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(150px, 190px) auto auto; align-items: center; gap: 10px; }
+  .mats li .choices { flex-wrap: nowrap; }
+  .mats li.muted { display: block; } .mats .sup-pick select { width: 100%; }
+  @media (max-width: 760px) { .mats li { grid-template-columns: 1fr auto; } .mats li .choices { grid-column: 1 / -1; flex-wrap: wrap; } }
+  @media (max-width: 700px) {
+    dialog#dlg.wizard .wz-pane { padding: 18px 16px 20px; border-radius: 14px; }
+    dialog#dlg.wizard .wz-h { font-size: 1.5rem; }
+    dialog#dlg.wizard .dlg-body { padding: 0 12px; }
+    dialog#dlg.wizard .dlg-foot { margin: 14px -12px 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+    dialog#dlg.wizard .wz-types { grid-template-columns: 1fr 1fr; gap: 10px; }
+    dialog#dlg.wizard .wz-type img { height: 80px; }
+    dialog#dlg.wizard .wz-type b { font-size: 0.98rem; }
+  }
+  /* Fix a problem / Keys & logins */
+  .fix-list { display: grid; gap: 8px; }
+  .fix-q { border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  .fix-q > summary { cursor: pointer; padding: 14px 16px; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: 10px; }
+  .fix-q > summary::after { content: "›"; color: var(--muted-c); transition: transform 0.15s; }
+  .fix-q[open] > summary::after { transform: rotate(90deg); }
+  .fix-q .in { padding: 0 16px 16px; }
+  .fix-q ol { padding-left: 22px; display: grid; gap: 6px; }
+  .keys-box { display: grid; gap: 12px; }
+  .key-grp { border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 12px; background: var(--card); }
+  .key-grp h3 { font-size: 1.15rem; display: flex; align-items: center; gap: 10px; }
+  .key-grp h3 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted-c); }
+  .key-grp.ok h3 .dot { background: var(--ok); } .key-grp.warn h3 .dot { background: #d99a1e; } .key-grp.bad h3 .dot { background: var(--late); }
+  .key-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .key-fields .field small { color: var(--muted-c); font-size: 0.8rem; }
+  .key-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .key-msg { font-weight: 700; }
+  .key-msg.ok { color: var(--ok); } .key-msg.bad { color: var(--late); }
+  .key-grp details summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+  .key-grp details ol { padding-left: 22px; display: grid; gap: 6px; margin-top: 8px; }
+  .keys-note { font-size: 0.85rem; margin-top: 10px; }
   @media (prefers-reduced-motion: reduce) { .card-wrap, .btn, .set-tile, .wz-type, .wz-chip { transition: none !important; transform: none !important; } }
 </style>
 </head>
@@ -1248,6 +1324,7 @@
         <button type="button" class="set-tile" data-set-go="connect" id="tile-sv"><span class="dot"></span><b>shopVOX</b><span class="t-v" id="tile-sv-v">…</span></button>
         <button type="button" class="set-tile" data-set-go="connect" id="tile-mail" hidden><span class="dot"></span><b>Email</b><span class="t-v" id="tile-mail-v">…</span></button>
         <button type="button" class="set-tile" data-set-go="pricing" id="tile-pb"><span class="dot"></span><b>Price lists</b><span class="t-v" id="tile-pb-v">…</span></button>
+        <button type="button" class="set-tile" data-set-go="keys" id="tile-nas" hidden><span class="dot"></span><b>NAS files</b><span class="t-v" id="tile-nas-v">…</span></button>
         <button type="button" class="set-tile" data-set-go="suppliers" id="tile-sup"><span class="dot"></span><b>Suppliers</b><span class="t-v" id="tile-sup-v">…</span></button>
       </div>
       <div class="set-tabs" role="tablist" aria-label="Settings sections">
@@ -1255,6 +1332,7 @@
         <button type="button" role="tab" data-set-tab="pricing">Pricing &amp; products</button>
         <button type="button" role="tab" data-set-tab="suppliers">Suppliers</button>
         <button type="button" role="tab" data-set-tab="reminders">Reminders</button>
+        <button type="button" role="tab" data-set-tab="keys" id="tab-keys" hidden>Fix a problem</button>
         <button type="button" role="tab" data-set-tab="help">Help</button>
       </div>
 
@@ -1288,7 +1366,7 @@
             <div class="set-card-head"><div><h2>Products</h2><p class="muted">Learned from your shopVOX sales orders.</p></div><span class="chip-st" id="prod-chip"></span></div>
             <div class="set-stats" id="prod-stats"></div>
             <p class="muted set-line" id="prod-status"></p>
-            <div class="form-foot"><span class="muted">Each order you open teaches it too.</span><button class="btn white" type="button" id="prod-learn">Learn products from shopVOX</button></div>
+            <div class="form-foot"><span class="muted">Each order you open teaches it too.</span><button class="btn white" type="button" id="prod-learn">Read past orders from shopVOX</button></div>
             <details class="fold"><summary>Why does it learn them?</summary><div class="in"><p class="muted">New sales orders offer the shop's shopVOX products, with the same fields (like Plate Style) and the last price used. shopVOX doesn't let other apps read its product list, so the app learns them from your sales orders. The button reads the last few hundred at once (about 20 shopVOX calls each step).</p></div></details>
           </div>
         </div>
@@ -1323,6 +1401,18 @@
             <label class="lead-row lead-wide" id="leads-row"><span>Also send website orders to shopVOX as sales leads<br><span class="muted" style="font-size:0.88rem">Website orders always show on Today. Once you make sales orders from Today, turn this off so shopVOX doesn't fill up with leads.</span></span><input type="checkbox" name="webLeads" style="width:22px;height:22px;accent-color:var(--pink-deep)"></label>
             <div class="form-foot"><span class="saved" id="lead-saved" aria-live="polite"></span><button class="btn" type="submit" id="lead-save">Save</button></div>
           </form>
+        </div>
+      </div>
+
+      <div class="set-pane" data-pane="keys" hidden>
+        <div class="panel set-card">
+          <div class="set-card-head"><div><h2>Something not working?</h2><p class="muted">Pick what's wrong. Each one tells you what to do, step by step.</p></div></div>
+          <div class="fix-list" id="fix-list"></div>
+        </div>
+        <div class="panel set-card">
+          <div class="set-card-head"><div><h2>Keys &amp; logins</h2><p class="muted">The passwords and keys the app uses to talk to shopVOX, the NAS and Outlook. Paste a new one here when one changes. Only owners see this page.</p></div></div>
+          <div id="keys-box" class="keys-box"><p class="muted">Loading…</p></div>
+          <p class="muted keys-note">Saved keys are kept safe on the server and never shown again (you'll only see the last 4 letters). <b>Use the old one</b> goes back to the key that was set up with the website.</p>
         </div>
       </div>
 
@@ -1705,8 +1795,10 @@
     else {
       const bad = shopvox.at && !shopvox.ok;
       const t = bad ? "Can't reach it right now" : shopvox.at ? "Checked " + ago(shopvox.at) : "Connected";
-      tile("tile-sv", bad ? "bad" : "ok", t); chip("sv-chip", bad ? "bad" : "ok", bad ? "Problem" : "Connected");
-      $("sv-help-short").innerHTML = bad ? `Couldn't reach shopVOX (${esc(shopvox.error || "")}). Everything here still works; orders update again once it's back.`
+      const owner = me && me.role === "owner";
+      tile("tile-sv", bad ? "bad" : "ok", bad && owner ? "Problem · tap to fix" : t); chip("sv-chip", bad ? "bad" : "ok", bad ? "Problem" : "Connected");
+      $("tile-sv").dataset.setGo = bad && owner ? "keys" : "connect";
+      $("sv-help-short").innerHTML = bad ? `Couldn't reach shopVOX (${esc(shopvox.error || "")}). Everything here still works; orders update again once it's back.${owner ? ` <a href="#settings" data-set-go="keys">How to fix it</a>` : " Tell an owner if it keeps happening."}`
         : `Orders come in by themselves about every 2 minutes while the app is open. ${shopvox.at ? "Last checked " + ago(shopvox.at) + "." : ""} <span class="muted">shopVOX calls this month: ${(shopvox.calls || 0).toLocaleString()}.</span>`;
     }
     const mt = $("tile-mail"); mt.hidden = !mail;
@@ -1722,12 +1814,84 @@
     const np = (svProducts || []).length;
     $("prod-stats").innerHTML = np ? stat(np, "products known") : "";
     chip("prod-chip", np ? "ok" : "warn", np ? "Ready" : "None yet");
+    if (me && me.role === "owner") { $("tile-nas").hidden = false; tile("tile-nas", nas ? "ok" : "warn", nas ? "Connected" : "Not set up · tap to fix"); }
     const ns = (suppliers || []).length, nsearch = (suppliers || []).filter(x => x.search).length;
     tile("tile-sup", ns ? "ok" : "warn", ns ? `${ns} saved${nsearch < ns ? ` · ${ns - nsearch} without search` : ""}` : "None yet");
     $("pricing-none").hidden = !!can;
     document.querySelector('[data-set-tab="pricing"]').hidden = !can;
   }
+  // ---------- Settings: fix a problem, keys & logins (owners) ----------
+  const KEY_GROUPS = {
+    shopvox: { title: "shopVOX", what: "Lets the app read and make sales orders.", how: [
+      "Log in to shopVOX on a computer.",
+      "Open <b>Settings</b> and look for <b>API</b> (if you can't find it, shopVOX support can send you an API key).",
+      "Copy the <b>Account ID</b> and the <b>API key</b>, paste them here, and press <b>Save &amp; test</b>."] },
+    nas: { title: "NAS files", what: "Lets the app open, search and attach files from the shop's NAS.", how: [
+      "If only the NAS password changed, type the new one in <b>NAS password</b> and press <b>Save &amp; test</b>. Leave the rest alone.",
+      "The <b>NAS address</b> is the web address the app uses to reach the NAS. It starts with https://.",
+      "The two <b>Tunnel access</b> boxes only change if whoever set up the NAS connection gives you new ones."] },
+    designs: { title: "Design Search", what: "Lets the app search designs and attach them to orders.", how: [
+      "Design Search runs on the shop computer. Make sure that computer is on and Design Search is open.",
+      "The address only changes if Design Search was moved to a different computer."] },
+    email: { title: "Outlook email", what: "Shows each customer's emails on their order.", how: [
+      `Go to <b>portal.azure.com</b> and sign in with the shop's Microsoft account.`,
+      `Search for <b>App registrations</b> and press <b>New registration</b>. Name it "Whimsical Pig Orders". Under who can use it, pick <b>Accounts in any organizational directory and personal Microsoft accounts</b>.`,
+      `Under <b>Redirect URI</b> pick <b>Web</b> and paste: <code>${location.origin}/api/orders/mail/callback</code>. Press <b>Register</b>.`,
+      `Copy the <b>Application (client) ID</b> into the box here.`,
+      `Open <b>Certificates &amp; secrets</b>, press <b>New client secret</b>, and copy its <b>Value</b> (not the ID) into the box here. Press <b>Save &amp; test</b>.`,
+      `Then open <b>Email</b> in the menu and press <b>Connect Outlook</b>.`] },
+  };
+  const FIXES = [
+    ["Orders aren't coming in from shopVOX", `<ol><li>Look at the <b>shopVOX</b> box at the top of Settings. Green means it's working; give it 2 minutes and press refresh.</li><li>If it's red, press <b>Save &amp; test</b> under <b>shopVOX</b> below (you don't need to type anything first). It tells you what's wrong.</li><li>If it says the key is wrong, get a new API key from shopVOX and paste it there.</li><li>If it says shopVOX didn't answer, shopVOX may be down. Everything else in the app still works; try again later.</li></ol>`],
+    ["Files from the NAS won't open, or it's very slow", `<ol><li>Check the NAS is turned on and the shop internet is working.</li><li>Press <b>Save &amp; test</b> under <b>NAS files</b> below. It tells you if the app can reach it.</li><li>If someone changed the NAS password, type the new one under <b>NAS files</b>.</li><li>The first time a folder opens can take a few seconds. After that it opens right away.</li></ol>`],
+    ["Design Search shows nothing", `<ol><li>Make sure the shop computer is on and Design Search is open on it.</li><li>Press <b>Save &amp; test</b> under <b>Design Search</b> below.</li></ol>`],
+    ["Emails don't show on orders", `<ol><li>Open <b>Email</b> in the menu. If it says to reconnect, press <b>Connect Outlook</b> and sign in again.</li><li>If it says email isn't set up, follow the steps under <b>Outlook email</b> below.</li></ol>`],
+    ["Prices or costs look wrong", `<ol><li>Export the price lists from shopVOX again (the 5 files).</li><li>Open the <a href="#settings" data-set-go="pricing">Pricing &amp; products</a> tab and load them. The newest files replace the old ones.</li></ol>`],
+    ["The most-used items aren't at the top of the lists", `<ol><li>Open the <a href="#settings" data-set-go="pricing">Pricing &amp; products</a> tab and press <b>Read past orders from shopVOX</b>. It only reads orders it hasn't seen yet.</li></ol>`],
+    ["Someone can't log in", `<ol><li>Open <a href="#team">Team</a>, find them, and give them a new password.</li><li>Make sure their account is turned on.</li></ol>`],
+    ["Something else looks broken", `<ol><li>Refresh the page (on a phone, pull down from the top).</li><li>Log out and log back in.</li><li>Still broken? Write down what you pressed and what it said, and send it to whoever looks after the website.</li></ol>`],
+  ];
+  let keysData = null, keysLoading = false;
+  async function keysLoad() {
+    $("fix-list").innerHTML = FIXES.map(([q, a]) => `<details class="fix-q"><summary>${q}</summary><div class="in">${a}</div></details>`).join("");
+    try { keysData = (await api("/api/orders/keys")).keys; } catch (err) { $("keys-box").innerHTML = `<p class="late-txt">${esc(err.message)}</p>`; return; }
+    keysDraw();
+  }
+  function keysDraw(msgs = {}) {
+    const ok = { shopvox: !!shopvox && !(shopvox.at && !shopvox.ok), nas, designs, email: !!(mail && mail.ready) };
+    $("keys-box").innerHTML = Object.entries(KEY_GROUPS).map(([g, d]) => {
+      const ks = keysData.filter(k => k.group === g), any = ks.some(k => k.from), st = ok[g] ? "ok" : any ? "bad" : "warn";
+      return `<div class="key-grp ${st}" data-kg="${g}"><h3><span class="dot"></span>${d.title} <span class="muted" style="font:400 0.9rem var(--sans)">${ok[g] ? "· working" : any ? "· not working" : "· not set up"}</span></h3>
+        <p class="muted">${d.what}</p>
+        <details><summary>Where do I find these?</summary><ol>${d.how.map(x => `<li>${x}</li>`).join("")}</ol></details>
+        <div class="key-fields">${ks.map(k => `<label class="field"><span>${esc(k.label)}</span>
+          <input data-key="${k.key}" type="${k.secret ? "password" : "text"}" autocomplete="off" spellcheck="false" placeholder="${k.shown ? (k.secret ? "Saved " + esc(k.shown) + " · type to replace" : esc(k.shown)) : "Not set"}">
+          <small>${k.from === "app" ? `Changed here · <button type="button" class="linkbtn" data-kclear="${k.key}" style="font-size:inherit;padding:0">Use the old one</button>` : k.from === "cloudflare" ? "Set up with the website" : ""}</small></label>`).join("")}</div>
+        <div class="key-foot"><button class="btn" type="button" data-ksave="${g}">Save &amp; test</button><span class="key-msg ${msgs[g] ? (msgs[g].ok ? "ok" : "bad") : ""}" role="status">${msgs[g] ? esc(msgs[g].msg) : ""}</span></div></div>`;
+    }).join("");
+    $("keys-box").querySelectorAll("[data-ksave]").forEach(b => b.onclick = () => keysSave(b.dataset.ksave));
+    $("keys-box").querySelectorAll("[data-kclear]").forEach(b => b.onclick = async () => {
+      if (!confirm("Go back to the key that was set up with the website?")) return;
+      const g = b.closest("[data-kg]").dataset.kg;
+      try { keysData = (await api("/api/orders/keys", "PUT", { clear: [b.dataset.kclear] })).keys; keysDraw(); keysSave(g, true); } catch (err) { alert(err.message); }
+    });
+  }
+  async function keysSave(g, testOnly) {
+    const box = document.querySelector(`[data-kg="${g}"]`), b = box.querySelector("[data-ksave]"), msg = box.querySelector(".key-msg");
+    const values = {}; box.querySelectorAll("[data-key]").forEach(i => { if (i.value.trim()) values[i.dataset.key] = i.value.trim(); });
+    b.disabled = true; msg.className = "key-msg"; msg.textContent = "Checking…";
+    try {
+      if (!testOnly && Object.keys(values).length) keysData = (await api("/api/orders/keys", "PUT", { values })).keys;
+      const r = await api("/api/orders/keys/test", "POST", { group: g });
+      if (r.ok) { if (g === "nas") nas = true; if (g === "designs") designs = true; }
+      keysDraw({ [g]: r });
+      if (r.ok && (g === "shopvox" || g === "nas" || g === "designs")) load(g === "shopvox").catch(() => {});
+    } catch (err) { msg.className = "key-msg bad"; msg.textContent = err.message; b.disabled = false; }
+  }
   function fillSettings() {
+    const isOwner = me && me.role === "owner";
+    $("tab-keys").hidden = !isOwner;
+    if (isOwner && !keysData && !keysLoading) { keysLoading = true; keysLoad().finally(() => { keysLoading = false; }); }
     $("prod-panel").hidden = !shopvox || !may("settings");
     if (shopvox && may("settings") && !$("prod-status").textContent) prodStatus();
     const f = $("lead-form"), owner = may("settings");
@@ -1965,6 +2129,18 @@
   // ---------- Pick files from the NAS or Design Search (the browser fetches them, then they're added like any file) ----------
   let pickSrc = "nas", pickPath = "/", pickSel = new Map(), pickDone = null, pickSeq = 0, pickTimer;
   const pickDlg = $("pick-dlg");
+  // NAS folders already looked at open at once; a fresh copy is fetched behind the scenes
+  const pickCache = new Map();
+  function nasFolder(path, fresh) {
+    const hit = pickCache.get(path);
+    if (hit && !fresh && Date.now() - hit.at < 120000) return hit.p;
+    const pr = api(`/api/orders/files/list?path=${encodeURIComponent(path)}`).then(d => { pickCache.set(path, { at: Date.now(), p: Promise.resolve(d), d }); return d; })
+      .catch(e => { pickCache.delete(path); throw e; });
+    if (!hit) pickCache.set(path, { at: Date.now(), p: pr });
+    return pr;
+  }
+  // Called when a new order or an order opens, so the picker is ready before anyone presses it
+  function pickWarm() { if (nas) nasFolder(localStorage.getItem("wp-pick-path") || "/").catch(() => {}); }
   function openPick(src, done) {
     pickDone = done; pickSel.clear(); $("pick-q").value = "";
     pickSrc = src === "ds" && designs ? "ds" : nas ? "nas" : "ds";
@@ -1987,7 +2163,9 @@
   }
   async function pickLoad() {
     const seq = ++pickSeq, list = $("pick-list"), q = $("pick-q").value.trim();
-    list.innerHTML = `<p class="muted pick-empty">Loading…</p>`; pickFoot();
+    const cached = pickSrc === "nas" && q.length < 2 && pickCache.get(pickPath)?.d;
+    if (!cached) list.innerHTML = `<p class="muted pick-empty">${pickSrc === "nas" ? (q.length > 1 ? "Searching the NAS… this can take a few seconds." : "Opening the folder…") : "Loading…"}</p>`;
+    pickFoot();
     const row = (key, name, url, thumb, sub) => `<button type="button" class="pick-row${pickSel.has(key) ? " on" : ""}" data-pk="${esc(key)}" data-url="${esc(url)}" data-name="${esc(name)}">
       <span class="pick-thumb">${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy">` : "📄"}</span><span class="pick-nm"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="pick-tick" aria-hidden="true">✓</span></button>`;
     try {
@@ -1995,7 +2173,7 @@
       if (pickSrc === "nas") {
         const parts = pickPath.split("/").filter(Boolean);
         $("pick-crumbs").innerHTML = `<button type="button" data-pp="/">NAS</button>` + parts.map((x, k) => `<span>›</span><button type="button" data-pp="/${esc(parts.slice(0, k + 1).join("/"))}">${esc(x)}</button>`).join("");
-        const d = q.length > 1 ? await api(`/api/orders/files/search?path=${encodeURIComponent(pickPath)}&q=${encodeURIComponent(q)}`) : await api(`/api/orders/files/list?path=${encodeURIComponent(pickPath)}`);
+        const d = q.length > 1 ? await api(`/api/orders/files/search?path=${encodeURIComponent(pickPath)}&q=${encodeURIComponent(q)}`) : (cached || await nasFolder(pickPath));
         if (seq !== pickSeq) return;
         const items = q.length > 1 ? d.found : d.items.map(it => ({ ...it, path: (pickPath === "/" ? "" : pickPath) + "/" + it.name }));
         const dirs = items.filter(it => it.dir), files = items.filter(it => !it.dir);
@@ -2010,6 +2188,7 @@
         html = res.flatMap(r => (r.paths || []).slice(0, 4).map((p, k) => row(`d:${r.id}:${k}`, dsName(p), `${DS}download/${r.id}/${k}`, dsPicUrl(r, 96), r.title))).join("") || `<p class="muted pick-empty">No designs found.</p>`;
       }
       list.innerHTML = html;
+      if (cached && Date.now() - pickCache.get(pickPath).at > 20000) { const at = pickPath; nasFolder(at, true).then(d => { if (seq === pickSeq && at === pickPath && JSON.stringify(d.items) !== JSON.stringify(cached.items)) pickLoad(); }).catch(() => {}); }
       list.querySelectorAll("img").forEach(im => im.onerror = () => { im.replaceWith("📄"); });
       list.querySelectorAll("[data-pp]").forEach(b => b.onclick = () => { pickPath = b.dataset.pp; localStorage.setItem("wp-pick-path", pickPath); $("pick-q").value = ""; pickLoad(); });
       $("pick-crumbs").querySelectorAll("[data-pp]").forEach(b => b.onclick = () => { pickPath = b.dataset.pp; localStorage.setItem("wp-pick-path", pickPath); $("pick-q").value = ""; pickLoad(); });
@@ -2600,7 +2779,7 @@
     box.hidden = !mail;
     if (!mail) { if (me) setTiles(); return; }
     $("mail-status-text").innerHTML = !mail.ready
-      ? `Email isn't set up on the website yet. It needs a free Microsoft app registration (the website's maintainer adds <code>MS_CLIENT_ID</code> and <code>MS_CLIENT_SECRET</code>; see the README).`
+      ? `Email isn't set up yet. An owner can set it up under <a href="#settings" data-set-go="keys">Settings → Fix a problem</a> (it needs a free Microsoft app; the steps are there).`
       : mail.connected
         ? `Connected to <b>${esc(mail.account)}</b>.${mail.error ? ` <span class="late-txt">${esc(mail.error)}. Press Connect Outlook again.</span>` : " Each order shows that customer's emails, and you can answer from the order."}`
         : `Not connected yet.${mail.canConnect ? " Press Connect Outlook and sign in to the shop's email (WhimsicalPig@hotmail.com)." : " Ask the owner to connect the shop's email."}`;
@@ -3920,23 +4099,27 @@
   }
 
   // ---------- Settings: learn products from shopVOX ----------
+  let learnAuto = false;
   async function prodStatus() {
     const d = await api("/api/orders/sv/products").catch(() => null); if (!d) return;
     svProducts = d.products; await pbLoad(); fillProducts(); pbStatus();
-    $("prod-status").textContent = d.products.length ? (d.learned ? "Last read from shopVOX " + new Date(d.learned.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) + "." : "Learned from the orders you've opened.") : "No products learned yet. Press the button to read your recent sales orders.";
+    // The first time, read every past order by itself (in the background) so the most-used things are on top
+    if (may("settings") && !(d.learned && d.learned.done) && !learnAuto && !$("prod-learn").disabled) { learnAuto = true; setTimeout(() => $("prod-learn").click(), 4000); }
+    $("prod-status").textContent = d.products.length ? (d.learned ? `Read ${d.learned.orders ? d.learned.orders.toLocaleString() + " past orders" : "your orders"} from shopVOX, last on ` + new Date(d.learned.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ". The most-used products and materials go to the top of every list." : "Learned from the orders you've opened.") : "No products learned yet. Press the button to read your recent sales orders.";
     setTiles();
   }
   $("prod-learn").onclick = async () => {
     const b = $("prod-learn"); b.disabled = true;
     try {
-      for (let page = 1; page <= 15; page++) {
-        b.textContent = `Reading orders… ${(page - 1) * 20}`;
+      for (let page = 1; page <= 150; page++) {
+        b.textContent = `Reading past orders… page ${page}`;
         const r = await api("/api/orders/sv/products/learn", "POST", { page });
-        $("prod-status").textContent = `${r.products} products found so far…`;
+        $("prod-status").textContent = `Read ${r.read.toLocaleString()} past orders · ${r.products} products found so far. You can keep working; leave this page open.`;
         if (!r.more) break;
+        if (r.fetched) await new Promise(ok => setTimeout(ok, 800));   // easy on shopVOX
       }
-    } catch (err) { alert(err.message); }
-    b.disabled = false; b.textContent = "Learn products from shopVOX"; prodStatus();
+    } catch (err) { $("prod-status").textContent = "Stopped: " + err.message + " Press the button to pick up where it left off."; b.disabled = false; b.textContent = "Read past orders from shopVOX"; return; }
+    b.disabled = false; b.textContent = "Read past orders from shopVOX"; prodStatus();
   };
 
   // ---------- Settings: suppliers ----------
@@ -4030,6 +4213,7 @@
   const wzSv = () => !!shopvox && may("shopvox") && $("make-sv").checked;
   const wzSteps = () => WZ.filter(([k]) => k !== "price" || wzSv());
   function wzStart() {
+    pickWarm();
     dlgEl.classList.add("wizard"); $("wz").hidden = false;
     draft.answers = draft.answers || {}; draft.type = draft.type || ""; draft.example = draft.example || "";
     wzMove($("f-customer").closest(".field"), $("wz-customer"));
@@ -4058,7 +4242,7 @@
   }
   function wzGo(k) {
     const steps = wzSteps(); if (!steps.some(x => x[0] === k)) k = steps[0][0];
-    wzAt = k; const at = steps.findIndex(x => x[0] === k);
+    wzAt = k; const at = steps.findIndex(x => x[0] === k); dlgEl.dataset.wzAt = k;
     for (const p of document.querySelectorAll(".wz-pane")) p.hidden = p.dataset.wz !== k;
     $("wz-steps").innerHTML = steps.map(([key, label], n) => `<li><button type="button" data-wz-go="${key}" class="${key === k ? "on" : ""}${wzDone(key) ? " done" : ""}"${key === k ? ' aria-current="step"' : ""}><i>${wzDone(key) && key !== k ? "✓" : n + 1}</i><span>${label}</span></button></li>`).join("");
     if (k === "what") wzWhat();
@@ -4216,6 +4400,7 @@
     wzStart(); dlgEl.showModal(); $("f-customer").focus();
   }
   function openJob(j) {
+    pickWarm();
     if (!j) return;
     wzRestore(); $("create").hidden = false; $("create").disabled = false;
     current = j; draft = null;
