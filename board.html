@@ -1236,6 +1236,10 @@
   .page-lead { margin: -6px 0 14px; max-width: 760px; }
   .q-acts { text-align: right; white-space: nowrap; }
   .wz-kind { margin: 0 0 16px; }
+  .wz-kind-end { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; padding: 12px 14px; border-radius: 14px; background: var(--soft); }
+  .wz-kind-end[hidden] { display: none; }
+  .wz-kind-end > span { font-weight: 700; }
+  .wz-kind-end .wz-kind { margin: 0; }
   .wz-kind[hidden] { display: none; }
   .wz-kind button { min-width: 120px; }
   #view-quotes .page-head .tools { flex-wrap: wrap; }
@@ -1699,7 +1703,7 @@
           <div class="wz-sec"><h4>Files</h4><div id="wz-files" class="wz-stack"></div></div>
           <div class="wz-sec" id="wz-finish-b"></div>
           <div class="wz-sec" id="wz-mats-b" hidden><h4>Materials to get</h4></div></section>
-        <section class="wz-pane" data-wz="review" hidden><header class="wz-ph"><h3 class="wz-h">Look it over</h3><p class="wz-lead">Tap Change on anything that isn't right, then make the order.</p></header><div id="wz-review"></div><div id="wz-review-top"></div></section>
+        <section class="wz-pane" data-wz="review" hidden><header class="wz-ph"><h3 class="wz-h">Look it over</h3><p class="wz-lead">Tap Change on anything that isn't right, then make the order.</p></header><div class="wz-kind-end" id="wz-kind-end"><span>Make this a</span><div class="seg wz-kind" role="group" aria-label="Sales order or quote"><button type="button" data-kind="order">Sales order</button><button type="button" data-kind="quote">Quote</button></div><small class="muted" id="wz-kind-say"></small></div><div id="wz-review"></div><div id="wz-review-top"></div></section>
       </div>
       <aside class="wz-aside" id="wz-aside"><div class="wz-card"><h4>This order</h4><div id="wz-so-far"></div></div><div id="wz-foot-host"></div></aside>
     </div>
@@ -5292,10 +5296,12 @@
   // Is this a sales order (goes to shopVOX) or a quote (stays in the app)? Asked on the first screen of a new one.
   function wzKind() {
     if (!draft) return;
-    $("wz-kind").hidden = !(shopvox && may("shopvox")) || !!draft.jobId;
-    $("wz-kind").querySelectorAll("[data-kind]").forEach(b => b.setAttribute("aria-pressed", (b.dataset.kind === "quote") === (draft.kind === "quote")));
+    const show = !!(shopvox && may("shopvox")) && !draft.jobId;
+    $("wz-kind").hidden = !show; $("wz-kind-end").hidden = !show;
+    $("wz-kind-say").textContent = draft.kind === "quote" ? "Stays in the app. Email it, and make it a sales order when they say yes." : "Goes into shopVOX and onto the board.";
+    document.querySelectorAll("#wz-kind [data-kind], #wz-kind-end [data-kind]").forEach(b => b.setAttribute("aria-pressed", (b.dataset.kind === "quote") === (draft.kind === "quote")));
   }
-  $("wz-kind").querySelectorAll("[data-kind]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#wz-kind [data-kind], #wz-kind-end [data-kind]").forEach(b => b.onclick = () => {
     if (!draft) return;
     if (b.dataset.kind === "quote") { draft.kind = "quote"; quoteMode("New Quote"); $("dlg-sub").textContent = "Stays in the app until the customer says yes"; }
     else {
