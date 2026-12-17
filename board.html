@@ -608,6 +608,8 @@
   .card-wrap:hover { box-shadow: 0 4px 16px rgba(40, 20, 28, 0.1); }
   .job .top b { color: var(--text2); font-weight: 700; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10; background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); font-weight: 700; padding: 12px 18px; border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2); max-width: calc(100vw - 32px); }
+  .ds-photo-note { display: flex; align-items: center; gap: 12px; }
+  .ds-photo-note img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); flex: none; }
   .loading-line { height: 3px; background: linear-gradient(90deg, transparent, var(--pink), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: ld 1.1s linear infinite; position: fixed; top: 0; left: 0; right: 0; z-index: 100; }
   @keyframes ld { from { background-position: -50% 0; } to { background-position: 150% 0; } }
 
@@ -1161,7 +1163,7 @@
     try { await api("/api/orders/setup", "POST", body); f.reset(); load(); }
     catch (err) { $("setup-err").textContent = err.message; }
   };
-  $("logout").onclick = async () => { localStorage.removeItem("wp-board"); await api("/api/orders/logout", "POST").catch(() => {}); me = null; showGate(false); };
+  $("logout").onclick = async () => { localStorage.removeItem("wp-board"); localStorage.removeItem("wp-fx-lists"); await api("/api/orders/logout", "POST").catch(() => {}); me = null; showGate(false); };
 
   // Opens at once with the board from last time (kept on this device), then shows the fresh one
   async function start() {
@@ -2410,6 +2412,7 @@
       return await new Promise(res => c.toBlob(b => res(b || file), "image/jpeg", 0.88));
     } catch { return file; }
   }
+  let dsPhotoUrl = "";
   async function dsPhoto(file) {
     if (!file || !/^image\//.test(file.type)) return;
     dsWhere = "lib"; dsLastQ = ""; dsMark();
@@ -2421,7 +2424,9 @@
       if (res.status === 401) { showGate(false); return; }
       if (!res.ok) throw new Error(d.error || "The photo search didn't work. Please try again.");
       if (seq !== dsSeq) return;
-      $("ds-note").textContent = `Designs that look like ${file.name && !/^image\.\w+$/.test(file.name) ? "“" + file.name + "”" : "your photo"}`;
+      if (dsPhotoUrl) URL.revokeObjectURL(dsPhotoUrl);
+      dsPhotoUrl = URL.createObjectURL(file);
+      $("ds-note").innerHTML = `<span class="ds-photo-note"><img src="${dsPhotoUrl}" alt="The photo you searched with">Designs that look like ${file.name && !/^image\.\w+$/.test(file.name) ? "“" + esc(file.name) + "”" : "your photo"}</span>`;
       dsShow(d.results);
     } catch (err) { if (seq === dsSeq) { $("ds-list").innerHTML = ""; dsMsg(err.message); } }
   }
@@ -2467,21 +2472,55 @@
     : `<span class="fx-ico ${fxKind(it.name) || "file"}">${esc((fxExt(it.name) || "file").toUpperCase().slice(0, 4))}${fxThumbs ? `<img class="th" loading="lazy" alt="" src="${esc(fxThumb(full, size, it.modified))}">` : ""}</span>`;
   function fxMsg(t, bad) { $("fx-msg").hidden = !t; $("fx-msg").className = "fx-msg" + (bad ? " bad" : ""); $("fx-msg").textContent = t || ""; }
 
+  // Folders open at once: each folder's list is kept on this device and shown straight away, then checked again in the background.
+  // The folders inside the one that's open are read ahead, so the next click is instant too.
+  const FXC = "wp-fx-lists";
+  let fxCache = (() => { try { return new Map(JSON.parse(localStorage.getItem(FXC) || "[]")); } catch { return new Map(); } })();
+  let fxSaveT;
+  function fxKeep(p, d) {
+    fxCache.delete(p); fxCache.set(p, { items: d.items, may: d.may, thumbs: d.thumbs });
+    while (fxCache.size > 150) fxCache.delete(fxCache.keys().next().value);
+    clearTimeout(fxSaveT); fxSaveT = setTimeout(() => { try { localStorage.setItem(FXC, JSON.stringify([...fxCache])); } catch { fxCache.clear(); } }, 500);
+  }
+  const fxLoading = new Map();
+  function fxFetch(p, fresh) {
+    if (!fresh && fxLoading.has(p)) return fxLoading.get(p);
+    const job = api(`/api/orders/files/list?path=${encodeURIComponent(p)}${fresh ? "&fresh=1" : ""}`).then(d => { fxKeep(p, d); return d; }).finally(() => fxLoading.delete(p));
+    fxLoading.set(p, job); return job;
+  }
+  let fxAheadQ = [], fxAheadOn = false;
+  function fxAhead(paths) {
+    fxAheadQ = paths.filter(x => !fxCache.has(x)).slice(0, 8);
+    if (fxAheadOn) return; fxAheadOn = true;
+    (async () => { for (let x; (x = fxAheadQ.shift());) { if (!fxCache.has(x)) await fxFetch(x).catch(() => {}); } fxAheadOn = false; })();
+  }
+  const fxApply = d => { fxItems = d.items; fxMay = d.may || {}; fxThumbs = !!d.thumbs; };
   async function fxOpen(p, fresh) {
     fxPath = p; fxFound = null; $("fx-q").value = "";
     if (location.hash !== fxHash(p) && decodeURIComponent(location.hash) !== decodeURIComponent(fxHash(p))) history.replaceState(null, "", fxHash(p));
-    fxCrumbs(); fxPickBar();
-    $("fx-list").innerHTML = `<p class="fx-empty">Opening…</p>`; fxMsg("");
+    fxCrumbs(); fxPickBar(); fxMsg("");
+    const kept = !fresh && fxCache.get(p);
+    if (kept) {
+      fxApply(kept); fxShown(p);
+      // Check again quietly; redraw only if something changed
+      fxFetch(p).then(d => { if (fxPath === p && !fxFound && JSON.stringify(d.items) !== JSON.stringify(kept.items)) { const y = scrollY; fxApply(d); fxShown(p); scrollTo(0, y); } }).catch(() => {});
+      return;
+    }
+    $("fx-list").innerHTML = `<p class="fx-empty">Opening…</p>`;
     try {
-      const d = await api(`/api/orders/files/list?path=${encodeURIComponent(p)}${fresh ? "&fresh=1" : ""}`);
+      const d = await fxFetch(p, fresh);
       if (fxPath !== p) return;
-      fxItems = d.items; fxMay = d.may || {}; fxThumbs = !!d.thumbs;
-    } catch (err) { fxItems = []; fxMay = {}; $("fx-list").innerHTML = ""; fxMsg(err.message, true); }
+      fxApply(d);
+    } catch (err) { if (fxPath !== p) return; fxItems = []; fxMay = {}; $("fx-list").innerHTML = ""; fxMsg(err.message, true); }
+    fxShown(p);
+  }
+  function fxShown(p) {
     $("fx-mkdir").hidden = $("fx-up-btn").hidden = !fxMay.upload;
     $("fx-warm-btn").hidden = !fxThumbs || !may("edit");
     $("fx-hint").hidden = !fxMay.upload || matchMedia("(pointer: coarse)").matches;
     $("fx-q").placeholder = p === "/" ? "Search all folders" : `Search in ${p.split("/").pop()}`;
     fxRender();
+    fxAhead(fxItems.filter(it => it.dir).map(it => fxJoin(p, it.name)));
   }
   function fxCrumbs() {
     const parts = fxPath.split("/").filter(Boolean);
@@ -2510,9 +2549,11 @@
     document.querySelectorAll("[data-fxmode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.fxmode === fxMode));
     if ($("fx-clear")) $("fx-clear").onclick = () => { fxFound = null; $("fx-q").value = ""; fxRender(); };
     const L = $("fx-list");
-    L.querySelectorAll("[data-fx]").forEach(b => b.onclick = () => {
+    L.querySelectorAll("[data-fx]").forEach(b => {
       const it = list[+b.dataset.fx], full = it.path || fxJoin(fxPath, it.name);
-      if (it.dir) location.hash = fxHash(full); else fxPreview(it, full);
+      b.onclick = () => { if (it.dir) location.hash = fxHash(full); else fxPreview(it, full); };
+      // Start reading a folder as soon as the pointer or a finger is on it
+      if (it.dir) b.onpointerdown = b.onmouseenter = () => { if (!fxCache.has(full)) fxFetch(full).catch(() => {}); };
     });
     L.querySelectorAll("[data-fren]").forEach(b => b.onclick = async () => {
       const it = list[+b.dataset.fren];
