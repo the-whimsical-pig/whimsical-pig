@@ -156,7 +156,7 @@
 
   /* Forms */
   .field { display: grid; gap: 5px; min-width: 0; }
-  .field > span, .group > .label { font: 700 0.82rem var(--sans); color: var(--muted-c); }
+  .field > span, div.field > label, .group > .label { font: 700 0.82rem var(--sans); color: var(--muted-c); }
   .field input, .field textarea, .field select, .add-mat input, .inline select {
     width: 100%; padding: 10px 12px; border: 1px solid var(--field); border-radius: 10px; font-size: 1rem; background: var(--card); color: var(--text); }
   .field input:focus, .field textarea:focus, .field select:focus, .add-mat input:focus { outline: 2px solid var(--pink); outline-offset: 0; border-color: var(--pink); }
@@ -594,9 +594,9 @@
   .srow .why { display: block; font-size: 0.78rem; color: var(--muted-c); }
   .srow .why b { color: var(--text2); font-weight: 600; }
   .cust-hits { display: grid; border: 1px solid var(--field); border-radius: 10px; overflow: hidden; max-height: 260px; overflow-y: auto; background: var(--card); }
-  .cust-hits button { text-align: left; padding: 11px 12px; border: 0; border-top: 1px solid var(--soft); background: none; color: var(--text); font: inherit; cursor: pointer; }
-  .cust-hits button:first-child { border-top: 0; }
-  .cust-hits button:hover, .cust-hits button:focus-visible { background: var(--hover); }
+  .cust-hits > button { text-align: left; padding: 11px 12px; border: 0; border-top: 1px solid var(--soft); background: none; color: var(--text); font: inherit; cursor: pointer; }
+  .cust-hits > button:first-child { border-top: 0; }
+  .cust-hits > button:hover, .cust-hits > button:focus-visible { background: var(--hover); }
   .cust-hits .note { padding: 9px 12px; font-size: 0.85rem; color: var(--muted-c); }
   .cust-hits .ok { color: var(--ok); font-weight: 700; }
   .due-quick { margin-top: 2px; }
@@ -662,6 +662,9 @@
   .sug-box { position: fixed; z-index: 1000; overflow-y: auto; background: var(--card); border: 1px solid var(--field); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22); padding: 4px; }
   .sug-box button { display: block; width: 100%; text-align: left; padding: 11px 12px; border: 0; border-radius: 7px; background: none; color: var(--text); font: inherit; font-size: 0.93rem; cursor: pointer; min-height: 38px; }
   .sug-box button:hover, .sug-box button.on { background: var(--sel); }
+  .sug-head { display: block; padding: 8px 12px 4px; font: 700 0.72rem var(--sans); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted-c); }
+  .sug-box button { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .sug-star { color: var(--accent); font-size: 0.8rem; flex: none; }
   .sug-more { display: block; padding: 6px 10px; font-size: 0.8rem; color: var(--muted-c); }
   .small-toggle { font-size: 0.88rem; font-weight: 400; }
   .calc-sec + .calc-sec { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
@@ -790,6 +793,42 @@
     .set-grid, .lead-grid { grid-template-columns: 1fr; }
     .set-card-head { flex-direction: column; gap: 6px; }
   }
+  .cust-contact label { font-weight: 700; }
+  .cc-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; padding: 12px; margin: 4px 12px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--hover); }
+  .cc-foot { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+  .cc-foot .err { margin-right: auto; }
+  .drop { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; justify-content: center; text-align: center; padding: 16px; border: 2px dashed var(--field); border-radius: 12px; cursor: pointer; color: var(--accent); background: var(--card); }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--sel); }
+  .drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .file-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 8px 0 0; }
+  .file-chips:empty { display: none; }
+  .file-chips li { display: inline-flex; gap: 6px; align-items: center; background: var(--chip); border-radius: 999px; padding: 5px 6px 5px 12px; font-size: 0.88rem; }
+  .file-chips .linkbtn { padding: 0 6px; }
+  .calc-adj { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: 0.88rem; margin-top: 6px; }
+  .calc-adj:empty { display: none; }
+  .adj-btn { border: 1px solid var(--field); background: var(--card); color: var(--text); border-radius: 999px; padding: 5px 11px; font: 700 0.82rem var(--sans); cursor: pointer; min-height: 32px; }
+  .adj-btn:hover { background: var(--sel); border-color: var(--accent); }
+  .cust-hits.info { max-height: none; overflow: visible; }
+  .field:has(> #f-customer) { align-self: start; }
+  .field:has(> #f-due) { align-self: start; }
+  /* Board: even columns, calmer cards */
+  .board { align-items: stretch; }
+  .col { align-content: start; grid-auto-rows: max-content; min-height: 260px; }
+  .col h3 { padding: 6px 6px 0; }
+  .col .hint { padding: 0 6px 4px; min-height: 2.6em; }
+  .card-wrap { border-radius: 10px; position: relative; }
+  .card-wrap.late { border-color: var(--line); box-shadow: inset 4px 0 0 var(--late), var(--shadow); }
+  .card-wrap.late .job, .card-wrap.late .next { padding-left: 16px; }
+  .job { gap: 3px; padding: 12px 12px 10px; }
+  .job .top { font-size: 0.76rem; }
+  .job .top .late-txt { background: var(--late-bg); border-radius: 999px; padding: 1px 8px; font-weight: 700; }
+  .flags { gap: 4px; margin-top: 6px; }
+  .flag { font-size: 0.7rem; padding: 2px 7px; border-radius: 999px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .flag.more { background: none; border: 1px solid var(--line); }
+  .owed { font: 700 0.8rem var(--sans); color: var(--text2); margin-top: 6px; }
+  .owed.due { color: var(--late); }
+  .next { min-height: 34px; font-size: 0.8rem; }
+  .empty-col { border: 1.5px dashed var(--field); border-radius: 10px; padding: 18px 8px; }
 </style>
 </head>
 <body>
@@ -1204,7 +1243,7 @@
       <summary>Customer and order details</summary>
       <div class="in">
         <div class="form-grid">
-          <label class="field"><span>Customer</span><input id="f-customer" autocomplete="off" placeholder="Type a name or unit"><datalist id="customers"></datalist><span class="cust-hits" id="cust-hits" hidden></span></label>
+          <div class="field"><label for="f-customer">Customer</label><input id="f-customer" autocomplete="off" placeholder="Type a name or unit"><datalist id="customers"></datalist><div class="cust-hits" id="cust-hits" hidden></div></div>
           <label class="field"><span>Due date</span><input id="f-due" type="date"><span class="choices due-quick" id="due-quick" hidden></span></label>
         </div>
         <label class="field"><span>What are we making?</span><input id="f-what" autocomplete="off" placeholder="e.g. Shadow box with flag and 8 medals"></label>
@@ -1223,8 +1262,10 @@
         <div class="table-scroll"><table class="list items"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price each</th><th class="num">Total</th><th></th></tr></thead><tbody id="new-items"></tbody></table></div>
         <div class="row"><button class="btn white small" type="button" id="add-item">+ Add an item</button><span class="muted" id="items-total"></span></div>
         <p class="note-warn" id="items-hint" hidden></p>
-        <label class="sv-toggle small-toggle"><input type="checkbox" id="send-pricing"> Test: also try to fill in shopVOX's Modifiers and Dropdown Menus (use a test customer the first time)</label>
-        <p class="muted" style="font-size:0.88rem">Tax is added by shopVOX. Items can only be added while making the order; to change them later, use shopVOX.</p>
+        <p class="muted" style="font-size:0.88rem">Tax is added by shopVOX. Check the prices now: shopVOX doesn't let other apps change items or prices once the order is made.</p>
+        <span class="label" style="margin-top:6px">Files (artwork, photos, proofs)</span>
+        <label class="drop" id="new-drop"><input type="file" id="new-files" multiple class="sr-only"><b>+ Add files</b> <span class="muted">or drop them here. They go in the order's Assets in shopVOX.</span></label>
+        <ul class="file-chips" id="new-file-list"></ul>
       </div>
     </div>
     <div class="group only-open"><span class="label">Where is it?</span><div class="choices" id="c-stage"></div></div>
@@ -1235,7 +1276,7 @@
       <ul class="mats" id="mats"></ul>
       <form class="add-mat" id="add-mat">
         <label class="sr-only" for="mat-name">Material to add</label>
-        <input id="mat-name" placeholder="Add a material, e.g. 11x14 black frame" autocomplete="off">
+        <input id="mat-name" data-sug="mats" placeholder="Add a material: type or pick from the list" autocomplete="off">
         <button class="btn white small" type="submit">Add</button>
       </form>
     </div>
@@ -1656,7 +1697,7 @@
           <tr><td colspan="3" class="num">Tax</td><td class="num">${usd(o.taxTotal)}</td></tr>
           <tr><td colspan="3" class="num"><b>Total</b></td><td class="num"><b>${usd(o.total)}</b></td></tr>`}
           </tbody></table></div>` : `<p class="muted">No items yet.</p>`}
-        <p class="muted" style="font-size:0.9rem">To add or change items on this order, use shopVOX.</p>
+        <p class="muted" style="font-size:0.9rem">To change items or prices on this order, use shopVOX: its API doesn't let other apps change them once the order is made.</p>
       </div>
       ${o.payments.length ? `<div class="group"><span class="label">Payments</span><ul class="files-list">${o.payments.map(p => `<li>${usd(p.amount)}${p.on ? " on " + shortDate(p.on) : ""}${p.how ? " · " + esc(p.how) : ""}${p.number ? " · #" + esc(p.number) : ""}</li>`).join("")}</ul></div>` : ""}
       ${o.related.length ? `<div class="group"><span class="label">Linked quotes and invoices</span><ul class="files-list">${o.related.map(t => `<li>${esc(t.kind)} <b>${esc(t.number)}</b>${t.state ? " · " + esc(t.state) : ""}${t.total != null ? " · " + usd(t.total) : ""}</li>`).join("")}</ul></div>` : ""}
@@ -1673,9 +1714,9 @@
         ${d.notes.length ? `<ul class="notes-list">${d.notes.map(n => `<li>${esc(n.text)}<small>${esc(n.by)}${n.at ? " · " + when(n.at) : ""}</small></li>`).join("")}</ul>` : `<p class="muted">No notes yet.</p>`}
         <form class="row" id="sv-note"><label class="sr-only" for="sv-note-text">New note</label><textarea id="sv-note-text" placeholder="Add a note to shopVOX"></textarea><button class="btn white small" type="submit">Add Note</button></form>
       </div>
-      <div class="group"><span class="label">Files</span>
+      <div class="group"><span class="label">Files (shopVOX Assets)</span>
         ${d.files.length ? `<ul class="files-list">${d.files.map(f => `<li>${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>` : esc(f.name)}</li>`).join("")}</ul>` : `<p class="muted">No files yet.</p>`}
-        <form class="row" id="sv-file"><label class="sr-only" for="sv-file-input">File to add</label><input type="file" id="sv-file-input"><button class="btn white small" type="submit">Upload</button><span class="muted" id="sv-file-msg"></span></form>
+        <form id="sv-file"><label class="drop" id="sv-drop"><input type="file" id="sv-file-input" multiple class="sr-only"><b>+ Add files</b> <span class="muted">or drop them here. They go in this order's Assets in shopVOX.</span></label><span class="muted" id="sv-file-msg"></span></form>
       </div>
       <p class="muted" style="font-size:0.85rem">${d.cached ? "Saved copy from " + ago(d.at) + ". Press Refresh to check shopVOX again." : "Just checked shopVOX."}</p>`;
     // Only what this person's account can do
@@ -1704,16 +1745,41 @@
       try { await api(`/api/orders/sv/sales_orders/${j.sv_id}/notes`, "POST", { text }); loadSv(true); loadHistory(); }
       catch (err) { alert(err.message); e.submitter && (e.submitter.disabled = false); }
     };
-    $("sv-file").onsubmit = async e => {
-      e.preventDefault(); const f = $("sv-file-input").files[0]; if (!f) return;
-      $("sv-file-msg").textContent = "Uploading…";
-      const fd = new FormData(); fd.append("file", f);
-      const res = await fetch(`/api/orders/sv/sales_orders/${j.sv_id}/files`, { method: "POST", body: fd, credentials: "same-origin" });
-      const r = await res.json().catch(() => ({}));
-      if (!res.ok) { $("sv-file-msg").textContent = r.error || "Upload didn't work."; return; }
-      loadSv(true); loadHistory();
+    const upAll = async files => {
+      files = [...files]; if (!files.length) return;
+      const msg = $("sv-file-msg"); let ok = 0; const bad = [];
+      for (const [n, f] of files.entries()) {
+        msg.textContent = `Uploading ${n + 1} of ${files.length}…`;
+        try { await upFile(j.sv_id, f); ok++; } catch (err) { bad.push(`${f.name}: ${err.message}`); }
+      }
+      msg.textContent = bad.join(" · ");
+      if (ok) { toast(`✓ ${ok} file${ok > 1 ? "s" : ""} added to shopVOX`); loadSv(true); loadHistory(); }
     };
+    $("sv-file-input").onchange = e => upAll(e.target.files);
+    dropZone($("sv-drop"), upAll);
   }
+  // One file into a sales order's Assets in shopVOX
+  async function upFile(svId, f) {
+    const fd = new FormData(); fd.append("file", f);
+    const res = await fetch(`/api/orders/sv/sales_orders/${svId}/files`, { method: "POST", body: fd, credentials: "same-origin" });
+    const r = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(r.error || "Upload didn't work.");
+  }
+  function dropZone(el, take) {
+    if (!el) return;
+    el.addEventListener("dragover", e => { e.preventDefault(); el.classList.add("over"); });
+    el.addEventListener("dragleave", () => el.classList.remove("over"));
+    el.addEventListener("drop", e => { e.preventDefault(); el.classList.remove("over"); if (e.dataTransfer.files.length) take(e.dataTransfer.files); });
+  }
+  // Files picked for a new sales order (sent once shopVOX has made it)
+  let newFiles = [];
+  function drawNewFiles() {
+    $("new-file-list").innerHTML = newFiles.map((f, k) => `<li>${esc(f.name)} <span class="muted">${Math.max(1, Math.round(f.size / 1024)).toLocaleString()} KB</span><button type="button" class="linkbtn" data-rmf="${k}" aria-label="Remove ${esc(f.name)}">✕</button></li>`).join("");
+    $("new-file-list").querySelectorAll("[data-rmf]").forEach(b => b.onclick = () => { newFiles.splice(+b.dataset.rmf, 1); drawNewFiles(); });
+  }
+  const addNewFiles = fs => { for (const f of fs) if (!/\.(svg|html?)$/i.test(f.name)) newFiles.push(f); else alert(`shopVOX doesn't take ${f.name} (SVG or HTML).`); drawNewFiles(); };
+  $("new-files").onchange = e => { addNewFiles(e.target.files); e.target.value = ""; };
+  dropZone($("new-drop"), addNewFiles);
   $("sv-refresh").onclick = () => loadSv(true);
   $("sv-box").addEventListener("toggle", () => { if ($("sv-box").open && current && current.sv_id && /Loading/.test($("sv-body").textContent)) loadSv(); });
 
@@ -1722,20 +1788,54 @@
   // Products learned from shopVOX, for the item boxes
   let svProducts = null, prodNames = [];
   // ---------- suggestion box: a list under a box as you type (works the same on every phone and browser) ----------
-  const sugSources = { prods: () => prodNames };
+  const sugSources = { prods: () => prodNames, mats: () => matNames() };
+  // How often each product or material is used, so the most used are offered first:
+  // shopVOX orders (products and the materials on them), materials on the board's orders, and what's picked here
+  const usePicks = (() => { try { return JSON.parse(localStorage.getItem("wp-picks") || "{}"); } catch { return {}; } })();
+  let useMap = null, useAt = 0;
+  function useScore(n) {
+    if (!useMap || Date.now() - useAt > 20000) {
+      const m = new Map(), add = (x, v) => { if (!x || !v) return; const k = String(x).toLowerCase(); m.set(k, (m.get(k) || 0) + v); };
+      for (const p of svProducts || []) add(p.product, p.n || 0);
+      if (pb) for (const x of pb.mat.values()) add(x.n, x.c || (x.seen ? 1 : 0));
+      for (const j of jobs || []) for (const x of j.materials || []) add(x.name, 1);
+      for (const [k, v] of Object.entries(usePicks)) add(k, v * 3);
+      useMap = m; useAt = Date.now();
+    }
+    return useMap.get(String(n).toLowerCase()) || 0;
+  }
+  function usePick(n) {
+    const k = String(n).toLowerCase(); usePicks[k] = (usePicks[k] || 0) + 1;
+    const keys = Object.keys(usePicks); if (keys.length > 400) keys.sort((a, b) => usePicks[a] - usePicks[b]).slice(0, keys.length - 400).forEach(x => delete usePicks[x]);
+    try { localStorage.setItem("wp-picks", JSON.stringify(usePicks)); } catch {} useMap = null;
+  }
+  // Materials for an order's shopping list: ones used on orders before, plus the price lists
+  let matNamesCache = null, matNamesAt = 0;
+  function matNames() {
+    if (!pb && shopvox) pbLoad().then(() => { matNamesCache = null; if (sugFor && sugFor.id === "mat-name") sugOpen(sugFor); });
+    if (matNamesCache && Date.now() - matNamesAt < 20000) return matNamesCache;
+    const seen = new Map();
+    for (const j of jobs || []) for (const x of j.materials || []) if (x.name && !seen.has(x.name.toLowerCase())) seen.set(x.name.toLowerCase(), x.name);
+    if (pb) for (const x of pb.mat.values()) if (!seen.has(x.n.toLowerCase())) seen.set(x.n.toLowerCase(), x.n);
+    matNamesCache = [...seen.values()].sort((a, b) => a.localeCompare(b)); matNamesAt = Date.now();
+    return matNamesCache;
+  }
   let sugBox = null, sugFor = null, sugAt = -1;
   function sugClose() { if (sugBox) sugBox.hidden = true; sugFor = null; sugAt = -1; }
   function sugOpen(inp) {
     const src = sugSources[inp.dataset.sug]; if (!src) return sugClose();
     const q = inp.value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean), all = src() || [];
-    let list = words.length ? all.filter(n => { const l = n.toLowerCase(); return words.every(w => l.includes(w)); }) : all.slice(0, 200);
-    if (q) list = list.slice(0, 500).sort((a, b) => (b.toLowerCase().startsWith(q) ? 1 : 0) - (a.toLowerCase().startsWith(q) ? 1 : 0));
+    // Most used first; while typing, names that start with it come before the rest
+    const sc = new Map(), score = n => { let v = sc.get(n); if (v === undefined) sc.set(n, v = useScore(n)); return v; };
+    let list = words.length ? all.filter(n => { const l = n.toLowerCase(); return words.every(w => l.includes(w)); }) : all.slice();
+    list.sort((a, b) => (q ? (b.toLowerCase().startsWith(q) ? 1 : 0) - (a.toLowerCase().startsWith(q) ? 1 : 0) : 0) || score(b) - score(a));
     list = list.slice(0, 50);
+    const top = list.filter(n => score(n) > 1).slice(0, 8);
     if (!list.length || (list.length === 1 && list[0].toLowerCase() === q)) return sugClose();
     const host = inp.closest("dialog") || document.body;
     if (!sugBox || sugBox.parentNode !== host) { if (sugBox) sugBox.remove(); sugBox = document.createElement("div"); sugBox.className = "sug-box"; sugBox.setAttribute("role", "listbox"); host.appendChild(sugBox); }
     sugFor = inp; sugAt = -1;
-    sugBox.innerHTML = list.map((n, k) => `<button type="button" role="option" data-k="${k}">${esc(n)}</button>`).join("") + (all.length > list.length && !q ? `<span class="sug-more">Type to find more (${all.length.toLocaleString()} in all)</span>` : "");
+    sugBox.innerHTML = (top.length && !q ? `<span class="sug-head">Used most</span>` : "") + list.map((n, k) => `${!q && top.length && k === top.length ? `<span class="sug-head">Everything else, A–Z</span>` : ""}<button type="button" role="option" data-k="${k}">${esc(n)}${top.includes(n) ? `<span class="sug-star" aria-label="used often">★</span>` : ""}</button>`).join("") + (all.length > list.length && !q ? `<span class="sug-more">Type to find more (${all.length.toLocaleString()} in all)</span>` : "");
     sugBox.querySelectorAll("button").forEach(bt => {
       bt.onmousedown = e => e.preventDefault();
       bt.onclick = () => sugPick(list[+bt.dataset.k]);
@@ -1748,7 +1848,8 @@
   }
   function sugPick(v) {
     const inp = sugFor; if (!inp) return; sugClose();
-    inp.value = v; inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true }));
+    inp.value = v; usePick(v); inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true }));
+    if (inp.id === "mat-name") $("add-mat").requestSubmit();
   }
   document.addEventListener("input", e => { if (e.target.dataset && e.target.dataset.sug) sugOpen(e.target); });
   document.addEventListener("focusin", e => { if (e.target.dataset && e.target.dataset.sug) sugOpen(e.target); else if (sugFor && e.target !== sugFor) sugClose(); });
@@ -1825,7 +1926,7 @@
     if (pbWait && !again) return pbWait;
     return pbWait = api("/api/orders/sv/pricebook").then(d => {
       const b = pbEmpty(), types = {};
-      const add = x => { const k = x.n.toLowerCase(); b.mat.set(k, x); (types[x.s || "Other"] = types[x.s || "Other"] || new Set()).add(x.n); };
+      const add = x => { const k = x.n.toLowerCase(), was = b.mat.get(k); if (was && was.c && !x.c) x.c = was.c; if (was && was.seen) x.seen = 1; b.mat.set(k, x); (types[x.s || "Other"] = types[x.s || "Other"] || new Set()).add(x.n); };
       for (const v of Object.values(d.seen || {})) add({ ...v, seen: 1 });
       if (d.book) {
         for (const x of d.book.materials) add({ n: x[0], s: x[1], cat: x[2], pn: x[3], p: x[4], f: x[5], u: x[6], sw: x[7], sh: x[8], cw: x[9], oc: x[10], sc: x[11], lc: x[12], mc: x[13], m: 1 });
@@ -1929,7 +2030,7 @@
       <div class="row calc-foot"><span><button class="btn white small" type="button" data-cadd="${i}">+ Add a part</button>
         <select class="sup-sel" data-ctype="${i}" aria-label="Kind of part">${Object.keys((pb && pb.byType) || {}).sort().map(t => `<option${t === "Hanging Hardware" ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></span>
         <b id="calc-sum-${i}"></b></div>
-      <p class="muted it-note" id="calc-note-${i}"></p></section></div>`;
+      <p class="muted it-note" id="calc-note-${i}"></p><div class="calc-adj" id="calc-adj-${i}"></div></section></div>`;
   }
   function calcUpdate(it, i) {
     const c = it.calc; if (!c) return;
@@ -1946,10 +2047,24 @@
     if (may("money")) {
       $("calc-sum-" + i).textContent = f.total ? `${usd(f.each)} each` : "";
       $("calc-note-" + i).textContent = (f.basic ? `Package price ${usd(c.base)} (from shopVOX), parts listed for the order` : "Added up from today's prices in the price lists") +
-        (extras.length ? ` · ${extras.join(", ")}` : "") + (missing ? ` · ${missing} part${missing > 1 ? "s have" : " has"} no price yet` : "") + ". Price each is filled in for you; you can still change it.";
+        (extras.length ? ` · ${extras.join(", ")}` : "") + (missing ? ` · ${missing} part${missing > 1 ? "s have" : " has"} no price yet` : "") + ".";
+      const own = it.priceSet && f.total && Math.abs((+it.price || 0) - f.each) >= 0.005;
+      const adj = $("calc-adj-" + i);
+      if (adj) {
+        adj.innerHTML = f.total ? (own
+          ? `<span>You set <b>${usd(+it.price || 0)}</b> each (figured ${usd(f.each)}, ${(+it.price || 0) > f.each ? "+" : "−"}${usd(Math.abs((+it.price || 0) - f.each))}).</span> <button type="button" class="linkbtn" data-adj="reset">Use figured price</button>`
+          : `<span>Adjust:</span>${[-15, -10, -5, 5, 10].map(p => `<button type="button" class="adj-btn" data-adj="${p}">${p > 0 ? "+" : "−"}${Math.abs(p)}%</button>`).join("")}<button type="button" class="adj-btn" data-adj="round">Round to $5</button><span class="muted">or type your own price in Price each.</span>`) : "";
+        adj.querySelectorAll("[data-adj]").forEach(b => b.onclick = () => {
+          const a = b.dataset.adj, base = f.each;
+          if (a === "reset") { it.priceSet = false; }
+          else { it.priceSet = true; it.price = (a === "round" ? Math.round(base / 5) * 5 : Math.round(base * (1 + a / 100) * 100) / 100).toFixed(2); const p = $("it-p" + i); if (p) p.value = it.price; }
+          calcUpdate(it, i);
+        });
+      }
     }
     // The price and the order wording, like shopVOX writes them
-    if (f.total) { it.price = f.each.toFixed(2); const p = $("it-p" + i); if (p && document.activeElement !== p) p.value = it.price; $("it-t" + i).textContent = usd((+it.qty || 0) * (+it.price || 0)); itemsTotal(); }
+    if (f.total && !it.priceSet) { it.price = f.each.toFixed(2); const p = $("it-p" + i); if (p && document.activeElement !== p) p.value = it.price; }
+    if (f.total) { $("it-t" + i).textContent = usd((+it.qty || 0) * (+it.price || 0)); itemsTotal(); }
     const lines = [];
     for (const a of c.attrs) if (a.t !== "b" && c.A[a.n] !== "" && +c.A[a.n]) lines.push(`${a.l}: ${c.A[a.n]}${a.u && a.u !== "Unit" ? " " + a.u : ""}`);
     for (const r of c.rows) if (r.n && !r.flt && !/pbase/i.test(r.f || "") && r.s !== "Hanging Hardware") lines.push(r.slot ? `${r.slot.replace(/ \(Enter Below\)/, "")}: ${r.n}` : r.n);
@@ -2113,7 +2228,8 @@
     }));
     $("new-items").querySelectorAll("[data-it]").forEach(inp => inp.oninput = () => {
       const [i, k] = inp.dataset.it.split(":"); items[+i][k] = inp.value;
-      if (k === "qty" && items[+i].calc) calcUpdate(items[+i], +i);
+      if (k === "price") items[+i].priceSet = inp.value.trim() !== "";
+      if ((k === "qty" || k === "price") && items[+i].calc) calcUpdate(items[+i], +i);
       $("it-t" + i).textContent = usd((+items[+i].qty || 0) * (+items[+i].price || 0)); itemsTotal();
     });
     $("new-items").querySelectorAll("[data-rmi]").forEach(b => b.onclick = () => { items.splice(+b.dataset.rmi, 1); if (!items.length) items.push({ name: "", qty: 1, price: "" }); drawItems(); });
@@ -2137,7 +2253,7 @@
   $("f-customer").addEventListener("input", e => {
     if (!draft || !shopvox || !$("make-sv").checked) return;
     clearTimeout(lookTimer);
-    const q = e.target.value.trim(), box = $("cust-hits");
+    const q = e.target.value.trim(), box = $("cust-hits"); box.classList.remove("info");
     if (draft.contact_for && draft.contact_for !== q) { draft.contact_id = ""; draft.contact_for = ""; }
     if (found[q]) { box.hidden = false; box.innerHTML = `<span class="note ok">✓ ${esc(q)} is a shopVOX customer</span>`; custFill(found[q], q); return; }
     if (q.length < 2) { box.hidden = true; return; }
@@ -2166,14 +2282,42 @@
     if (!draft || draft.customer.trim() !== name || c.error) return;
     draft.contact_for = name;
     const set = (k, v) => { const el = $("f-" + k); if (!v || (el.value.trim() && el.dataset.auto !== "1")) return; el.value = v; el.dataset.auto = "1"; draft[k] = v; };
-    const pick = x => { set("phone", (x && x.phone) || c.phone); set("email", (x && x.email) || c.email); draft.contact_id = x ? x.id : ""; };
+    const pick = (x, force) => {
+      if (force) for (const k of ["phone", "email"]) if ($("f-" + k).dataset.auto === "1" || !$("f-" + k).value.trim()) { $("f-" + k).value = ""; $("f-" + k).dataset.auto = "1"; }
+      set("phone", (x && x.phone) || c.phone); set("email", (x && x.email) || c.email); draft.contact_id = x ? x.id : ""; };
     pick(c.contacts.find(x => x.id === c.contact_id));
     const box = $("cust-hits"); box.hidden = false;
     const facts = [c.phone, c.email, c.address, c.terms && "Terms: " + c.terms, c.tax_exempt && "Tax exempt", c.notes && "Notes: " + c.notes].filter(Boolean);
-    box.innerHTML = `<span class="note ok">✓ ${esc(name)} is a shopVOX customer</span>` +
-      (c.contacts.length ? `<label class="cust-contact"><span>Contact</span><select id="cust-contact">${c.contacts.map(x => `<option value="${esc(x.id)}"${x.id === draft.contact_id ? " selected" : ""}>${esc(x.name)}${x.title ? " · " + esc(x.title) : ""}${x.phone ? " · " + esc(x.phone) : ""}</option>`).join("")}</select></label>` : "") +
-      (facts.length ? `<span class="note">${facts.map(esc).join(" · ")}</span>` : "");
-    const sel = $("cust-contact"); if (sel) sel.onchange = () => pick(c.contacts.find(x => x.id === sel.value));
+    const canAdd = may("shopvox");
+    box.classList.add("info");
+    const draw = () => {
+      box.innerHTML = `<span class="note ok">✓ ${esc(name)} is a shopVOX customer</span>` +
+        `<div class="cust-contact"><label for="cust-contact">Contact</label>` +
+        (c.contacts.length ? `<select id="cust-contact">${c.contacts.map(x => `<option value="${esc(x.id)}"${x.id === draft.contact_id ? " selected" : ""}>${esc(x.name)}${x.title ? " · " + esc(x.title) : ""}${x.phone ? " · " + esc(x.phone) : ""}</option>`).join("")}</select>` : `<span class="muted" style="flex:1">No contacts yet</span>`) +
+        (canAdd ? `<button type="button" class="btn white small" id="cc-open">+ New contact</button>` : "") + `</div>` +
+        `<div class="cc-form" id="cc-form" hidden>
+          <label class="field"><span>Name</span><input id="cc-name" autocomplete="off"></label>
+          <label class="field"><span>Phone</span><input id="cc-phone" type="tel" autocomplete="off"></label>
+          <label class="field"><span>Email</span><input id="cc-email" type="email" autocomplete="off"></label>
+          <label class="field"><span>Title (optional)</span><input id="cc-title" autocomplete="off" placeholder="e.g. Spouse, Unit admin"></label>
+          <div class="cc-foot"><span class="err" id="cc-err"></span><button type="button" class="btn white small" id="cc-cancel">Cancel</button><button type="button" class="btn small" id="cc-save">Add to ${esc(name)}</button></div>
+        </div>` +
+        (facts.length ? `<span class="note">${facts.map(esc).join(" · ")}</span>` : "");
+      const sel = $("cust-contact"); if (sel) sel.onchange = () => pick(c.contacts.find(x => x.id === sel.value), true);
+      const open = $("cc-open"); if (!open) return;
+      open.onclick = () => { $("cc-form").hidden = false; open.hidden = true; $("cc-name").focus(); };
+      $("cc-cancel").onclick = () => { $("cc-form").hidden = true; open.hidden = false; };
+      $("cc-save").onclick = async () => {
+        const body = { name: $("cc-name").value.trim(), phone: $("cc-phone").value.trim(), email: $("cc-email").value.trim(), title: $("cc-title").value.trim() };
+        if (!body.name) { $("cc-err").textContent = "Type their name."; return; }
+        const b = $("cc-save"); b.disabled = true; b.textContent = "Adding…"; $("cc-err").textContent = "";
+        try {
+          const r = await api(`/api/orders/sv/customers/${id}/contacts`, "POST", body);
+          c.contacts.push(r.contact); pick(r.contact, true); draw(); toast(`${r.contact.name} was added to ${name} in shopVOX`);
+        } catch (err) { $("cc-err").textContent = err.message; b.disabled = false; b.textContent = `Add to ${name}`; }
+      };
+    };
+    draw();
   }
   for (const k of ["phone", "email"]) $("f-" + k).addEventListener("input", e => { e.target.dataset.auto = ""; });
 
@@ -3425,7 +3569,7 @@
     if (j.engraving === "to send") flags.push(["blue", "Engraving: send out"]);
     if (j.engraving === "at engraver") flags.push(["blue", "At engraver"]);
     if (j.engraving === "back") flags.push(["green", "Engraving back"]);
-    if (j.balance > 0) flags.push([j.stage === "ready" ? "red" : "", usd(j.balance) + " owed"]);
+
     if (j.stage === "ready") flags.push(j.called_at ? ["green", "Called " + shortDate(j.called_at)] : ["red", "Not called yet"]);
     if (j.remind_on) flags.push(["blue", "Reminder " + shortDate(j.remind_on)]);
     const late = isLate(j, list);
@@ -3435,7 +3579,8 @@
       <span class="top"><span>${j.so ? "<b>SO " + esc(j.so) + "</b>" : "&nbsp;"}</span><span class="${late ? "late-txt" : ""}">${esc(dueWords(j.due))}</span></span>
       <span class="who">${esc(j.customer || "No name")}</span>
       ${j.what ? `<span class="what">${esc(j.what)}</span>` : ""}
-      ${flags.length ? `<span class="flags">${flags.map(([c, t]) => `<span class="flag ${c}">${esc(t)}</span>`).join("")}</span>` : ""}
+      ${flags.length ? `<span class="flags">${flags.slice(0, 3).map(([c, t]) => `<span class="flag ${c}">${esc(t)}</span>`).join("")}${flags.length > 3 ? `<span class="flag more" title="${esc(flags.slice(3).map(f => f[1]).join(", "))}">+${flags.length - 3} more</span>` : ""}</span>` : ""}
+      ${j.balance > 0 ? `<span class="owed${j.stage === "ready" ? " due" : ""}">${usd(j.balance)} owed</span>` : ""}
     </button>${next ? `<button class="next" type="button" data-next="${j.id}:${next[0]}">${esc(next[1])}</button>` : ""}</div>`;
   }
 
@@ -3570,6 +3715,7 @@
   function openNew(pre = {}) {
     current = null;
     draft = { customer: "", due: "", what: "", so: "", phone: "", email: "", notes: "", stage: "new", proof: "", engraving: "", materials: [], ...pre };
+    newFiles = []; drawNewFiles();
     const toSv = !!shopvox && may("shopvox");
     dlgEl.classList.add("is-new");
     $("dlg-title").textContent = toSv ? "New Sales Order" : "New Order";
@@ -3698,7 +3844,7 @@
       $("create").disabled = true;
       const d = toSv
         ? await api("/api/orders/sv/sales_orders", "POST", { ...draft, company_id: found[draft.customer.trim()] || "",
-            send_pricing: $("send-pricing").checked,
+            send_pricing: false,
             items: draft.items.filter(it => it.name.trim()).map(({ calc, calcKeep, autoF, ...it }) => calc ? { ...it,
               mods: Object.fromEntries(Object.entries(calc.A).filter(([, v]) => v !== "" && v !== null)),
               picks: calc.rows.filter(r => r.r && r.n).map(r => ({ slot: r.slot || r.s, name: r.n })), sv_product_id: calc.svId || "" } : it) })
@@ -3708,6 +3854,11 @@
       dlgEl.close(); render();
       openJob(d.job);
       toast(toSv ? `✓ Sales order ${d.job.so} is made in shopVOX and on the board` : "✓ Added to the board");
+      if (toSv && newFiles.length && d.job.sv_id) {
+        const files = newFiles; newFiles = []; drawNewFiles(); const bad = [];
+        for (const f of files) { try { await upFile(d.job.sv_id, f); } catch (err) { bad.push(`${f.name} (${err.message})`); } }
+        toast(bad.length ? `Some files didn't upload: ${bad.join(", ")}` : `✓ ${files.length} file${files.length > 1 ? "s" : ""} added to SO ${d.job.so}`);
+      }
       if (d.check && d.check.length) sendCheckSay(d.job.so, d.check);
     } catch (err) { $("saved").textContent = err.message; $("create").disabled = false; }
   };

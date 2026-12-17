@@ -3101,7 +3101,7 @@ async function svLearn(env, orders) {
       for (const a of t.attrs) if (newer || !attrs.has(a.n)) attrs.set(a.n, a);
       p.tpl = { pt: newer ? t.pt : (p.tpl && p.tpl.pt) || t.pt, attrs: [...attrs.values()].slice(0, 24), items: [...byKey.values()].slice(0, 40) };
       if (newer) p.tplAt = when;
-      for (const x of l.lineItemPricing.pricingItems) svMatSeen(mats, x, when);
+      for (const x of l.lineItemPricing.pricingItems) svMatSeen(mats, x, when, String(o.id || o.txnNumber || "").slice(0, 8));
     }
     for (const f of l.customFields || []) {
       if (!f || !f.name) continue;
@@ -3173,13 +3173,16 @@ function svPricingCheck(sent, o, refused) {
   });
 }
 // Every material seen on an order, with its price then: fills gaps in the price lists
-function svMatSeen(mats, x, when) {
+function svMatSeen(mats, x, when, oid) {
   if (!x || x.itemType !== "Material" || !x.name || !(svNum(x.priceInDollars) > 0)) return;
   const k = String(x.name).toLowerCase().slice(0, 160), old = mats[k];
-  if (old && (old.at || "") > when) return;
+  // How often it's used (an order read again isn't counted twice), so the most used come first
+  const again = old && old.o === oid;
+  const n = ((old && old.c) || 0) + (again ? 0 : 1);
+  if (old && (old.at || "") > when) { old.c = n; return; }
   const v = svPart(x); delete v.k; delete v.xf; delete v.flt; delete v.b; delete v.pu; delete v.pob;
   if (/^(Perimeter|Area|Unit)$/.test(v.f) === false && x.itemFormula) return;
-  mats[k] = { ...v, at: when };
+  mats[k] = { ...v, at: when, c: n, o: oid };
 }
 const svList = d => Array.isArray(d) ? d : Object.values(d || {}).find(v => Array.isArray(v)) || [];
 const svDate = v => { const m = String(v || "").match(/^(\d{4}-\d{2}-\d{2})/); return m ? m[1] : ""; };
@@ -3550,6 +3553,22 @@ async function svRoute(request, env, url, path, m, user) {
         notes: t(c.specialNotes).slice(0, 500), terms: t(c.termCodeName), tax_exempt: c.taxable === false,
       };
     }), 200, { "Cache-Control": "no-store" });
+  }
+
+  // Add a contact person to a customer in shopVOX
+  const ccm = path.match(/^\/api\/orders\/sv\/customers\/([0-9a-f-]{36})\/contacts$/i);
+  if (ccm && m === "POST") {
+    const b = await readJson(request), name = cleanText(b.name, 120);
+    if (!name) return json({ error: "Type the contact's name." }, 400);
+    const email = cleanText(b.email, 160);
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "That email doesn't look right." }, 400);
+    const contact = { name, company_id: ccm[1] };
+    for (const k of ["email", "phone", "title"]) { const v = cleanText(b[k], k === "email" ? 160 : 60); if (v) contact[k] = v; }
+    const r = await svCall(env, "POST", "/contacts", { contact });
+    if (!r.ok) return fail(r);
+    const c = r.data.contact || r.data;
+    await svForget(env, "coid:" + ccm[1]);
+    return json({ ok: true, contact: { id: c.id, name: c.name || name, title: c.title || contact.title || "", email: c.email || contact.email || "", phone: c.phone || contact.phone || "" } });
   }
 
   // New sales order, with its items (shopVOX only takes items when the order is made)
