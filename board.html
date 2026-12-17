@@ -1223,6 +1223,21 @@
   .past-import { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; border: 1px dashed var(--accent); background: var(--sel); color: var(--sel-ink); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
   .past-import p { margin: 4px 0 0; color: var(--text2); }
   #past-list td:first-child { white-space: nowrap; }
+  /* Dragging cards between columns */
+  #board .card-wrap { touch-action: pan-x pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  @media (hover: hover) { #board .card-wrap { cursor: grab; } }
+  .card-wrap.dragging { opacity: 0.35; }
+  .drag-ghost { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25) !important; background: var(--card) !important; opacity: 1; }
+  body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
+  .col.drop-on, .stage-tabs button.drop-on { outline: 3px dashed var(--accent); outline-offset: -3px; background: var(--sel); }
+  .drop-done { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 999; background: var(--card); color: var(--text); border: 2px dashed var(--ok); border-radius: 14px; padding: 16px 30px; font: 700 1rem var(--sans); box-shadow: var(--shadow); }
+  .drop-done.drop-on { background: var(--ok-bg); color: var(--ok); outline: 0; }
+  .page-lead { margin: -6px 0 14px; max-width: 760px; }
+  .q-acts { text-align: right; white-space: nowrap; }
+  #view-quotes .page-head .tools { flex-wrap: wrap; }
+  .q-acts > * + * { margin-left: 6px; }
+  .linkbtn.danger { color: var(--late); }
+  .flag.blue { background: var(--info-bg); color: var(--info); }
 </style>
 </head>
 <body>
@@ -1264,6 +1279,7 @@
     <button class="btn side-new" type="button" data-new>+ New Sales Order</button>
     <a href="#today"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Today<span class="count" id="n-today"></span></a>
     <a href="#orders"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>Orders<span class="count" id="n-orders"></span></a>
+    <a href="#quotes" id="nav-quotes"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Quotes<span class="count" id="n-quotes"></span></a>
     <a href="#shopping"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.8a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg>Shopping List<span class="count" id="n-shop"></span></a>
     <a href="#email" id="nav-email" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Email<span class="count" id="n-email"></span></a>
     <a href="#files" id="nav-files" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Files</a>
@@ -1300,9 +1316,14 @@
             <div class="tp-head"><h2>To do <span class="n" id="todo-n"></span></h2></div>
             <ul class="todo" id="todo"></ul>
           </div>
+          <div class="panel tp" id="ahead" hidden>
+            <div class="tp-head"><h2>Email says these moved on <span class="n" id="ahead-n"></span></h2></div>
+            <p class="tp-sub">From the shop's email: a proof you sent, a customer saying it's approved, or you telling them it's ready. Tap to move each one.</p>
+            <div class="srows" id="ahead-list"></div>
+          </div>
           <div class="panel tp" id="sort" hidden>
             <div class="tp-head"><h2>Where are these? <span class="n" id="sort-n"></span></h2><button class="btn small" type="button" id="sort-all">Use all suggestions</button></div>
-            <p class="tp-sub">Suggestions come from shopVOX: its status, what's been paid and how long ago it was due. Check them, then press <b>Use all suggestions</b>, or tap a different one.</p>
+            <p class="tp-sub">Suggestions come from the shop's email when it says something (a proof sent, an OK from the customer), else from shopVOX: its status, what's been paid and how long ago it was due. Check them, then press <b>Use all suggestions</b>, or tap a different one.</p>
             <div class="srows" id="sort-list"></div>
           </div>
         </div>
@@ -1439,6 +1460,16 @@
         <div class="past-import" id="past-import" hidden></div>
         <div class="table-scroll"><table class="list" id="past-list"></table></div>
       </div>
+    </section>
+
+    <!-- QUOTES: priced out in the app; shopVOX only gets a sales order once the customer says yes -->
+    <section id="view-quotes" hidden>
+      <div class="page-head"><h1>Quotes</h1>
+        <div class="tools"><div class="seg small" id="q-tabs" role="tablist"><button type="button" data-qt="open">Open <span></span></button><button type="button" data-qt="declined">Declined</button><button type="button" data-qt="all">All</button></div>
+          <button class="btn" type="button" id="q-new">+ New Quote</button></div></div>
+      <p class="page-lead muted">A quote stays in the app, where you can change anything, prices too. Email it to the customer from here. When they say yes, press <b>Make it a sales order</b> and it goes to shopVOX (it then moves to the Orders board).</p>
+      <div class="panel"><div class="table-scroll"><table class="list" id="quote-list"></table></div></div>
+      <details class="panel fold sv-only" id="svq-fold" style="margin-top:16px"><summary>Quotes made in shopVOX</summary><div class="in"><div class="table-scroll" id="quotes-list"><p class="muted">Loading…</p></div></div></details>
     </section>
 
     <!-- SHOPPING LIST -->
@@ -1822,12 +1853,12 @@
   const PROOF = [["", "Not sent yet"], ["sent", "Sent"], ["approved", "Approved"], ["not needed", "No proof needed"]];
   const ENGRAVING = [["", "No engraving"], ["to send", "Needs to go out"], ["at engraver", "At the engraver"], ["back", "Back in shop"]];
   const MAT = [["need", "Need to order"], ["ordered", "Ordered"], ["in", "In the shop"]];
-  const VIEWS = ["today", "orders", "shopping", "new", "files", "designs", "email", "invoices", "team", "settings", "account"];
+  const VIEWS = ["today", "orders", "quotes", "shopping", "new", "files", "designs", "email", "invoices", "team", "settings", "account"];
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const may = p => !!me && (me.role === "owner" || (me.perms || []).includes(p));
-  let me = null, jobs = [], web = [], today = "", current = null, shopvox = null, syncing = false, webLeads = false, nas = false, designs = false;
+  let me = null, jobs = [], quotes = [], web = [], today = "", current = null, shopvox = null, syncing = false, webLeads = false, nas = false, designs = false;
 
   // ---------- light / dark ----------
   function applyTheme() {
@@ -1889,7 +1920,7 @@
   async function load(sync = true, cached) {
     const d = cached || await api("/api/orders/board");
     if (!cached) try { localStorage.setItem("wp-board", JSON.stringify(d)); } catch {}
-    me = d.me; jobs = d.jobs.map(j => j.stage === "quote" ? { ...j, stage: "new" } : j); web = d.web; today = d.today; shopvox = d.shopvox; nas = !!d.nas; designs = !!d.designs;
+    me = d.me; quotes = d.jobs.filter(j => j.stage === "quote"); jobs = d.jobs.filter(j => j.stage !== "quote"); web = d.web; today = d.today; shopvox = d.shopvox; nas = !!d.nas; designs = !!d.designs;
     suppliers = d.suppliers || []; supMemory = d.supMemory || {};
     LEAD = { ...LEAD, ...(d.settings || {}) }; delete LEAD.quoteFollow; webLeads = !!LEAD.webLeads; delete LEAD.webLeads;
     const first = $("app").hidden;
@@ -1929,7 +1960,8 @@
     $("more-btn").style.color = ["today", "orders", "shopping"].includes(v) ? "" : "var(--accent)";
     closeMore();
     if (v === "team") loadTeam();
-    if (v === "quotes" || v === "invoices") loadList(v);
+    if (v === "invoices") loadList(v);
+    if (v === "quotes") { renderQuotes(); if ($("svq-fold").open) loadList("quotes"); }
     if (v === "email") loadInbox(true);
     if (v === "files") { fxOpen(fpath.replace(/\/+$/, "") || "/"); return; }
     if (v === "designs") dsStart();
@@ -3093,7 +3125,7 @@
     $("mail-connect").textContent = mail.connected ? "Connect Again" : "Connect Outlook";
     $("mail-connect").href = "/api/orders/mail/connect?back=" + encodeURIComponent(back);
     $("mail-disconnect").hidden = !mail.connected || !mail.canConnect;
-    if (mail.connected) loadInbox();
+    if (mail.connected) { loadInbox(); loadSignals(); }
     if (me) setTiles();
     // The Keys & logins page may have been drawn before this answered
     if (keysData && $("keys-box") && $("keys-box").children.length) keysDraw();
@@ -3409,7 +3441,7 @@
     $("todo").querySelectorAll("[data-open]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.open)));
 
     renderWeb();
-    renderSort(toSort);
+    renderSort(toSort); renderAhead(open); renderQuotes();
     const q = $("q").value.trim().toLowerCase();
     const found = open.filter(j => !q || [j.customer, j.so, j.what, j.phone, j.email].join(" ").toLowerCase().includes(q));
     const fils = OFILTERS(in7);
@@ -3419,28 +3451,90 @@
     $("ofilter").querySelectorAll("[data-of]").forEach(b => b.onclick = () => { ofil = b.dataset.of; render(); });
     const fn = (fils.find(f => f[0] === ofil) || [])[2];
     const shown = fn ? found.filter(fn) : found;
-    $("stage-tabs").innerHTML = STAGES.map(([key, label]) => `<button type="button" data-pst="${key}" aria-pressed="${key === pStage}">${label}<i>${shown.filter(j => j.stage === key).length}</i></button>`).join("");
+    $("stage-tabs").innerHTML = STAGES.map(([key, label]) => `<button type="button" data-col="${key}" data-pst="${key}" aria-pressed="${key === pStage}">${label}<i>${shown.filter(j => j.stage === key).length}</i></button>`).join("");
     $("stage-tabs").querySelectorAll("[data-pst]").forEach(b => b.onclick = () => { pStage = b.dataset.pst; localStorage.setItem("wp-pstage", pStage); render(); });
     $("board").innerHTML = STAGES.map(([key, label]) => {
       const here = shown.filter(j => j.stage === key);
-      return `<div class="col${key === pStage ? " on" : ""}"><h3>${label}<span>${here.length}</span></h3><p class="hint">${STAGE_HINT[key]}</p>
+      return `<div class="col${key === pStage ? " on" : ""}" data-col="${key}"><h3>${label}<span>${here.length}</span></h3><p class="hint">${STAGE_HINT[key]}</p>
         ${here.map(j => card(j, list)).join("") || `<p class="empty-col">Nothing here</p>`}</div>`;
     }).join("");
     $("board").querySelectorAll("[data-id]").forEach(b => b.onclick = () => openJob(jobs.find(j => j.id === +b.dataset.id)));
     $("board").querySelectorAll("[data-next]").forEach(b => b.onclick = async () => {
-      const [id, stage] = b.dataset.next.split(":"); const j = jobs.find(x => x.id === +id);
-      if (stage === "done" && !confirm(`Has ${j.customer || "the customer"} picked up their order? It will leave the board.`)) return;
-      const change = { stage };
-      if (stage === "proof" && !j.proof) change.proof = "sent";
-      if (stage === "approved" && ["", "sent"].includes(j.proof)) change.proof = "approved";
-      b.disabled = true;
-      try { await saveJob(j.id, change); } catch (err) { alert(err.message); b.disabled = false; }
+      const [id, stage] = b.dataset.next.split(":");
+      b.disabled = true; if (!(await moveTo(+id, stage))) b.disabled = false;
     });
     renderWeek(open);
     renderCalendar();
     renderList(shown, list);
     renderShopping();
   }
+
+  // Move an order to another step (the card's button, or dragged to a column)
+  async function moveTo(id, stage) {
+    const j = jobs.find(x => x.id === id); if (!j || j.stage === stage) return false;
+    if (stage === "done" && !confirm(`Has ${j.customer || "the customer"} picked up their order? It will leave the board.`)) return false;
+    const change = { stage };
+    if (stage === "proof" && !j.proof) change.proof = "sent";
+    if (stage === "approved" && ["", "sent"].includes(j.proof)) change.proof = "approved";
+    try { await saveJob(j.id, change); toast(`✓ ${j.customer || "Order"} moved to ${stageName(stage)}`); return true; } catch (err) { alert(err.message); return false; }
+  }
+  // ----- dragging cards between columns (mouse: just drag; touch: hold, then drag) -----
+  (function boardDrag() {
+    const board = $("view-orders"); let d = null, recent = 0;
+    const zone = document.createElement("div"); zone.className = "drop-done"; zone.dataset.col = "done"; zone.textContent = "Drop here: picked up ✓"; zone.hidden = true; document.body.appendChild(zone);
+    const target = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest("[data-col]"); };
+    const begin = () => {
+      d.on = true; const r = d.wrap.getBoundingClientRect();
+      d.dx = d.x - r.left; d.dy = d.y - r.top;
+      d.ghost = d.wrap.cloneNode(true); d.ghost.classList.add("drag-ghost"); d.ghost.style.width = r.width + "px";
+      document.body.appendChild(d.ghost); d.wrap.classList.add("dragging"); document.body.classList.add("is-dragging"); zone.hidden = false;
+      if (navigator.vibrate && d.touch) navigator.vibrate(15);
+      move(d.x, d.y);
+    };
+    const move = (x, y) => {
+      d.ghost.style.transform = `translate(${x - d.dx}px, ${y - d.dy}px) rotate(2deg)`;
+      d.ghost.style.visibility = "hidden"; const t = target(x, y); d.ghost.style.visibility = "";
+      document.querySelectorAll(".drop-on").forEach(c => c !== t && c.classList.remove("drop-on"));
+      if (t && t.dataset.col !== d.from) t.classList.add("drop-on");
+      d.to = t && t.dataset.col !== d.from ? t.dataset.col : "";
+      // near the sides: scroll the board along
+      const sc = document.querySelector(".board-scroll"), r = sc && sc.getBoundingClientRect();
+      if (r) { if (x > r.right - 50) sc.scrollLeft += 14; else if (x < r.left + 50) sc.scrollLeft -= 14; }
+    };
+    const stop = async ok => {
+      if (!d) return; clearTimeout(d.timer);
+      const was = d; d = null;
+      if (!was.on) return;
+      recent = Date.now();
+      was.ghost.remove(); was.wrap.classList.remove("dragging"); document.body.classList.remove("is-dragging"); zone.hidden = true;
+      document.querySelectorAll(".drop-on").forEach(c => c.classList.remove("drop-on"));
+      if (ok && was.to) await moveTo(was.id, was.to);
+    };
+    board.addEventListener("pointerdown", e => {
+      const wrap = e.target.closest(".card-wrap"), b = wrap && wrap.querySelector("[data-id]");
+      if (!wrap || !b || !wrap.closest("#board") || e.button > 0 || !may("edit") || e.target.closest("[data-next], select, a, input")) return;
+      const j = jobs.find(x => x.id === +b.dataset.id); if (!j) return;
+      d = { id: j.id, from: j.stage, wrap, x: e.clientX, y: e.clientY, touch: e.pointerType !== "mouse", pid: e.pointerId, on: false };
+      if (d.touch) d.timer = setTimeout(() => { if (d && !d.on) begin(); }, 380);
+    });
+    window.addEventListener("pointermove", e => {
+      if (!d || e.pointerId !== d.pid) return;
+      if (!d.on) {
+        if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+        if (d.touch) { clearTimeout(d.timer); d = null; return; }   // a swipe: let the page scroll
+        d.x = e.clientX; d.y = e.clientY; begin();
+      }
+      move(e.clientX, e.clientY);
+    });
+    // While dragging by touch, the page mustn't scroll under the finger
+    window.addEventListener("touchmove", e => { if (d && d.on) e.preventDefault(); }, { passive: false });
+    window.addEventListener("pointerup", e => { if (d && e.pointerId === d.pid) stop(true); });
+    window.addEventListener("pointercancel", () => stop(false));
+    window.addEventListener("keydown", e => { if (e.key === "Escape" && d) stop(false); });
+    // A drag isn't a click: don't open the order when it's dropped
+    board.addEventListener("click", e => { if (Date.now() - recent < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+    board.addEventListener("contextmenu", e => { if (d) e.preventDefault(); });
+  })();
 
   // ---------- Today: website orders ----------
   // A website order, turned into a filled-in new sales order: what they're ordering, their answers, dates and notes.
@@ -3525,7 +3619,20 @@
   const SORT_PICKS = [["Needs a proof", { stage: "new", proof: "" }], ["No proof needed", { stage: "new", proof: "not needed" }], ["Proof sent", { stage: "proof", proof: "sent" }],
     ["Approved", { stage: "approved", proof: "approved" }], ["Making it", { stage: "production", proof: "approved" }], ["Ready for pickup", { stage: "ready" }], ["Picked up", { stage: "done" }]];
   // A best guess at where a shopVOX order is, from what shopVOX knows: its status, what's paid, and how long ago it was due
+  // What the shop's email says (proof sent, approved, ready), worked out on the server
+  let mailSig = {};
+  const SIG_PICK = { proof: 2, approved: 3, ready: 5 }, SIG_STAGE = { proof: "proof", approved: "approved", ready: "ready" };
+  const STAGE_RANK = { new: 0, proof: 1, approved: 2, production: 3, ready: 4, done: 5 };
+  async function loadSignals(fresh) {
+    if (!may("email") || !mail || !mail.connected) return;
+    const d = await api("/api/orders/mail/signals" + (fresh ? "?fresh=1" : "")).catch(() => null);
+    if (d && d.signals) { mailSig = d.signals; render(); }
+  }
+  // Orders the email says have moved on further than the board shows
+  const sigAhead = j => { const s = mailSig[j.id]; return s && j.stage !== "done" && !unsorted(j) && STAGE_RANK[SIG_STAGE[s.stage]] > STAGE_RANK[j.stage] ? s : null; };
   function suggest(j) {
+    const sig = mailSig[j.id];
+    if (sig) return [SIG_PICK[sig.stage], `${sig.why} (${shortDate(sig.at.slice(0, 10))})`];
     const st = String(j.sv_state || "").toLowerCase(), late = j.due ? -daysFrom(j.due) : null;
     const paid = j.total > 0 && !(j.balance > 0);
     if (/process/.test(st)) return [4, "shopVOX says it's in process"];
@@ -3539,6 +3646,17 @@
   async function sortJob(j, n) {
     const d = await api(`/api/orders/board/${j.id}`, "PUT", { ...SORT_PICKS[n][1] });
     jobs = jobs.map(x => x.id === j.id ? d.job : x);
+  }
+  function renderAhead(open) {
+    const list = open.filter(sigAhead);
+    $("ahead").hidden = !list.length || !may("edit");
+    $("ahead-n").textContent = list.length;
+    $("ahead-list").innerHTML = list.map(j => { const s = sigAhead(j); return `<div class="srow">
+      <span class="what" data-open="${j.id}"><span class="one-line"><b>${esc(j.customer || "Order")}</b>${j.so ? ` <span class="muted">· SO ${esc(j.so)}</span>` : ""}</span>
+        <span class="why">Board says <b>${esc(stageName(j.stage))}</b> · ${esc(s.why)} ${esc(shortDate(s.at.slice(0, 10)))}${s.subject ? ` · “${esc(s.subject)}”` : ""}</span></span>
+      <span class="pick"><button class="btn small" type="button" data-ahead="${j.id}:${SIG_STAGE[s.stage]}">Move to ${esc(stageName(SIG_STAGE[s.stage]))}</button></span></div>`; }).join("");
+    $("ahead-list").querySelectorAll("[data-open]").forEach(el => el.onclick = () => openJob(jobs.find(j => j.id === +el.dataset.open)));
+    $("ahead-list").querySelectorAll("[data-ahead]").forEach(b => b.onclick = async () => { const [id, st] = b.dataset.ahead.split(":"); b.disabled = true; if (!(await moveTo(+id, st))) b.disabled = false; });
   }
   function renderSort(toSort) {
     $("sort").hidden = !toSort.length;
@@ -4950,6 +5068,7 @@
   function openJob(j) {
     pickWarm();
     if (!j) return;
+    if (j.stage === "quote" && j.draft) { openQuote(j); return; }
     if (dlgEl.classList.contains("as-page")) { leaveNewPage(); if (location.hash === "#new") { history.replaceState(null, "", "#" + (lastView || "orders")); showView(); } }
     wzRestore(); $("create").hidden = false; $("create").disabled = false;
     current = j; draft = null; svSeen = null; svJobs = [];
@@ -5086,27 +5205,113 @@
   }
   $("jv-draft-send").onclick = () => openDraft(current, "review");
   $("jv-draft-edit").onclick = () => openDraft(current, current.draft.step && current.draft.step !== "review" ? current.draft.step : "price");
-  $("wz-draft").onclick = async () => {
+  $("wz-draft").onclick = () => saveDraftJob("draft");
+  // Save what's in the form without making anything in shopVOX: a draft sales order (on the board) or a quote (Quotes page)
+  async function saveDraftJob(kind) {
+    const btn = kind === "quote" ? $("create") : $("wz-draft");
     for (const k of TEXT) draft[k] = $("f-" + k).value;
     const named = draft.items.filter(it => String(it.name || "").trim());
     if (!draft.customer.trim() && !named.length) { $("saved").textContent = "Add the customer or an item first."; return; }
     draft.po = $("wz-po").value.trim();
+    if (dlgEl.classList.contains("wizard")) { const desc = wzDesc(); if (desc) draft.description = desc; }
     const { jobId, request_id, ...rest } = draft;
-    const keep = JSON.parse(JSON.stringify({ ...rest, company_id: found[draft.customer.trim()] || draft.company_id || "", step: wzAt }));
+    const keep = JSON.parse(JSON.stringify({ ...rest, company_id: found[draft.customer.trim()] || draft.company_id || "", step: wzAt,
+      ...(kind === "quote" ? { kind: "quote", qstate: draft.qstate || "draft", quotedOn: draft.quotedOn || today } : {}) }));
     const what = draft.what.trim() || (named[0] ? named[0].name.trim() + (named.length > 1 ? " + more" : "") : "");
-    const body = { customer: draft.customer.trim(), what: what || "Draft sales order", due: draft.due || "", phone: draft.phone || "", email: draft.email || "", notes: draft.notes || "",
-      materials: draft.materials || [], draft: keep, ...(jobId ? {} : request_id ? { request_id } : {}) };
-    const b = $("wz-draft"); b.disabled = true;
+    const body = { customer: draft.customer.trim(), what: what || (kind === "quote" ? "Quote" : "Draft sales order"), due: draft.due || "", phone: draft.phone || "", email: draft.email || "", notes: draft.notes || "",
+      materials: draft.materials || [], draft: keep, ...(kind === "quote" ? { stage: "quote" } : {}), ...(jobId ? {} : request_id ? { request_id } : {}) };
+    btn.disabled = true;
     try {
       const d = jobId ? await api(`/api/orders/board/${jobId}`, "PUT", body) : await api("/api/orders/board", "POST", body);
-      jobs = jobs.some(j => j.id === d.job.id) ? jobs.map(j => j.id === d.job.id ? d.job : j) : [...jobs, d.job];
       const lost = newFiles.length; newFiles = []; draft = null;
-      if (dlgEl.classList.contains("as-page")) location.hash = "#orders"; else dlgEl.close();
-      render(); setTimeout(() => openJob(d.job), 50);
-      setTimeout(() => toast("✓ Draft saved. Change it any time, then press Check it over and send to shopVOX." + (lost ? " Files aren't kept in a draft: add them when you send it." : "")), 120);
+      if (kind === "quote") {
+        quotes = [...quotes.filter(q => q.id !== d.job.id), d.job];
+        dlgEl.close(); location.hash = "#quotes"; renderQuotes();
+        setTimeout(() => toast(`✓ Quote saved for ${d.job.customer || "the customer"}. Press Email it to send it.` + (lost ? " Files aren't kept on a quote." : "")), 150);
+      } else {
+        jobs = jobs.some(j => j.id === d.job.id) ? jobs.map(j => j.id === d.job.id ? d.job : j) : [...jobs, d.job];
+        if (dlgEl.classList.contains("as-page")) location.hash = "#orders"; else dlgEl.close();
+        render(); setTimeout(() => openJob(d.job), 50);
+        setTimeout(() => toast("✓ Draft saved. Change it any time, then press Check it over and send to shopVOX." + (lost ? " Files aren't kept in a draft: add them when you send it." : "")), 120);
+      }
     } catch (err) { $("saved").textContent = err.message; }
-    b.disabled = false;
-  };
+    btn.disabled = false;
+  }
+
+  // ----- quotes -----
+  let qTab = "open";
+  const qTotal = q => ((q.draft && q.draft.items) || []).reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0);
+  const qState = q => (q.draft && q.draft.qstate) || "draft";
+  const Q_TABS = { open: q => ["draft", "sent"].includes(qState(q)), declined: q => qState(q) === "declined", all: () => true };
+  function quoteMode(title) {
+    $("dlg-title").textContent = title; $("create").textContent = "Save quote"; $("wz-draft").hidden = true;
+    if (!$("make-sv").checked) { $("make-sv").checked = true; $("new-sv-parts").hidden = false; }
+  }
+  function newQuote(pre = {}) { openNew({ ...pre, kind: "quote" }); quoteMode("New Quote"); $("dlg-sub").textContent = "Stays in the app until the customer says yes"; }
+  function openQuote(q, step) {
+    const pre = { ...JSON.parse(JSON.stringify(q.draft)), jobId: q.id, kind: "quote" };
+    if (pre.company_id && pre.customer) found[pre.customer.trim()] = pre.company_id;
+    if (dlgEl.open) dlgEl.close();
+    openNew(pre); quoteMode("Quote");
+    if ($("f-customer").value) $("f-customer").dispatchEvent(new Event("input", { bubbles: true }));
+    wzGo(step || "review"); $("dlg-sub").textContent = `Quote for ${q.customer || "a customer"} · not in shopVOX`;
+  }
+  // The customer said yes: the same form, now making the sales order in shopVOX
+  function quoteToOrder(q) {
+    const pre = { ...JSON.parse(JSON.stringify(q.draft)), jobId: q.id, stage: "new" };
+    delete pre.kind; delete pre.qstate; delete pre.sentOn; delete pre.quotedOn;
+    if (pre.company_id && pre.customer) found[pre.customer.trim()] = pre.company_id;
+    if (dlgEl.open) dlgEl.close();
+    openNew(pre);
+    if ($("f-customer").value) $("f-customer").dispatchEvent(new Event("input", { bubbles: true }));
+    wzGo("review"); $("dlg-sub").textContent = `From your quote · pick the due date, check it over, then make the order`;
+    toast("Pick a due date and check it over, then press Make Sales Order.");
+  }
+  async function quoteSet(q, patch) {
+    const d = await api(`/api/orders/board/${q.id}`, "PUT", { draft: { ...q.draft, ...patch } });
+    quotes = quotes.map(x => x.id === q.id ? d.job : x); renderQuotes(); return d.job;
+  }
+  function renderQuotes() {
+    const open = quotes.filter(Q_TABS.open);
+    $("n-quotes").textContent = open.length || "";
+    if ($("view-quotes").hidden) return;
+    document.querySelectorAll("[data-qt]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.qt === qTab); const sp = b.querySelector("span"); if (sp) sp.textContent = open.length || ""; });
+    const list = quotes.filter(Q_TABS[qTab]).sort((a, b) => String(b.draft.quotedOn || "").localeCompare(String(a.draft.quotedOn || "")) || b.id - a.id);
+    const money = may("money");
+    const status = q => { const st = qState(q), on = q.draft.sentOn;
+      if (st === "sent") { const days = on ? -daysFrom(on) : 0; return days >= 7 ? `<span class="flag yellow">Sent ${shortDate(on)} · follow up?</span>` : `<span class="flag blue">Sent ${shortDate(on)}</span>`; }
+      return st === "declined" ? `<span class="flag">Declined</span>` : `<span class="flag draft">Not sent yet</span>`; };
+    $("quote-list").innerHTML = list.length ? `<thead><tr><th>Quoted</th><th>Customer</th><th>For</th>${money ? `<th class="num">Total</th>` : ""}<th>Status</th><th></th></tr></thead><tbody>` + list.map(q => `<tr class="clickable" data-qo="${q.id}">
+        <td>${q.draft.quotedOn ? shortDate(q.draft.quotedOn) : ""}</td><td><b>${esc(q.customer || "No customer")}</b>${q.email ? `<br><span class="muted">${esc(q.email)}</span>` : ""}</td><td>${esc(q.what || "")}</td>
+        ${money ? `<td class="num">${usd(qTotal(q))}</td>` : ""}<td>${status(q)}</td>
+        <td class="q-acts">${qState(q) === "declined" ? `<button class="btn white small" type="button" data-qa="reopen:${q.id}">Reopen</button>`
+          : `${may("email") && mail && mail.connected ? `<button class="btn white small" type="button" data-qa="mail:${q.id}">${qState(q) === "sent" ? "Email again" : "Email it"}</button>` : ""}
+          ${shopvox && may("shopvox") ? `<button class="btn small" type="button" data-qa="order:${q.id}">Make it a sales order</button>` : ""}
+          <button class="linkbtn" type="button" data-qa="decline:${q.id}">Mark declined</button>`}
+          <button class="linkbtn danger" type="button" data-qa="del:${q.id}" aria-label="Delete this quote">Delete</button></td></tr>`).join("") + "</tbody>"
+      : `<tr><td class="muted" style="padding:18px 0;border:0">${qTab === "open" ? "No open quotes. Press <b>+ New Quote</b> to price something out for a customer." : "None here."}</td></tr>`;
+    $("quote-list").querySelectorAll("[data-qo]").forEach(tr => tr.onclick = e => { if (e.target.closest("button")) return; openQuote(quotes.find(q => q.id === +tr.dataset.qo)); });
+    $("quote-list").querySelectorAll("[data-qa]").forEach(b => b.onclick = async () => {
+      const [act, id] = b.dataset.qa.split(":"), q = quotes.find(x => x.id === +id); if (!q) return;
+      try {
+        if (act === "mail") sendFiles(q, "quote");
+        if (act === "order") quoteToOrder(q);
+        if (act === "decline") { await quoteSet(q, { qstate: "declined" }); toast("Marked declined."); }
+        if (act === "reopen") await quoteSet(q, { qstate: q.draft.sentOn ? "sent" : "draft" });
+        if (act === "del" && confirm(`Delete the quote for ${q.customer || "this customer"}? This can't be undone.`)) {
+          await api(`/api/orders/board/${q.id}`, "DELETE"); quotes = quotes.filter(x => x.id !== q.id); renderQuotes();
+        }
+      } catch (err) { alert(err.message); }
+    });
+  }
+  document.querySelectorAll("[data-qt]").forEach(b => b.onclick = () => { qTab = b.dataset.qt; renderQuotes(); });
+  $("q-new").onclick = () => newQuote();
+  $("svq-fold").addEventListener("toggle", () => { if ($("svq-fold").open) loadList("quotes"); });
+  function quoteText(q) {
+    const items = (q.draft.items || []).filter(it => String(it.name || "").trim());
+    const lines = items.map(it => `- ${it.qty || 1} × ${it.name}${it.price !== "" && it.price != null ? "  " + usd((+it.qty || 0) * (+it.price || 0)) : ""}${it.description ? "\n    " + String(it.description).replace(/\n/g, "\n    ") : ""}`);
+    return [`Here's your quote from The Whimsical Pig:`, "", ...lines, "", `Total: ${usd(qTotal(q))} plus tax`, "", "This quote is good for 30 days. Just reply to this email to go ahead, or with any questions."].join("\n");
+  }
 
   // ----- shipping added later (a shipping charge on the shopVOX order) -----
   $("jv-ship").onclick = async () => {
@@ -5141,14 +5346,15 @@
     const svJob = kind === "proof" && svJobs && svJobs[0];
     const first = String(c.contact || c.customer || "").trim().split(/\s+/)[0] || "there";
     const Hi = `Hi ${first.charAt(0).toUpperCase() + first.slice(1)},`;
-    const text = kind === "proof"
+    const text = kind === "quote" ? `${Hi}\n\nThanks for asking!\n\n${quoteText(c)}\n\nThank you!\nThe Whimsical Pig`
+      : kind === "proof"
       ? `${Hi}\n\nYour proof${c.so ? " for order #" + c.so : ""} is attached. Please take a look and reply "Approved" if it's good to go, or tell us what you'd like changed.\n\nThank you!\nThe Whimsical Pig`
       : `${Hi}\n\n${o ? orderText(c, o) : ""}\n\nIf anything looks off, just reply to this email.\n\nThank you!\nThe Whimsical Pig`;
     let files = [];
-    $("mail-title").textContent = kind === "proof" ? "Send a proof" : "Email the order";
+    $("mail-title").textContent = kind === "proof" ? "Send a proof" : kind === "quote" ? "Email the quote" : "Email the order";
     $("mail-body").innerHTML = `<form class="group" id="pf-form">
       <label class="field"><span>To</span><input id="pf-to" type="email" multiple value="${esc((c.email || (o && o.contactEmail) || "").split(/[,;\s]+/)[0] || "")}"></label>
-      <label class="field"><span>Subject</span><input id="pf-subj" value="${esc(kind === "proof" ? `Proof for your order${c.so ? " #" + c.so : ""} · The Whimsical Pig` : `Your order${c.so ? " #" + c.so : ""} · The Whimsical Pig`)}"></label>
+      <label class="field"><span>Subject</span><input id="pf-subj" value="${esc(kind === "quote" ? `Your quote from The Whimsical Pig${c.what && c.what !== "Quote" ? " · " + c.what : ""}` : kind === "proof" ? `Proof for your order${c.so ? " #" + c.so : ""} · The Whimsical Pig` : `Your order${c.so ? " #" + c.so : ""} · The Whimsical Pig`)}"></label>
       <div class="tpl-chips" id="pf-tpls"></div>
       <label class="field"><span>Message</span><textarea id="pf-text" style="min-height:200px">${esc(text)}</textarea></label>
       <div class="group"><span class="label">${kind === "proof" ? "The proof" : "Files to send (optional)"}</span>
@@ -5188,11 +5394,12 @@
           }
           if (notes.length === 1) notes.push("copy kept in shopVOX");
         }
+        if (kind === "quote") await quoteSet(c, { qstate: "sent", sentOn: today }).catch(() => {});
         if (kind === "proof" && $("pf-mark") && $("pf-mark").checked) await saveJob(c.id, { proof: "sent", ...(c.stage === "new" ? { stage: "proof" } : {}) }).catch(() => {});
         msg.textContent = notes.join(" · ");
         setTimeout(() => { if (mailDlg.open) mailDlg.close(); }, notes.length > 2 ? 4000 : 900);
         if (current && current.id === c.id) { loadOrderMail(true); loadHistory(); if (kind === "proof") loadSv(true); }
-        toast(kind === "proof" ? `✓ Proof sent to ${$("pf-to").value}. When they answer, it shows on this order's Emails tab.` : `✓ Order emailed to ${$("pf-to").value}`);
+        toast(kind === "quote" ? `✓ Quote emailed to ${$("pf-to").value}. Their answer shows on the Email page.` : kind === "proof" ? `✓ Proof sent to ${$("pf-to").value}. When they answer, it shows on this order's Emails tab.` : `✓ Order emailed to ${$("pf-to").value}`);
       } catch (err) { msg.textContent = err.message; btn.disabled = false; }
     };
   }
@@ -5235,6 +5442,7 @@
   // The product's shopVOX id (from the price lists or past orders), so shopVOX links the item to the real product
   const prodId = it => { const p = prodOf(it.product || it.name); return (p && ((p.svTpl && p.svTpl.id) || p.id)) || ""; };
   $("create").onclick = async () => {
+    if (draft && draft.kind === "quote") return saveDraftJob("quote");
     for (const k of TEXT) draft[k] = $("f-" + k).value;
     // No title typed: the first item's name, so the order isn't blank in shopVOX's lists
     if (!draft.what.trim()) { const first = draft.items.find(it => it.name.trim()); if (first) draft.what = first.name.trim() + (draft.items.filter(it => it.name.trim()).length > 1 ? " + more" : ""); }
@@ -5255,7 +5463,7 @@
               picks: calc.rows.filter(r => r.r && r.n).map(r => ({ slot: r.slot || r.s, name: r.n })), sv_product_id: calc.svId || prodId(it) } : { ...it, sv_product_id: prodId(it) }), parts: draft.items.map(itemParts).filter(Boolean) })
         : await api("/api/orders/board", "POST", draft);
       $("create").disabled = false;
-      jobs = [...jobs.filter(j => j.id !== d.job.id), d.job]; web = web.filter(w => w.id !== draft.request_id);
+      jobs = [...jobs.filter(j => j.id !== d.job.id), d.job]; quotes = quotes.filter(q => q.id !== d.job.id); web = web.filter(w => w.id !== draft.request_id);
       if (!dlgEl.classList.contains("as-page")) dlgEl.close();
       render();
       openJob(d.job);

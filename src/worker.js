@@ -211,7 +211,7 @@ const MIGRATIONS = [
   `ALTER TABLE board_jobs ADD COLUMN sorted INTEGER NOT NULL DEFAULT 1`,
   `UPDATE board_jobs SET sorted = 0 WHERE sv_id != '' AND stage = 'new' AND proof = '' AND engraving = '' AND materials IN ('', '[]') AND remind_on = '' AND notes = ''`,
   // No more quotes: quotes are sales orders now
-  `UPDATE board_jobs SET stage = 'new' WHERE stage = 'quote'`,
+  `UPDATE board_jobs SET stage = 'new' WHERE stage = 'quote' AND draft = ''`,
   // A website order linked to an order already out (or -1: not an order)
   `ALTER TABLE requests ADD COLUMN job_id INTEGER`,
   // The person on a shopVOX order (often a soldier ordering for their unit), for matching website orders
@@ -4071,7 +4071,7 @@ async function svRoute(request, env, url, path, m, user) {
     }
     // Made from a draft saved in the app: that card becomes this sales order
     if (Number(b.job_id) > 0 && o.id)
-      await env.DB.prepare(`UPDATE board_jobs SET sv_id = ?, so = ?, draft = '' WHERE id = ? AND sv_id = '' AND NOT EXISTS (SELECT 1 FROM board_jobs WHERE sv_id = ?)`).bind(o.id, String(o.txnNumber || ""), Number(b.job_id), o.id).run();
+      await env.DB.prepare(`UPDATE board_jobs SET sv_id = ?, so = ?, draft = '', stage = CASE WHEN stage = 'quote' THEN 'new' ELSE stage END, stage_at = ? WHERE id = ? AND sv_id = '' AND NOT EXISTS (SELECT 1 FROM board_jobs WHERE sv_id = ?)`).bind(o.id, String(o.txnNumber || ""), todayNY(), Number(b.job_id), o.id).run();
     const job = await svToBoard(env, o, user, `Made sales order ${o.txnNumber || ""} in shopVOX`.trim());
     // The board's own details from the form
     const extra = {};
@@ -4331,6 +4331,50 @@ async function mailTemplates(env) {
   return Array.isArray(v) && v.length ? v : MAIL_TEMPLATES;
 }
 
+// Where an order is, from the shop's email: a proof sent to the customer (with a file), the customer saying it's
+// approved, or the shop telling them it's ready for pickup. Two calls to Outlook (sent and inbox, newest 100 each).
+const SIG_PROOF = /\bproofs?\b/i, SIG_READY = /\bready (for|to be) pick(ed)?[\s-]?up\b|\bis ready\b|\bare ready\b/i;
+const SIG_OK = /\b(approved?|approve it|looks (good|great|perfect|amazing)|love (it|them)|perfect|go ahead|good to go|all good)\b/i;
+const SIG_NOT = /\b(not|n't|don'?t|no)\b[^.!?]{0,20}\b(approve|good|love|perfect)|\bchange|\bfix\b|\binstead\b/i;
+async function mailSignals(env) {
+  const [sent, inbox] = await Promise.all([
+    msCall(env, "GET", `/me/mailFolders/sentitems/messages?$top=100&$orderby=sentDateTime desc&$select=${MS_SELECT}`),
+    msCall(env, "GET", `/me/mailFolders/inbox/messages?$top=100&$orderby=receivedDateTime desc&$select=${MS_SELECT}`)]);
+  if (!sent.ok && !inbox.ok) return { error: sent.error || inbox.error };
+  const { results } = await env.DB.prepare(`SELECT id, email, so, stage, proof FROM board_jobs WHERE stage NOT IN ('done', 'quote') AND sv_id != ''`).all();
+  const byEmail = {}, bySo = {};
+  for (const j of results) {
+    if (j.so) bySo[String(j.so)] = j;
+    for (const e of String(j.email || "").toLowerCase().split(/[,;\s]+/).filter(x => x.includes("@"))) (byEmail[e] = byEmail[e] || []).push(j);
+  }
+  const jobsFor = (addrs, text) => {
+    const hit = new Map();
+    for (const mm of text.matchAll(/(?:\bS\.?\s?O\.?\s*#?|\border\s*#?|#)\s*(\d{3,6})\b/gi)) if (bySo[mm[1]]) hit.set(bySo[mm[1]].id, bySo[mm[1]]);
+    if (!hit.size) for (const a of addrs) for (const j of byEmail[a] || []) hit.set(j.id, j);
+    return hit.size > 3 ? [] : [...hit.values()];   // one person on many orders: too unsure to say
+  };
+  const RANK = { proof: 1, approved: 2, ready: 4 }, out = {};
+  const note = (j, stage, why, at, subject) => {
+    const o = out[j.id];
+    if (!o || RANK[stage] > RANK[o.stage] || (RANK[stage] === RANK[o.stage] && at > o.at)) out[j.id] = { stage, why, at, subject: String(subject || "").slice(0, 120) };
+  };
+  const proofAt = {};
+  for (const m of sent.ok ? sent.data.value || [] : []) {
+    const x = msLite(m), at = m.sentDateTime || x.at, text = `${x.subject} ${x.preview}`;
+    for (const j of jobsFor(x.to.map(t => t.email), text)) {
+      if (SIG_READY.test(text)) note(j, "ready", "You emailed them that it's ready", at, x.subject);
+      else if (SIG_PROOF.test(text) && (x.files || /attach/i.test(text))) { note(j, "proof", "You emailed them a proof", at, x.subject); proofAt[j.id] = proofAt[j.id] && proofAt[j.id] > at ? proofAt[j.id] : at; }
+    }
+  }
+  for (const m of inbox.ok ? inbox.data.value || [] : []) {
+    const x = msLite(m), text = `${x.subject} ${x.preview}`;
+    if (MAIL_ROBOT.test(x.from.email) || !SIG_OK.test(text) || SIG_NOT.test(text)) continue;
+    for (const j of jobsFor([x.from.email], text))
+      if ((proofAt[j.id] && x.at > proofAt[j.id]) || j.proof === "sent" || j.stage === "proof") note(j, "approved", "They emailed back that it's approved", x.at, x.subject);
+  }
+  return { signals: out, at: Date.now() };
+}
+
 async function mailRoute(request, env, url, path, m, user) {
   const owner = user.role === "owner";
   if (path === "/api/orders/mail/status" && m === "GET") {
@@ -4388,7 +4432,11 @@ async function mailRoute(request, env, url, path, m, user) {
     if (v.error) return json(v, 502);
     return json({ ...v, list: await mailMatch(env, v.list) });
   }
-  // Done with an email: it goes to Outlook's Archive folder (still there to find later)
+  // What the shop's email says about where open orders are (proof sent, approved, ready), kept 10 minutes
+  if (path === "/api/orders/mail/signals" && m === "GET") {
+    const v = await cached("signals", 600, fresh, () => mailSignals(env));
+    return v.error ? json(v, 502) : json(v);
+  }
   // Ready-made answers ("Your order is ready", "Got it"…), the same for everyone; the owner can change them
   if (path === "/api/orders/mail/templates" && m === "GET") return json({ list: await mailTemplates(env) });
   if (path === "/api/orders/mail/templates" && m === "PUT") {
