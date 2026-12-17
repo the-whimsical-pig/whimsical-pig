@@ -1,4 +1,4 @@
-# The Whimsical Pig: NAS preview helper (version 2)
+# The Whimsical Pig: NAS preview helper (version 3)
 #
 # Runs on the always-on shop desktop next to rclone. It makes picture previews of files on the NAS
 # the same way File Explorer makes thumbnails: photos (small and quick instead of the full file),
@@ -17,14 +17,18 @@ $cfg = Get-Content -Raw -LiteralPath (Join-Path $here 'nas-preview.json') | Conv
 $port = if ($cfg.port) { [int]$cfg.port } else { 8081 }
 $logFile = Join-Path $here 'nas-preview.log'
 
-# Sign in to the NAS with its own login when one is given (a Windows service has no saved NAS login)
+# Sign in to the NAS with its own login when one is given (a Windows service has no saved NAS login).
+# Clearing an old connection that isn't there is normal, so messages from that step are ignored.
+function Write-Log($m) { try { Add-Content -LiteralPath $logFile -Value ("{0:yyyy-MM-dd HH:mm:ss}  {1}" -f (Get-Date), $m) } catch {} }
 if ($cfg.nasUser) {
-  try {
-    & net.exe use "\\$($cfg.server)\IPC`$" /delete /y 2>&1 | Out-Null
-    $out = & net.exe use "\\$($cfg.server)\IPC`$" "/user:$($cfg.nasUser)" "$($cfg.nasPass)" 2>&1
-    Add-Content -LiteralPath $logFile -Value ("{0:yyyy-MM-dd HH:mm:ss}  NAS sign-in: {1}" -f (Get-Date), (($out | Out-String).Trim()))
-  } catch {}
-}
+  $ErrorActionPreference = 'Continue'
+  & net.exe use "\\$($cfg.server)\IPC`$" /delete /y *> $null
+  $out = (& net.exe use "\\$($cfg.server)\IPC`$" "/user:$($cfg.nasUser)" "$($cfg.nasPass)" 2>&1 | Out-String).Trim()
+  $ErrorActionPreference = 'Stop'
+  if ($LASTEXITCODE -eq 0) { Write-Log "NAS sign-in worked." } else { Write-Log "NAS sign-in failed: $out" }
+} else { Write-Log "No NAS login in nas-preview.json; using this computer's saved NAS login." }
+$first = @($cfg.shares)[0]
+if (Test-Path -LiteralPath "\\$($cfg.server)\$first") { Write-Log "Can see \\$($cfg.server)\$first" } else { Write-Log "CAN'T see \\$($cfg.server)\$first. Check nasUser and nasPass in nas-preview.json." }
 
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 using System;
