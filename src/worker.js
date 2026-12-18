@@ -227,7 +227,18 @@ const MIGRATIONS = [
   `CREATE INDEX IF NOT EXISTS board_jobs_sv ON board_jobs (sv_id)`,
   // A sales order still being worked out in the app (items and prices), not in shopVOX yet, as JSON
   `ALTER TABLE board_jobs ADD COLUMN draft TEXT NOT NULL DEFAULT ''`,
+  // Indexes so each look-up reads a few rows, not every past order (D1 counts every row read)
+  `CREATE INDEX IF NOT EXISTS board_jobs_svid ON board_jobs (sv_id)`,
+  `CREATE INDEX IF NOT EXISTS board_jobs_so ON board_jobs (so)`,
+  `CREATE INDEX IF NOT EXISTS board_jobs_stage ON board_jobs (stage)`,
+  `CREATE INDEX IF NOT EXISTS board_jobs_updated ON board_jobs (updated_at)`,
+  `CREATE INDEX IF NOT EXISTS board_jobs_request ON board_jobs (request_id)`,
+  `CREATE INDEX IF NOT EXISTS request_files_request ON request_files (request_id)`,
+  `CREATE INDEX IF NOT EXISTS requests_job ON requests (job_id)`,
 ];
+// Open orders plus those changed in the last `days`, through the indexes (stage != 'done' alone reads every row)
+const liveIds = days => `SELECT id FROM board_jobs WHERE stage < 'done' UNION ALL SELECT id FROM board_jobs WHERE stage > 'done'
+  UNION ALL SELECT id FROM board_jobs WHERE updated_at > datetime('now', '-${days} days')`;
 
 // Keys and logins the owner can change in Settings (Settings → Keys & logins), so nobody needs the
 // Cloudflare dashboard to fix a changed password or a new shopVOX key. A key saved there wins over
@@ -2572,7 +2583,7 @@ const boardRow = r => ({ ...r, draft: (() => { try { return r.draft ? JSON.parse
 async function listBoard(env, user) {
   await kvPut(env, "app_seen", Date.now(), 0);   // the timed shopVOX check runs only while the app is in use
   const [{ results: jobs }, { results: web }] = await Promise.all([
-    env.DB.prepare(`SELECT * FROM board_jobs WHERE stage != 'done' OR updated_at > datetime('now', '-14 days')
+    env.DB.prepare(`SELECT * FROM board_jobs WHERE id IN (${liveIds(14)})
                     ORDER BY CASE WHEN due = '' THEN 1 ELSE 0 END, due, id`).all(),
     // Website "Start an Order" requests from the last 60 days that aren't on an order yet
     env.DB.prepare(`SELECT id, ref, type, name, email, phone, needed_by, fulfill, unit, promo, summary, convert_key, created_at,
@@ -2583,7 +2594,7 @@ async function listBoard(env, user) {
                     ORDER BY id DESC LIMIT 20`).all(),
   ]);
   // A sales order whose title has the website order number (WP-…) is that order: link it without asking
-  const { results: withRef } = web.length ? await env.DB.prepare(`SELECT id, what FROM board_jobs WHERE what LIKE '%WP-%' ORDER BY CASE WHEN stage = 'done' THEN 1 ELSE 0 END, id DESC`).all() : { results: [] };
+  const withRef = jobs.filter(j => /WP-/i.test(j.what || "")).sort((a, b) => (a.stage === "done") - (b.stage === "done") || b.id - a.id);
   for (let i = web.length - 1; i >= 0; i--) {
     const ref = String(web[i].ref || "").toUpperCase();
     const j = ref.length > 6 && withRef.find(j => String(j.what || "").toUpperCase().includes(ref));
@@ -2592,8 +2603,9 @@ async function listBoard(env, user) {
     web.splice(i, 1);
   }
   // Which orders came from the website, for a link to everything the customer sent
-  const { results: linked } = await env.DB.prepare(`SELECT r.id, r.ref, r.convert_key, COALESCE(NULLIF(r.job_id, -1), b.id) AS jid FROM requests r
-      LEFT JOIN board_jobs b ON b.request_id = r.id WHERE r.job_id > 0 OR b.id IS NOT NULL`).all();
+  const { results: linked } = await env.DB.prepare(`SELECT id, ref, convert_key, job_id AS jid FROM requests WHERE job_id > 0
+      UNION ALL SELECT r.id, r.ref, r.convert_key, b.id AS jid FROM board_jobs b JOIN requests r ON r.id = b.request_id
+      WHERE b.request_id > 0 AND COALESCE(r.job_id, 0) <= 0`).all();
   const fromWeb = {};
   for (const l of linked) if (l.jid) (fromWeb[l.jid] = fromWeb[l.jid] || []).push({ ref: l.ref, url: await webViewUrl(env, l) });
   const open = jobs.filter(j => j.stage !== "done");
@@ -3411,8 +3423,8 @@ async function svUpsert(env, raw, force) {
   const o = svOrder(raw);
   if (!o.sv_id && !o.so) return { result: "" };
   const closed = SV_CLOSED.test(o.state);
-  const have = await env.DB.prepare(`SELECT * FROM board_jobs WHERE (sv_id != '' AND sv_id = ?) OR (sv_id = '' AND so != '' AND so = ?) LIMIT 1`)
-    .bind(o.sv_id || "-", o.so || "-").first();
+  let have = o.sv_id ? await env.DB.prepare(`SELECT * FROM board_jobs WHERE sv_id = ? LIMIT 1`).bind(o.sv_id).first() : null;
+  if (!have && o.so) have = await env.DB.prepare(`SELECT * FROM board_jobs WHERE so = ? AND sv_id = '' LIMIT 1`).bind(o.so).first();
   if (!have) {
     if (closed && !force) return { result: "" };
     const ins = await env.DB.prepare(`INSERT INTO board_jobs (sv_id, sv_state, so, customer, what, due, email, phone, company_id, total, balance, stage_at, sv_updated, sorted, contact, ordered) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
@@ -3495,8 +3507,9 @@ async function findOrders(env, url, user) {
   if (year) { where.push(`COALESCE(NULLIF(ordered, ''), due) LIKE ?`); args.push(year + "%"); }
   const { results } = await env.DB.prepare(`SELECT * FROM board_jobs ${where.length ? "WHERE " + where.join(" AND ") : ""}
       ORDER BY COALESCE(NULLIF(ordered, ''), due, '') DESC, id DESC LIMIT 80`).bind(...args).all();
-  const { n } = await env.DB.prepare(`SELECT COUNT(*) AS n FROM board_jobs`).first();
   const imp = ((await kvGet(env, "sv_import")) || {}).value || {};
+  let n = imp.total;
+  if (!n) n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM board_jobs`).first()).n;
   return json({ jobs: results.map(r => jobFor(user, boardRow(r))), count: n, imported: imp });
 }
 
@@ -4120,7 +4133,7 @@ const MAIL_FREE = /^(gmail|googlemail|yahoo|ymail|hotmail|outlook|live|msn|aol|i
 const MAIL_ROBOT = /(^|[._-])(no-?reply|do-?not-?reply|notifications?|mailer|bounce|postmaster|alerts?)([._-]|@)|@(.*\.)?(shopvox\.com|thewhimsicalpig\.com|square(up)?\.com|paypal\.com)$/i;
 async function mailMatch(env, list) {
   // Open orders first, then the newest: an email goes with the work that's going on now
-  const { results } = await env.DB.prepare(`SELECT id, email, customer, so, stage, request_id FROM board_jobs WHERE stage != 'done' OR updated_at > datetime('now', '-90 days')
+  const { results } = await env.DB.prepare(`SELECT id, email, customer, so, stage, request_id FROM board_jobs WHERE id IN (${liveIds(90)})
       ORDER BY CASE WHEN stage = 'done' THEN 1 ELSE 0 END, id DESC`).all();
   const refs = (await env.DB.prepare(`SELECT ref, job_id FROM requests WHERE job_id IS NOT NULL AND created_at > datetime('now', '-365 days')`).all()).results;
   const own = ((((await kvGet(env, "ms_mail")) || {}).value || {}).account || "").toLowerCase();
@@ -4182,7 +4195,7 @@ async function mailSignals(env) {
     msCall(env, "GET", `/me/mailFolders/sentitems/messages?$top=100&$orderby=sentDateTime desc&$select=${MS_SELECT}`),
     msCall(env, "GET", `/me/mailFolders/inbox/messages?$top=100&$orderby=receivedDateTime desc&$select=${MS_SELECT}`)]);
   if (!sent.ok && !inbox.ok) return { error: sent.error || inbox.error };
-  const { results } = await env.DB.prepare(`SELECT id, email, so, stage, proof FROM board_jobs WHERE stage NOT IN ('done', 'quote') AND sv_id != ''`).all();
+  const { results } = await env.DB.prepare(`SELECT id, email, so, stage, proof FROM board_jobs WHERE id IN (SELECT id FROM board_jobs WHERE stage < 'done' UNION ALL SELECT id FROM board_jobs WHERE stage > 'done') AND stage != 'quote' AND sv_id != ''`).all();
   const byEmail = {}, bySo = {};
   for (const j of results) {
     if (j.so) bySo[String(j.so)] = j;
@@ -4228,7 +4241,7 @@ async function proofWatch(env, fresh) {
   const have = ((await kvGet(env, "proof_watch")) || {}).value;
   if (have && !fresh && Date.now() - have.at < 30 * 60e3) return have;
   if (!shopvoxReady(env)) return { proofs: {}, at: Date.now() };
-  const { results } = await env.DB.prepare(`SELECT id, sv_id, so FROM board_jobs WHERE sv_id != '' AND stage IN ('new', 'proof') AND (proof = 'sent' OR stage = 'proof')
+  const { results } = await env.DB.prepare(`SELECT id, sv_id, so FROM board_jobs WHERE id IN (SELECT id FROM board_jobs WHERE stage IN ('new', 'proof')) AND sv_id != '' AND (proof = 'sent' OR stage = 'proof')
       ORDER BY updated_at DESC LIMIT 15`).all();
   const out = {}; let calls = 0, slow = false;
   for (const j of results) {
