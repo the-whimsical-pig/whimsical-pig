@@ -240,6 +240,100 @@ const MIGRATIONS = [
 const liveIds = days => `SELECT id FROM board_jobs WHERE stage < 'done' UNION ALL SELECT id FROM board_jobs WHERE stage > 'done'
   UNION ALL SELECT id FROM board_jobs WHERE updated_at > datetime('now', '-${days} days')`;
 
+// ---- Your business: the name, town, sign-off, colour and logo the app and customer pages show.
+// Set by an owner in Settings → Your business, so the app fits any shop.
+const BIZ_DEFAULT = { name: "The Whimsical Pig", place: "Watertown, NY", signoff: "", phone: "", email: "", accent: "", logoAt: 0 };
+let BRAND_NAME = BIZ_DEFAULT.name;
+async function bizGet(env) {
+  const v = ((await kvGet(env, "business")) || {}).value || {};
+  const b = { ...BIZ_DEFAULT, name: env.BUSINESS_NAME || BIZ_DEFAULT.name, ...v };
+  b.signoff = b.signoff || b.name;
+  BRAND_NAME = b.name;
+  return b;
+}
+const bizFoot = b => `<p class="hint">${htmlEsc(b.name)}${b.place ? " · " + htmlEsc(b.place) : ""}${b.phone ? " · " + htmlEsc(b.phone) : ""}</p>`;
+async function bizSave(request, env, user) {
+  const b = await readJson(request), have = await bizGet(env);
+  const next = {
+    name: cleanText(b.name, 80) || have.name, place: cleanText(b.place, 80), signoff: cleanText(b.signoff, 120),
+    phone: cleanText(b.phone, 40), email: cleanEmail(b.email || ""),
+    accent: /^#[0-9a-f]{6}$/i.test(b.accent || "") ? b.accent.toLowerCase() : "", logoAt: have.logoAt || 0,
+  };
+  await kvPut(env, "business", next, 0);
+  await logTeam(env, user, "Changed the business details");
+  return json({ ok: true, business: await bizGet(env) });
+}
+async function bizLogo(request, env, m, user) {
+  if (m === "GET") {
+    const l = ((await kvGet(env, "business_logo")) || {}).value;
+    if (!l) return Response.redirect(new URL("/images/logo-mark.webp", request.url).toString(), 302);
+    const bin = Uint8Array.from(atob(l.b64), c => c.charCodeAt(0));
+    return new Response(bin, { headers: { "Content-Type": l.type, "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" } });
+  }
+  if (!user || user.role !== "owner") return json({ error: "Only an owner can change the logo." }, 403);
+  const have = await bizGet(env);
+  if (m === "DELETE") {
+    await env.DB.prepare(`DELETE FROM kv WHERE key = 'business_logo'`).run();
+    await kvPut(env, "business", { ...have, signoff: have.signoff === have.name ? "" : have.signoff, logoAt: 0 }, 0);
+    return json({ ok: true, business: await bizGet(env) });
+  }
+  const type = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+  if (!/^image\/(png|jpeg|webp)$/.test(type)) return json({ error: "Pick a PNG, JPG or WebP picture." }, 400);
+  const buf = new Uint8Array(await request.arrayBuffer());
+  if (!buf.length || buf.length > 300 * 1024) return json({ error: "That picture is too big. Pick one under 300 KB." }, 400);
+  let b64 = ""; for (let i = 0; i < buf.length; i += 0x8000) b64 += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  await kvPut(env, "business_logo", { type, b64: btoa(b64) }, 0);
+  await kvPut(env, "business", { ...have, signoff: have.signoff === have.name ? "" : have.signoff, logoAt: Date.now() }, 0);
+  await logTeam(env, user, "Changed the logo");
+  return json({ ok: true, business: await bizGet(env) });
+}
+const bizPublic = b => ({ name: b.name, place: b.place, signoff: b.signoff, phone: b.phone, email: b.email, accent: b.accent, logoAt: b.logoAt });
+
+// ---- Connections that keep working: Outlook's sign-in is renewed every day (Microsoft drops one
+// that goes 90 days unused), the NAS is checked a few times a day, and anything that stops working,
+// or is about to (the Microsoft app secret has an end date), shows at the top of the app for owners.
+async function keepAlive(env) {
+  const last = ((await kvGet(env, "keepalive_at")) || {}).value || 0;
+  if (Date.now() - last < 6 * 3600e3) return;
+  await kvPut(env, "keepalive_at", Date.now(), 0);
+  const st = ((await kvGet(env, "ms_mail")) || {}).value;
+  if (msReady(env) && st && st.refresh && (!st.refAt || Date.now() - st.refAt > 20 * 3600e3)) await msToken(env, true).catch(() => {});
+  if (nasReady(env)) {
+    let h;
+    try { const r = await nasFetch(env, "PROPFIND", "/", { headers: { Depth: "0" }, slash: true }); h = { ok: r.status < 400, error: r.status < 400 ? "" : `The NAS said ${r.status}` }; }
+    catch (e) { h = { ok: false, error: String(e.message || e) }; }
+    await kvPut(env, "nas_health", { ...h, at: Date.now() }, 0);
+  }
+}
+async function connHealth(env, sync) {
+  const out = [];
+  if (shopvoxReady(env)) {
+    const s = sync || ((await kvGet(env, "sv_sync")) || {}).value || {};
+    if (s.at && !s.ok && s.error) {
+      const key = /401|403|unauthori|token|api key|forbidden/i.test(s.error);
+      out.push({ key: "shopvox", name: "shopVOX", state: key ? "down" : "warn",
+        say: key ? "shopVOX stopped accepting the app's key, so orders aren't updating." : `Couldn't reach shopVOX on the last check (${s.error}). It tries again by itself.`,
+        fix: key ? "keys" : "" });
+    }
+  }
+  if (msReady(env)) {
+    const st = ((await kvGet(env, "ms_mail")) || {}).value || {};
+    if (st.refresh && st.needs === "reconnect") out.push({ key: "email", name: "Outlook", state: "down", say: `Outlook${st.account ? " (" + st.account + ")" : ""} needs to be signed in again. Emails won't show or send until it is.`, fix: "reconnect" });
+    else if (st.refresh && st.needs === "secret") out.push({ key: "email", name: "Outlook", state: "down", say: "The Microsoft app secret ran out or was changed, so email stopped. Make a new secret in Azure and paste it in Fix a problem → Keys & logins.", fix: "keys" });
+    const end = /^\d{4}-\d{2}-\d{2}$/.test(env.MS_SECRET_EXPIRES || "") ? Date.parse(env.MS_SECRET_EXPIRES + "T12:00:00Z") : 0;
+    const days = end ? Math.ceil((end - Date.now()) / 864e5) : null;
+    if (days !== null && days <= 30 && st.needs !== "secret")
+      out.push({ key: "email-secret", name: "Outlook", state: days <= 0 ? "down" : "warn",
+        say: days <= 0 ? "The Microsoft app secret's end date has passed. Make a new one in Azure and paste it in Fix a problem → Keys & logins."
+          : `The Microsoft app secret runs out in ${days} day${days === 1 ? "" : "s"} (${env.MS_SECRET_EXPIRES}). Make a new one in Azure before then and paste it in Fix a problem → Keys & logins.`, fix: "keys" });
+  }
+  if (nasReady(env)) {
+    const h = ((await kvGet(env, "nas_health")) || {}).value;
+    if (h && !h.ok && Date.now() - h.at < 2 * 864e5) out.push({ key: "nas", name: "NAS files", state: "warn", say: h.error || "Couldn't reach the NAS.", fix: "keys" });
+  }
+  return out;
+}
+
 // Keys and logins the owner can change in Settings (Settings → Keys & logins), so nobody needs the
 // Cloudflare dashboard to fix a changed password or a new shopVOX key. A key saved there wins over
 // the one in Cloudflare; "Use the Cloudflare one" removes it again. Saved keys are never sent back to the page.
@@ -256,6 +350,7 @@ const APP_KEYS = {
   MS_CLIENT_ID: { group: "email", label: "Microsoft app (client) ID", secret: false },
   MS_CLIENT_SECRET: { group: "email", label: "Microsoft app secret", secret: true },
   MS_TENANT: { group: "email", label: "Microsoft tenant (leave blank for most shops)", secret: false },
+  MS_SECRET_EXPIRES: { group: "email", label: "Date the Microsoft app secret runs out (YYYY-MM-DD, shown in Azure)", secret: false },
 };
 let keysCache = null;
 async function savedKeys(env) {
@@ -287,6 +382,7 @@ async function keysRoute(request, env, url, path, m, user) {
     }
     for (const k of Array.isArray(b.clear) ? b.clear : []) if (APP_KEYS[k] && next[k]) { delete next[k]; changed.push(APP_KEYS[k].label + " (back to Cloudflare's)"); }
     if (next.NAS_URL && !/^https:\/\//i.test(next.NAS_URL)) return json({ error: "The NAS address has to start with https://" }, 400);
+    if (next.MS_SECRET_EXPIRES && !/^\d{4}-\d{2}-\d{2}$/.test(next.MS_SECRET_EXPIRES)) return json({ error: "Type the secret's end date like 2027-06-30." }, 400);
     for (const k of ["SEARCH_URL", "NAS_PREVIEW_URL"]) if (next[k] && !/^https:\/\//i.test(next[k])) return json({ error: `The ${APP_KEYS[k].label} has to start with https://` }, 400);
     await kvPut(env, "app_keys", next, 0);
     keysCache = { at: Date.now(), v: next };
@@ -418,6 +514,7 @@ export default {
   async scheduled(event, env, ctx) {
     await ensureSchema(env.DB);
     env = await withKeys(env);
+    await keepAlive(env).catch(e => console.error("keep-alive", e));
     if (!shopvoxReady(env)) return;
     const now = new Date(), day = now.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short" });
     const hour = +now.toLocaleString("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" });
@@ -2102,7 +2199,7 @@ async function sendRequestToShopvox(env, id, origin) {
 const htmlEsc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function pageHtml(title, body, status = 200, wide = false, pics = false) {
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>${htmlEsc(title)} · The Whimsical Pig</title><style>
+<meta name="robots" content="noindex, nofollow"><title>${htmlEsc(title)} · ${htmlEsc(BRAND_NAME)}</title><style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#141112;color:#f6eef0;font:16px/1.5 Lato,Arial,sans-serif;padding:16px;box-sizing:border-box}
 main{width:min(520px,calc(100vw - 32px));box-sizing:border-box;background:#221b1e;border:1px solid rgba(231,163,184,.35);border-radius:18px;padding:28px}
 h1{font:600 1.9rem/1.15 Georgia,serif;margin:0 0 12px}dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:16px 0}
@@ -2363,11 +2460,13 @@ function describeChange(a, b) {
 
 async function ordersRoute(request, env, url, path, m) {
   await ensureSchema(env.DB);
+  // The shop's logo, shown on the log-in screen too
+  if (path === "/api/orders/brand/logo" && m === "GET") return bizLogo(request, env, m, null);
   // Not logged in yet
   if (path === "/api/orders/me" && m === "GET") {
     const user = await currentUser(request, env);
     const count = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM users`).first()).n;
-    return json({ user: user && publicUser(user), firstRun: count === 0 }, 200, { "Cache-Control": "no-store" });
+    return json({ user: user && publicUser(user), firstRun: count === 0, business: bizPublic(await bizGet(env)) }, 200, { "Cache-Control": "no-store" });
   }
   if (path === "/api/orders/setup" && m === "POST") {
     const b = await readJson(request);
@@ -2471,6 +2570,8 @@ async function ordersRoute(request, env, url, path, m) {
   // The board
   if (path === "/api/orders/board" && m === "GET") return listBoard(env, user);
   if (path === "/api/orders/board" && m === "POST") return can(user, "edit") ? saveBoardJob(request, env, 0, user) : notAllowed();
+  if (path === "/api/orders/business" && m === "PUT") return user.role === "owner" ? bizSave(request, env, user) : notAllowed();
+  if (path === "/api/orders/brand/logo" && (m === "PUT" || m === "DELETE")) return bizLogo(request, env, m, user);
   if (path === "/api/orders/board/settings" && m === "PUT") return can(user, "settings") ? saveBoardSettings(request, env) : notAllowed();
   if (path === "/api/orders/board/suppliers" && m === "PUT") return can(user, "settings") ? saveSuppliers(request, env) : notAllowed();
   if (path === "/api/orders/board/sync" && m === "POST")
@@ -2622,7 +2723,8 @@ async function listBoard(env, user) {
   settings.webLeads = await webLeadsOn(env);
   const suppliers = await getSuppliers(env), supMemory = ((await kvGet(env, "supplier_memory")) || {}).value || {};
   const events = can(user, "edit") ? (((await kvGet(env, "app_events")) || {}).value || []) : [];
-  return json({ jobs: rows, web: can(user, "edit") ? web : [], events, today: todayNY(), shopvox: sync && (await svStatus(env, sync)), nas: nasReady(env), designs: !!env.SEARCH_URL, settings, suppliers, supMemory, me: publicUser(user) }, 200, { "Cache-Control": "no-store" });
+  const business = bizPublic(await bizGet(env)), health = user.role === "owner" ? await connHealth(env, sync) : [];
+  return json({ jobs: rows, web: can(user, "edit") ? web : [], events, today: todayNY(), shopvox: sync && (await svStatus(env, sync)), nas: nasReady(env), designs: !!env.SEARCH_URL, settings, suppliers, supMemory, me: publicUser(user), business, health }, 200, { "Cache-Control": "no-store" });
 }
 
 // ---- Website orders in the app
@@ -4093,16 +4195,26 @@ async function msTokenCall(env, params) {
     body: new URLSearchParams({ client_id: env.MS_CLIENT_ID, client_secret: env.MS_CLIENT_SECRET, scope: MS_SCOPES, ...params }),
   });
   const d = await r.json().catch(() => ({}));
-  return r.ok && d.access_token ? d : { error: d.error_description || d.error || `Microsoft said ${r.status}` };
+  if (r.ok && d.access_token) return d;
+  const why = `${d.error || ""} ${d.error_description || ""}`;
+  // Sign in again: the sign-in ran out, was revoked, or the password changed. Secret: the app's secret ran out or is wrong.
+  const needs = /AADSTS7000222|AADSTS7000215|invalid_client/i.test(why) ? "secret" : /invalid_grant|interaction_required|AADSTS700082|AADSTS50173|AADSTS70008/i.test(why) ? "reconnect" : "";
+  return { error: d.error_description || d.error || `Microsoft said ${r.status}`, needs };
 }
 // A working access token, renewed when it's about to run out
-async function msToken(env) {
+async function msToken(env, renew) {
   const st = ((await kvGet(env, "ms_mail")) || {}).value;
   if (!st || !st.refresh) return { error: "Email isn't connected." };
-  if (st.access && st.exp > Date.now() + 60e3) return { token: st.access };
+  if (!renew && st.access && st.exp > Date.now() + 60e3) return { token: st.access };
   const t = await msTokenCall(env, { grant_type: "refresh_token", refresh_token: st.refresh });
-  if (t.error) { await kvPut(env, "ms_mail", { ...st, access: "", error: t.error }, 0); return { error: "The email connection stopped working. An owner needs to press Connect Outlook again." }; }
-  await kvPut(env, "ms_mail", { ...st, access: t.access_token, refresh: t.refresh_token || st.refresh, exp: Date.now() + (t.expires_in || 3600) * 1000, error: "" }, 0);
+  if (t.error) {
+    // A passing hiccup (Microsoft busy, no network) keeps the sign-in: the next try usually works
+    await kvPut(env, "ms_mail", { ...st, access: t.needs ? "" : st.access, error: t.error, needs: t.needs || "", errAt: Date.now() }, 0);
+    if (!t.needs && st.access && st.exp > Date.now()) return { token: st.access };
+    return { error: t.needs === "secret" ? "Email stopped: the Microsoft app secret ran out. An owner can paste a new one in Settings → Fix a problem → Keys & logins."
+      : t.needs === "reconnect" ? "Outlook needs to be signed in again. An owner can press Connect Outlook in Settings." : "Couldn't reach Microsoft just now. Try again in a minute." };
+  }
+  await kvPut(env, "ms_mail", { ...st, access: t.access_token, refresh: t.refresh_token || st.refresh, exp: Date.now() + (t.expires_in || 3600) * 1000, error: "", needs: "", refAt: Date.now() }, 0);
   return { token: t.access_token };
 }
 async function msCall(env, method, path, body, headers = {}) {
@@ -4173,12 +4285,12 @@ async function mailMatch(env, list) {
 }
 
 const MAIL_TEMPLATES = [
-  { name: "Got it", text: "Hi {first},\n\nThanks for reaching out! We got your message and we're on it. We'll be in touch soon.\n\nThank you!\nThe Whimsical Pig" },
-  { name: "Ready for pickup", text: "Hi {first},\n\nGood news: your order{so} is ready for pickup at The Whimsical Pig. Stop by any time we're open.\n\nThank you!\nThe Whimsical Pig" },
-  { name: "Here's the price", text: "Hi {first},\n\nThanks for asking! For {what}, the price would be $____.\n\nIf that works for you, just reply and we'll get started.\n\nThank you!\nThe Whimsical Pig" },
-  { name: "Need a bit more info", text: "Hi {first},\n\nThanks for your order! Before we start, could you send us:\n\n- \n\nThank you!\nThe Whimsical Pig" },
-  { name: "Proof is ready", text: "Hi {first},\n\nYour proof{so} is ready. Please take a look and let us know if it's good to go or what you'd like changed.\n\nThank you!\nThe Whimsical Pig" },
-  { name: "Thank you", text: "Hi {first},\n\nThank you so much for your order! We hope you love it.\n\nThe Whimsical Pig" },
+  { name: "Got it", text: "Hi {first},\n\nThanks for reaching out! We got your message and we're on it. We'll be in touch soon.\n\nThank you!\n{shop}" },
+  { name: "Ready for pickup", text: "Hi {first},\n\nGood news: your order{so} is ready for pickup at {shop}. Stop by any time we're open.\n\nThank you!\n{shop}" },
+  { name: "Here's the price", text: "Hi {first},\n\nThanks for asking! For {what}, the price would be $____.\n\nIf that works for you, just reply and we'll get started.\n\nThank you!\n{shop}" },
+  { name: "Need a bit more info", text: "Hi {first},\n\nThanks for your order! Before we start, could you send us:\n\n- \n\nThank you!\n{shop}" },
+  { name: "Proof is ready", text: "Hi {first},\n\nYour proof{so} is ready. Please take a look and let us know if it's good to go or what you'd like changed.\n\nThank you!\n{shop}" },
+  { name: "Thank you", text: "Hi {first},\n\nThank you so much for your order! We hope you love it.\n\n{shop}" },
 ];
 async function mailTemplates(env) {
   const v = ((await kvGet(env, "mail_templates")) || {}).value;
@@ -4296,8 +4408,9 @@ async function quoteLink(request, env, url, id, user) {
 const qMoney = n => "$" + (Math.round((+n || 0) * 100) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 const qNice = d => d ? new Date(d.slice(0, 10) + "T12:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
 async function quotePage(request, env, url, path) {
+  const B = await bizGet(env);
   const token = path.slice(3).replace(/\/+$/, "");
-  const shut = (t, msg) => pageHtml(t, `<h1>${htmlEsc(t)}</h1><p>${msg}</p><p class="hint">The Whimsical Pig · Watertown, NY</p>`, 404);
+  const shut = (t, msg) => pageHtml(t, `<h1>${htmlEsc(t)}</h1><p>${msg}</p>${bizFoot(B)}`, 404);
   if (!/^[A-Za-z0-9_-]{20,40}$/.test(token)) return shut("Quote not found", "This link doesn't look right. Please reply to our email and we'll send it again.");
   const link = ((await kvGet(env, "qlink:" + token)) || {}).value;
   if (!link) return shut("Quote not found", "This quote link isn't active any more. Please reply to our email and we'll help.");
@@ -4306,7 +4419,7 @@ async function quotePage(request, env, url, path) {
   // Already an order
   if (row.stage !== "quote") {
     return pageHtml("Your order", `<h1>Thank you!</h1><p class="ok">This quote was approved${link.so || row.so ? ` and is now order <b>#${htmlEsc(link.so || row.so)}</b>` : ""}.</p>
-      <p>We'll be in touch about the next steps. Questions? Just reply to our email.</p><p class="hint">The Whimsical Pig · Watertown, NY</p>`);
+      <p>We'll be in touch about the next steps. Questions? Just reply to our email.</p>${bizFoot(B)}`);
   }
   let d = {}; try { d = JSON.parse(row.draft || "{}"); } catch {}
   if (d.link !== token) return shut("Quote not found", "This quote link isn't active any more. Please reply to our email and we'll help.");
@@ -4334,8 +4447,8 @@ async function quotePage(request, env, url, path) {
       await logActivity(env, row.id, { name: row.customer || "The customer" }, action === "changes" ? `Asked for changes to the quote: ${note}` : `Said no thanks to the quote${note ? `: ${note}` : ""}`);
       await appEvent(env, { kind: action, job_id: row.id, customer: row.customer, note });
       return pageHtml("Thanks", action === "changes"
-        ? `<h1>Thanks${first ? ", " + htmlEsc(first) : ""}!</h1><p>We'll update your quote and send it back to you soon.</p><p class="hint">The Whimsical Pig · Watertown, NY</p>`
-        : `<h1>Thanks for letting us know</h1><p>If you change your mind or need something else, just reply to our email.</p><p class="hint">The Whimsical Pig · Watertown, NY</p>`);
+        ? `<h1>Thanks${first ? ", " + htmlEsc(first) : ""}!</h1><p>We'll update your quote and send it back to you soon.</p>${bizFoot(B)}`
+        : `<h1>Thanks for letting us know</h1><p>If you change your mind or need something else, just reply to our email.</p>${bizFoot(B)}`);
     }
     if (action === "approve") {
       if (expired) return pageHtml("Quote expired", `<h1>This quote has expired</h1><p>Prices may have changed. Please use <b>Ask for changes</b> and we'll send you an updated quote.</p>`, 400);
@@ -4363,7 +4476,7 @@ async function quotePage(request, env, url, path) {
       await appEvent(env, { kind: "approved", job_id: row.id, customer: row.customer, so, err, note });
       return pageHtml("Thank you", `<h1>Thank you${first ? ", " + htmlEsc(first) : ""}!</h1>
         ${so ? `<p class="ok">Your quote is approved. Your order number is <b>#${htmlEsc(so)}</b>.</p>` : `<p class="ok">Your quote is approved.</p><p>We'll email you your order number shortly.</p>`}
-        <p>We'll be in touch about the next steps. Questions? Just reply to our email.</p><p class="hint">The Whimsical Pig · Watertown, NY</p>`);
+        <p>We'll be in touch about the next steps. Questions? Just reply to our email.</p>${bizFoot(B)}`);
     }
     return pageHtml("Your quote", `<h1>Something went wrong</h1><p>Please go back and try again.</p>`, 400);
   }
@@ -4378,7 +4491,7 @@ async function quotePage(request, env, url, path) {
     form{margin:0}textarea,input{width:100%;box-sizing:border-box;margin:6px 0 10px;padding:12px;border-radius:12px;border:1px solid rgba(231,163,184,.35);background:#141112;color:#f6eef0;font:15px Lato,Arial,sans-serif}
     details{margin-top:12px;border:1px solid rgba(246,238,240,.12);border-radius:14px;padding:12px 16px}summary{cursor:pointer;font-weight:700;color:#e7a3b8}
     .btn.w{width:100%}.btn.ghost{background:transparent;border:1px solid rgba(231,163,184,.5);color:#e7a3b8}</style>
-    <p class="hint" style="margin:0">The Whimsical Pig · Quote</p>
+    <p class="hint" style="margin:0">${htmlEsc(B.name)} · Quote</p>
     <h1>${first ? `Hi ${htmlEsc(first)}, here's` : "Here's"} your quote</h1>
     <p class="hint">${row.what && row.what !== "Quote" ? htmlEsc(row.what) + " · " : ""}Quoted ${qNice(sentOn)} · ${expired ? `<span class="bad">expired ${qNice(until)}</span>` : `good until ${qNice(until)}`}</p>
     <table><tr><th>Item</th><th class="n">Qty</th><th class="n">Price</th></tr>${rows}<tr class="tot"><td>Total</td><td></td><td class="n">${qMoney(total)}</td></tr></table>
@@ -4396,8 +4509,9 @@ async function quotePage(request, env, url, path) {
 
 // ---------------------------------------------------------------- proofs customers answer online
 async function proofPage(request, env, url, path) {
+  const B = await bizGet(env);
   const [, token, part, idx] = path.match(/^\/p\/([A-Za-z0-9_-]{20,40})(?:\/(f)\/(\d+))?\/?$/) || [];
-  const shut = (t, msg, st = 404) => pageHtml(t, `<h1>${htmlEsc(t)}</h1><p>${msg}</p><p class="hint">The Whimsical Pig · Watertown, NY</p>`, st);
+  const shut = (t, msg, st = 404) => pageHtml(t, `<h1>${htmlEsc(t)}</h1><p>${msg}</p>${bizFoot(B)}`, st);
   if (!token) return shut("Proof not found", "This link doesn't look right. Please reply to our email and we'll send it again.");
   const pl = ((await kvGet(env, "plink:" + token)) || {}).value;
   if (!pl) return shut("Proof not found", "This proof link isn't active any more. Please reply to our email and we'll help.");
@@ -4410,7 +4524,7 @@ async function proofPage(request, env, url, path) {
   }
   const row = await env.DB.prepare(`SELECT * FROM board_jobs WHERE id = ?`).bind(pl.id).first();
   if (!row) return shut("Proof not found", "This order isn't available any more. Please reply to our email and we'll help.");
-  const first = String(row.contact || row.customer || "").split(/\s+/)[0], foot = `<p class="hint">The Whimsical Pig · Watertown, NY</p>`;
+  const first = String(row.contact || row.customer || "").split(/\s+/)[0], foot = `${bizFoot(B)}`;
   const latest = ((await kvGet(env, "plink_last:" + row.id)) || {}).value;
   if (latest && latest !== token) return shut("There's a newer proof", "We sent you a newer proof for this order. Please open the link in our latest email.", 200);
 
@@ -4447,7 +4561,7 @@ async function proofPage(request, env, url, path) {
     textarea{width:100%;box-sizing:border-box;margin:6px 0 10px;padding:12px;border-radius:12px;border:1px solid rgba(231,163,184,.35);background:#141112;color:#f6eef0;font:15px Lato,Arial,sans-serif}
     details{margin-top:12px;border:1px solid rgba(246,238,240,.12);border-radius:14px;padding:12px 16px}summary{cursor:pointer;font-weight:700;color:#e7a3b8}form{margin:0}
     .btn.w{display:block;width:100%;box-sizing:border-box}.btn.ghost{background:transparent;border:1px solid rgba(231,163,184,.5);color:#e7a3b8}</style>
-    <p class="hint" style="margin:0">The Whimsical Pig · Proof${row.so ? ` for order #${htmlEsc(row.so)}` : ""}</p>
+    <p class="hint" style="margin:0">${htmlEsc(B.name)} · Proof${row.so ? ` for order #${htmlEsc(row.so)}` : ""}</p>
     <h1>${first ? `Hi ${htmlEsc(first)}, here's` : "Here's"} your proof</h1>
     <p class="hint">${row.what ? htmlEsc(row.what) + " · " : ""}Please check spelling, names, dates, colors and layout. Tap the picture to see it bigger.</p>
     ${shown || `<p class="hint">The proof is attached to our email.</p>`}
@@ -4465,7 +4579,7 @@ async function mailRoute(request, env, url, path, m, user) {
   const owner = user.role === "owner";
   if (path === "/api/orders/mail/status" && m === "GET") {
     const st = ((await kvGet(env, "ms_mail")) || {}).value || {};
-    return json({ ready: msReady(env), connected: !!st.refresh, account: st.account || "", error: st.error || "", canConnect: owner });
+    return json({ ready: msReady(env), connected: !!st.refresh, account: st.account || "", error: st.needs ? st.error || "" : "", needs: st.needs || "", canConnect: owner });
   }
   // Connect: an owner is sent to Microsoft to sign in to the shop's mailbox, then comes back here
   if (path === "/api/orders/mail/connect" && m === "GET") {
@@ -4488,7 +4602,7 @@ async function mailRoute(request, env, url, path, m, user) {
     if (t.error) return new Response("Microsoft didn't connect: " + t.error, { status: 400 });
     const me = await fetch(msGraph(env) + "/me", { headers: { Authorization: "Bearer " + t.access_token } }).then(r => r.json()).catch(() => ({}));
     await kvPut(env, "ms_mail", { refresh: t.refresh_token, access: t.access_token, exp: Date.now() + (t.expires_in || 3600) * 1000,
-      account: me.mail || me.userPrincipalName || me.displayName || "", by: user.name, at: Date.now(), error: "" }, 0);
+      account: me.mail || me.userPrincipalName || me.displayName || "", by: user.name, at: Date.now(), error: "", needs: "", refAt: Date.now() }, 0);
     await logTeam(env, user, `Connected email ${me.mail || me.userPrincipalName || ""}`.trim());
     return Response.redirect(url.origin + back, 302);
   }

@@ -39,10 +39,10 @@
     // /review forwards here (Google's "write a review" box), so printed QR signs never go stale
     "REVIEW_URL": "https://www.google.com/search?q=The+Whimsical+Pig+Watertown+NY&ludocid=3617294177447346575#lrd=0x89d86ffd090e832f:0x323335e39ed6818f,3,,,,"
   },
-  // Order Board: bring new and changed shopVOX sales orders in every 30 minutes on weekdays
+  // Every 30 minutes: keep Outlook and the NAS connected (every day), and bring new and changed shopVOX sales orders in (weekdays)
   // (the Worker skips runs outside 8am-5pm New York time; times here are UTC)
   "triggers": {
-    "crons": ["*/30 12-23 * * 1-5"]
+    "crons": ["*/30 12-23 * * *"]
   },
   // Shop database. Cloudflare creates it automatically on the first deploy.
   "d1_databases": [
