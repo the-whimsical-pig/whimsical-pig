@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Orders — The Whimsical Pig</title>
+<title>Orders</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b090a">
 <link rel="icon" href="images/favicon.png">
@@ -17,6 +17,22 @@
     var dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
   })();
+  // The business's own colour (Settings → Your business), mixed into light and dark so text stays readable
+  window.brandCss = function (hex) {
+    var el = document.getElementById("brand-css");
+    if (!el) { el = document.createElement("style"); el.id = "brand-css"; document.head.appendChild(el); }
+    if (!/^#[0-9a-f]{6}$/i.test(hex || "")) { el.textContent = ""; return; }
+    var a = hex, m = function (p, b) { return "color-mix(in srgb, " + a + " " + p + "%, " + b + ")"; };
+    el.textContent = "html[data-theme=light]{--accent:" + m(88, "#000") + ";--pink:" + m(55, "#fff") + ";--pink-deep:" + a + ";--brass-soft:" + m(30, "#fff") +
+      ";--sel:" + m(14, "#fff") + ";--sel-ink:" + m(62, "#000") + ";--hover:" + m(6, "#fff") + ";--page:" + m(4, "#f4f4f6") + ";--col:" + m(6, "#ececef") + ";--chip:" + m(6, "#f2f2f4") + ";--brass:" + m(55, "#fff") + ";--rule:" + m(35, "transparent") +
+      ";--grad-pink:linear-gradient(135deg," + m(38, "#fff") + " 0%," + m(62, "#fff") + " 100%)}" +
+      "html[data-theme=dark]{--accent:" + m(55, "#fff") + ";--pink:" + m(60, "#fff") + ";--pink-deep:" + m(80, "#fff") + ";--brass-soft:" + m(40, "#fff") +
+      ";--sel:" + m(24, "#1c1c20") + ";--sel-ink:" + m(40, "#fff") + ";--hover:" + m(8, "#1c1c20") + ";--page:" + m(3, "#121215") + ";--card:" + m(3, "#1c1c20") + ";--side:" + m(3, "#17171a") + ";--col:" + m(4, "#17171a") + ";--chip:" + m(8, "#26262b") + ";--grad-pink:linear-gradient(135deg," + m(45, "#fff") + " 0%," + m(75, "#fff") + " 100%)}" +
+      "body{background:radial-gradient(1200px 500px at 85% -10%," + m(12, "transparent") + ",transparent 60%),var(--page)!important;background-attachment:fixed!important}" +
+      ".btn:not(.white){color:" + m(30, "#000") + "!important;box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 2px 6px " + m(30, "transparent") + "!important}" +
+      ".tab-new{box-shadow:0 6px 18px " + m(45, "transparent") + "!important}.bar{box-shadow:0 1px 0 " + m(40, "transparent") + ",0 6px 18px rgba(0,0,0,.18)!important}";
+  };
+  try { var b = JSON.parse(localStorage.getItem("wp-biz") || "null"); if (b) { brandCss(b.accent); if (b.name) document.title = "Orders — " + b.name; } } catch (e) {}
 </script>
 <style>
   /* Calm and easy on the eyes: soft background, white cards, thin lines, the shop's pink as the accent */
@@ -52,6 +68,26 @@
   .btn.white:hover { background: var(--hover); }
   .btn.small { padding: 7px 12px; font-size: 0.85rem; }
   .linkbtn { border: 0; background: none; text-decoration: underline; font-weight: 700; cursor: pointer; color: var(--accent); padding: 6px 0; font-size: inherit; }
+
+  /* Connection problems, under the top bar */
+  .health { background: var(--warn-bg); color: var(--warn); border-bottom: 1px solid var(--line); }
+  .health.down { background: var(--late-bg); color: var(--late); }
+  .health > div { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding: 9px 20px; font-weight: 700; font-size: 0.92rem; }
+  .health > div + div { border-top: 1px solid var(--soft); }
+  .health .h-tx { flex: 1 1 320px; }
+  .health .btn { padding: 6px 12px; font-size: 0.85rem; }
+  .health .x { border: 0; background: none; color: inherit; font-size: 1.2rem; cursor: pointer; padding: 0 4px; opacity: 0.7; }
+  .conn-ok { color: var(--ok); font-weight: 700; }
+  .conn-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+  .conn-list li { padding: 10px 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); font-weight: 700; }
+  .conn-list li.down { background: var(--late-bg); color: var(--late); }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 4px; }
+  .swatches button { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--card); outline: 1px solid var(--field); cursor: pointer; padding: 0; }
+  .swatches button[aria-pressed="true"] { outline: 3px solid var(--text); }
+  .swatches input[type=color] { width: 40px; height: 34px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .biz-logo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .biz-logo img { width: 64px; height: 64px; object-fit: contain; border-radius: 12px; background: var(--ink, #111); padding: 6px; }
+  .biz-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
 
   /* Top bar */
   .bar { position: sticky; top: 0; z-index: 20; background: var(--ink); color: var(--cream); }
@@ -1307,12 +1343,15 @@
 <div class="loading-line" id="loading" hidden></div>
 <header class="bar">
   <div class="bar-in">
-    <a class="brand" href="#today"><img src="images/logo-mark.webp" alt=""><b>Whimsical Pig Orders</b></a>
+    <a class="brand" href="#today"><img src="images/logo-mark.webp" alt="" id="brand-img"><b id="brand-name">Orders</b></a>
     <div class="me" id="me" hidden><button type="button" class="bell" id="bell" aria-haspopup="true" aria-expanded="false" aria-label="Notifications"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><i id="bell-n" hidden></i></button><a href="#account" id="me-name" title="My account"></a><button type="button" id="logout">Log out</button></div>
   </div>
 </header>
 
-<!-- Notifications: only the things that need Kat, not every email -->
+<!-- A connection that stopped working (or is about to): owners see it here until it's fixed -->
+<div class="health" id="health" hidden role="status"></div>
+
+<!-- Notifications: only the things that need someone, not every email -->
 <div class="notes" id="notes" hidden role="dialog" aria-label="Notifications">
   <div class="notes-head"><b>Notifications</b><button type="button" class="linkbtn" id="notes-clear">Clear all</button></div>
   <ul class="notes-list" id="notes-list"></ul>
@@ -1449,7 +1488,7 @@
       <div class="panel fx" id="ds-panel">
         <div class="ds-bar">
           <form class="ds-find" id="ds-form" role="search">
-            <input type="search" id="ds-q" list="ds-sug" placeholder="Try “1-32 infantry”, “skull guidon” or “4 x 4”" aria-label="Search designs" autocomplete="off">
+            <input type="search" id="ds-q" list="ds-sug" placeholder="Search by name, size or keyword" aria-label="Search designs" autocomplete="off">
             <datalist id="ds-sug"></datalist>
             <button class="btn" type="submit">Search</button>
             <label class="btn white" title="Find designs that look like a photo">Photo<input type="file" id="ds-photo" accept="image/*" hidden></label>
@@ -1599,6 +1638,7 @@
         <button type="button" class="set-tile" data-set-go="suppliers" id="tile-sup"><span class="dot"></span><b>Suppliers</b><span class="t-v" id="tile-sup-v">…</span></button>
       </div>
       <div class="set-tabs" role="tablist" aria-label="Settings sections">
+        <button type="button" role="tab" data-set-tab="business" id="tab-biz" hidden>Your business</button>
         <button type="button" role="tab" data-set-tab="connect">Connections</button>
         <button type="button" role="tab" data-set-tab="pricing">Pricing &amp; products</button>
         <button type="button" role="tab" data-set-tab="suppliers">Suppliers</button>
@@ -1607,7 +1647,26 @@
         <button type="button" role="tab" data-set-tab="help">Help</button>
       </div>
 
+      <div class="set-pane" data-pane="business" hidden>
+        <form class="panel set-card" id="biz-form">
+          <div class="set-card-head"><div><h2>Your business</h2><p class="muted">Your name, logo and colour. They show in the app, on the quote and proof pages customers open, and at the end of emails.</p></div></div>
+          <div class="biz-grid">
+            <label class="field"><span>Business name</span><input name="name" maxlength="80" required></label>
+            <label class="field"><span>Town (shown under the name)</span><input name="place" maxlength="80" placeholder="e.g. Springfield, NY"></label>
+            <label class="field"><span>Phone</span><input name="phone" maxlength="40" inputmode="tel"></label>
+            <label class="field"><span>Email sign-off</span><input name="signoff" maxlength="120" placeholder="Same as the business name"></label>
+          </div>
+          <div class="field"><span>Colour</span><div class="swatches" id="biz-sw"></div></div>
+          <div class="field"><span>Logo</span><div class="biz-logo"><img id="biz-logo-img" alt="Logo"><label class="btn white small">Choose a picture<input type="file" id="biz-logo-file" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="linkbtn" id="biz-logo-rm">Use the standard one</button></div><small class="muted">A square PNG with a see-through background looks best. Under 300 KB.</small></div>
+          <div class="row" style="margin-top:14px"><button class="btn" type="submit">Save</button><span class="muted" id="biz-saved" role="status"></span></div>
+        </form>
+      </div>
+
       <div class="set-pane" data-pane="connect">
+        <div class="panel set-card" id="conn-card">
+          <div class="set-card-head"><div><h2>Connection health</h2><p class="muted">The app renews the Outlook sign-in every day and checks the NAS a few times a day, so connections keep working. If one needs you, it shows here and at the top of every screen.</p></div></div>
+          <div id="conn-body"></div>
+        </div>
         <div class="panel set-card">
           <div class="set-card-head"><div><h2>shopVOX</h2><p class="muted">Where the sales orders live.</p></div><span class="chip-st" id="sv-chip"></span></div>
           <p id="sv-help-short" class="set-line"></p>
@@ -1623,7 +1682,7 @@
       <div class="set-pane" data-pane="pricing" hidden>
         <div id="prod-panel" class="set-grid sv-only">
           <div class="panel set-card">
-            <div class="set-card-head"><div><h2>Price lists</h2><p class="muted">Lets <b>Figure price</b> add up framing the way shopVOX does.</p></div><span class="chip-st" id="pb-chip"></span></div>
+            <div class="set-card-head"><div><h2>Price lists</h2><p class="muted">Lets <b>Figure price</b> add up prices the way shopVOX does.</p></div><span class="chip-st" id="pb-chip"></span></div>
             <div class="set-stats" id="pb-stats"></div>
             <p class="muted set-line" id="pb-status"></p>
             <div class="form-foot"><span class="muted">Load them again when prices change.</span><label class="btn" for="pb-files">Load price lists…</label><input type="file" id="pb-files" accept=".csv,.txt,text/csv,text/plain" multiple class="sr-only"></div>
@@ -1851,7 +1910,7 @@
           <label class="field"><span>Due date (customer gets it)</span><input id="f-due" type="date"><span class="choices due-quick" id="due-quick" hidden></span></label>
           <label class="field"><span>Completion date (we finish by)</span><input id="f-finish_on" type="date"><span class="muted fin-hint" id="fin-hint"></span></label>
         </div>
-        <label class="field"><span>What are we making?</span><input id="f-what" autocomplete="off" placeholder="e.g. Shadow box with flag and 8 medals"></label>
+        <label class="field"><span>What are we making?</span><input id="f-what" autocomplete="off" placeholder="e.g. 16x20 frame with mat, or 24 embroidered polos"></label>
         <div class="form-grid">
           <label class="field"><span>Phone</span><input id="f-phone" type="tel" autocomplete="off"></label>
           <label class="field"><span>Email</span><input id="f-email" type="email" autocomplete="off"></label>
@@ -1964,18 +2023,88 @@
   };
   $("logout").onclick = async () => { localStorage.removeItem("wp-board"); localStorage.removeItem("wp-fx-lists"); await api("/api/orders/logout", "POST").catch(() => {}); me = null; showGate(false); };
 
+  // ---------- The business's name, logo and colour (Settings → Your business) ----------
+  let BIZ = { name: "Orders", place: "", signoff: "", phone: "", email: "", accent: "", logoAt: 0 };
+  try { BIZ = { ...BIZ, ...(JSON.parse(localStorage.getItem("wp-biz") || "null") || {}) }; } catch {}
+  const logoUrl = b => b.logoAt ? "/api/orders/brand/logo?v=" + b.logoAt : "images/logo-mark.webp";
+  function applyBrand(b) {
+    if (b) { BIZ = { ...BIZ, ...b }; try { localStorage.setItem("wp-biz", JSON.stringify(BIZ)); } catch {} }
+    document.title = "Orders — " + BIZ.name;
+    $("brand-name").textContent = BIZ.name;
+    if ($("brand-img").getAttribute("src") !== logoUrl(BIZ)) $("brand-img").src = logoUrl(BIZ);
+    brandCss(BIZ.accent);
+  }
+  applyBrand();
+  const BIZ_COLORS = [["", "Standard"], ["#2f6fd6", "Blue"], ["#13858a", "Teal"], ["#2e8b57", "Green"], ["#7a4fc9", "Purple"], ["#d9772b", "Orange"], ["#c0392b", "Red"], ["#4a5868", "Slate"]];
+  let bizAccent = "";
+  function bizFill() {
+    const f = $("biz-form"); if (!f) return;
+    for (const k of ["name", "place", "phone"]) if (document.activeElement !== f.elements[k]) f.elements[k].value = BIZ[k] || "";
+    if (document.activeElement !== f.elements.signoff) f.elements.signoff.value = BIZ.signoff && BIZ.signoff !== BIZ.name ? BIZ.signoff : "";
+    bizAccent = BIZ.accent || ""; bizSw();
+    $("biz-logo-img").src = logoUrl(BIZ); $("biz-logo-rm").hidden = !BIZ.logoAt;
+  }
+  function bizSw() {
+    const known = BIZ_COLORS.some(c => c[0] === bizAccent);
+    $("biz-sw").innerHTML = BIZ_COLORS.map(([c, n]) => `<button type="button" data-sw="${c}" title="${n}" aria-label="${n}" aria-pressed="${c === bizAccent}" style="background:${c || "#c4577a"}"></button>`).join("")
+      + `<input type="color" id="biz-own" value="${bizAccent || "#c4577a"}" title="Pick your own" aria-label="Pick your own colour"${known ? "" : ' style="outline:3px solid var(--text);border-radius:8px"'}>`;
+    $("biz-sw").querySelectorAll("[data-sw]").forEach(b => b.onclick = () => { bizAccent = b.dataset.sw; brandCss(bizAccent); bizSw(); });
+    $("biz-own").oninput = e => { bizAccent = e.target.value; brandCss(bizAccent); };
+    $("biz-own").onchange = () => bizSw();
+  }
+  $("biz-form").onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, body = { name: f.elements.name.value, place: f.elements.place.value, phone: f.elements.phone.value, signoff: f.elements.signoff.value.trim(), accent: bizAccent };
+    $("biz-saved").textContent = "Saving…";
+    try { const r = await api("/api/orders/business", "PUT", body); applyBrand(r.business); bizFill(); $("biz-saved").textContent = "Saved ✓"; }
+    catch (err) { $("biz-saved").textContent = err.message; }
+  };
+  $("biz-logo-file").onchange = async e => {
+    const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+    $("biz-saved").textContent = "Saving the logo…";
+    try {
+      const r = await fetch("/api/orders/brand/logo", { method: "PUT", headers: { "Content-Type": file.type }, body: file, credentials: "same-origin" });
+      const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Couldn't save the logo.");
+      applyBrand(d.business); bizFill(); $("biz-saved").textContent = "Logo saved ✓";
+    } catch (err) { $("biz-saved").textContent = err.message; }
+  };
+  $("biz-logo-rm").onclick = async () => {
+    try { const d = await api("/api/orders/brand/logo", "DELETE"); applyBrand(d.business); bizFill(); $("biz-saved").textContent = "Back to the standard logo ✓"; }
+    catch (err) { $("biz-saved").textContent = err.message; }
+  };
+
+  // ---------- Connections: a strip at the top when one needs fixing ----------
+  let health = [];
+  const healthHidden = () => { try { return JSON.parse(localStorage.getItem("wp-health-hide") || "{}"); } catch { return {}; } };
+  const healthFix = h => h.fix === "reconnect" ? `<a class="btn white" href="/api/orders/mail/connect?back=${encodeURIComponent(location.pathname + "#settings")}">Sign in again</a>`
+    : h.fix === "keys" ? `<a class="btn white" href="#settings" data-set-go="keys">Fix it</a>` : "";
+  function renderHealth() {
+    const hide = healthHidden(), day = new Date().toISOString().slice(0, 10);
+    const show = health.filter(h => hide[h.key + ":" + h.say] !== day);
+    const box = $("health");
+    box.hidden = !show.length;
+    box.className = "health" + (show.some(h => h.state === "down") ? " down" : "");
+    box.innerHTML = show.map(h => `<div><span class="h-tx"><span aria-hidden="true">${h.state === "down" ? "⛔" : "⚠️"}</span> ${esc(h.say)}</span>${healthFix(h)}<button type="button" class="x" data-hhide="${esc(h.key + ":" + h.say)}" aria-label="Hide until tomorrow" title="Hide until tomorrow">×</button></div>`).join("");
+    box.querySelectorAll("[data-hhide]").forEach(b => b.onclick = () => { const v = healthHidden(); v[b.dataset.hhide] = day; localStorage.setItem("wp-health-hide", JSON.stringify(v)); renderHealth(); });
+    const cb = $("conn-body");
+    if (cb) cb.innerHTML = health.length ? `<ul class="conn-list">${health.map(h => `<li class="${h.state}">${esc(h.say)} ${healthFix(h)}</li>`).join("")}</ul>`
+      : `<p class="conn-ok">✓ Everything is connected.</p>`;
+    $("conn-card").hidden = !(me && me.role === "owner");
+  }
+
   // Opens at once with the board from last time (kept on this device), then shows the fresh one
   async function start() {
     let c = null;
     try { c = JSON.parse(localStorage.getItem("wp-board") || "null"); } catch {}
     if (c && c.me && Array.isArray(c.jobs)) { try { await load(false, c); } catch { c = null; } }
-    if (!c) { const d = await api("/api/orders/me"); if (!d.user) return showGate(d.firstRun); }
+    if (!c) { const d = await api("/api/orders/me"); if (d.business) applyBrand(d.business); if (!d.user) return showGate(d.firstRun); }
     $("loading").hidden = false;
     try { await load(); }
     catch (err) {
       if (!/log in/i.test(err.message)) { if (!c) throw err; return; }
       localStorage.removeItem("wp-board");
       const d = await api("/api/orders/me").catch(() => ({}));
+      if (d.business) applyBrand(d.business);
       if (!d.user) showGate(!!d.firstRun);
     } finally { $("loading").hidden = true; }
   }
@@ -1983,6 +2112,8 @@
     const d = cached || await api("/api/orders/board");
     if (!cached) try { localStorage.setItem("wp-board", JSON.stringify(d)); } catch {}
     events = d.events || [];
+    if (d.business) applyBrand(d.business);
+    health = d.health || [];
     me = d.me; quotes = d.jobs.filter(j => j.stage === "quote"); jobs = d.jobs.filter(j => j.stage !== "quote"); web = d.web; today = d.today; shopvox = d.shopvox; setTimeout(() => loadProofs(), 1200); nas = !!d.nas; designs = !!d.designs;
     suppliers = d.suppliers || []; supMemory = d.supMemory || {};
     LEAD = { ...LEAD, ...(d.settings || {}) }; delete LEAD.quoteFollow; webLeads = !!LEAD.webLeads; delete LEAD.webLeads;
@@ -2150,7 +2281,7 @@
       "The address only changes if Design Search was moved to a different computer."] },
     email: { title: "Outlook email", what: "Shows each customer's emails on their order.", how: [
       `Go to <b>portal.azure.com</b> and sign in with the shop's Microsoft account.`,
-      `Search for <b>App registrations</b> and press <b>New registration</b>. Name it "Whimsical Pig Orders". Under who can use it, pick <b>Accounts in any organizational directory and personal Microsoft accounts</b>.`,
+      `Search for <b>App registrations</b> and press <b>New registration</b>. Name it "${esc(BIZ.name)} Orders". Under who can use it, pick <b>Accounts in any organizational directory and personal Microsoft accounts</b>.`,
       `Under <b>Redirect URI</b> pick <b>Web</b> and paste: <code>${location.origin}/api/orders/mail/callback</code>. Press <b>Register</b>.`,
       `Copy the <b>Application (client) ID</b> into the box here.`,
       `Open <b>Certificates &amp; secrets</b>, press <b>New client secret</b>, and copy its <b>Value</b> (not the ID) into the box here. Press <b>Save &amp; test</b>.`,
@@ -2263,6 +2394,9 @@
   function fillSettings() {
     const isOwner = me && me.role === "owner";
     $("tab-keys").hidden = !isOwner;
+    $("tab-biz").hidden = !isOwner;
+    if (isOwner) bizFill();
+    renderHealth();
     if (isOwner && !keysData && !keysLoading) { keysLoading = true; keysLoad().finally(() => { keysLoading = false; }); }
     $("prod-panel").hidden = !shopvox || !may("settings");
     if (shopvox && may("settings") && !$("prod-status").textContent) prodStatus();
@@ -3204,8 +3338,8 @@
     $("mail-status-text").innerHTML = !mail.ready
       ? `Email isn't set up yet. An owner can set it up under <a href="#settings" data-set-go="keys">Settings → Fix a problem</a> (it needs a free Microsoft app; the steps are there).`
       : mail.connected
-        ? `Connected to <b>${esc(mail.account)}</b>.${mail.error ? ` <span class="late-txt">${esc(mail.error)}. Press Connect Outlook again.</span>` : " Each order shows that customer's emails, and you can answer from the order."}`
-        : `Not connected yet.${mail.canConnect ? " Press Connect Outlook and sign in to the shop's email (WhimsicalPig@hotmail.com)." : " Ask the owner to connect the shop's email."}`;
+        ? `Connected to <b>${esc(mail.account)}</b>.${mail.needs === "reconnect" ? ` <span class="late-txt">Microsoft wants it signed in again. Press Connect Again.</span>` : mail.needs === "secret" ? ` <span class="late-txt">The Microsoft app secret ran out. Paste a new one in Fix a problem → Keys &amp; logins.</span>` : " Each order shows that customer's emails, and you can answer from the order. The sign-in is renewed every day, so it keeps working."}`
+        : `Not connected yet.${mail.canConnect ? " Press Connect Outlook and sign in to the business email." : " Ask the owner to connect the business email."}`;
     const back = location.pathname + "#settings";
     $("mail-connect").hidden = !mail.ready || !mail.canConnect;
     $("mail-connect").textContent = mail.connected ? "Connect Again" : "Connect Outlook";
@@ -3427,7 +3561,7 @@
   const tplFill = (t, { name, job }) => {
     const first = String(name || (job && (job.contact || job.customer)) || "").trim().split(/\s+/)[0] || "there";
     const First = first.charAt(0).toUpperCase() + first.slice(1);
-    return t.replace(/\{first\}/g, /@/.test(first) ? "there" : First).replace(/\{customer\}/g, (job && job.customer) || "")
+    return t.replace(/\{shop\}/g, BIZ.signoff || BIZ.name).replace(/\{first\}/g, /@/.test(first) ? "there" : First).replace(/\{customer\}/g, (job && job.customer) || "")
       .replace(/\{so\}/g, job && job.so ? " #" + job.so : "").replace(/\{what\}/g, (job && job.what) || "your order")
       .replace(/\{due\}/g, job && job.due ? nice(job.due) : "");
   };
@@ -3437,7 +3571,7 @@
       (may("settings") ? `<button type="button" class="linkbtn" data-tpl-ed style="border:0;background:none">Change these</button>` : "");
     box.querySelectorAll("[data-tpl]").forEach(b => b.onclick = () => {
       const text = tplFill(tplList[+b.dataset.tpl].text, ctx);
-      if (ta.value.trim() && !/^Hi [^,]*,\s*Thank you!\s*The Whimsical Pig\s*$/.test(ta.value.trim()) && !confirm("Replace what you've typed with this answer?")) return;
+      if (ta.value.trim() && !(/^Hi [^,]*,\s*Thank you!\s*/.test(ta.value.trim()) && ta.value.trim().replace(/^Hi [^,]*,\s*Thank you!\s*/, "") === (BIZ.signoff || BIZ.name)) && !confirm("Replace what you've typed with this answer?")) return;
       ta.value = text; ta.focus();
       const at = text.indexOf("$____"); if (at >= 0) ta.setSelectionRange(at + 1, at + 5);
     });
@@ -3446,14 +3580,14 @@
   function tplEdit() {
     $("mail-title").textContent = "Quick answers";
     const draw = list => {
-      $("mail-body").innerHTML = `<p class="muted">These show above every answer. {first} becomes the person's first name, {so} the order's SO number, {what} what it is, {due} its due date.</p>
+      $("mail-body").innerHTML = `<p class="muted">These show above every answer. {first} becomes the person's first name, {so} the order's SO number, {what} what it is, {due} its due date, {shop} your business name.</p>
         ${list.map((t, i) => `<div class="tpl-ed"><label class="field"><span>Name</span><input data-tn="${i}" value="${esc(t.name)}" maxlength="60"></label>
           <label class="field"><span>Text</span><textarea data-tt="${i}" style="min-height:140px">${esc(t.text)}</textarea></label>
           <button class="link-del" type="button" data-tdel="${i}">Remove</button></div>`).join("")}
         <div class="row"><button class="btn white small" type="button" id="tpl-add">+ Add an answer</button><span style="flex:1"></span><button class="btn" type="button" id="tpl-save">Save</button><span class="muted" id="tpl-msg"></span></div>`;
       const read = () => list.map((t, i) => ({ name: $("mail-body").querySelector(`[data-tn="${i}"]`).value, text: $("mail-body").querySelector(`[data-tt="${i}"]`).value }));
       $("mail-body").querySelectorAll("[data-tdel]").forEach(b => b.onclick = () => { const l = read(); l.splice(+b.dataset.tdel, 1); draw(l); });
-      $("tpl-add").onclick = () => draw([...read(), { name: "", text: "Hi {first},\n\n\n\nThank you!\nThe Whimsical Pig" }]);
+      $("tpl-add").onclick = () => draw([...read(), { name: "", text: "Hi {first},\n\n\n\nThank you!\n{shop}" }]);
       $("tpl-save").onclick = async () => {
         try { tplList = (await api("/api/orders/mail/templates", "PUT", { list: read() })).list; $("tpl-msg").textContent = "Saved ✓"; setTimeout(() => mailDlg.close(), 700); }
         catch (err) { $("tpl-msg").textContent = err.message; }
@@ -3466,9 +3600,9 @@
     $("mail-title").textContent = "New Email";
     $("mail-body").innerHTML = `<form class="group" id="compose-form">
       <label class="field"><span>To</span><input id="c-to" type="email" multiple value="${esc((job.email || "").split(/[,;\s]+/)[0] || "")}"></label>
-      <label class="field"><span>Subject</span><input id="c-subj" value="${esc("Your order" + (job.so ? " #" + job.so : "") + " from The Whimsical Pig")}"></label>
+      <label class="field"><span>Subject</span><input id="c-subj" value="${esc("Your order" + (job.so ? " #" + job.so : "") + " from " + BIZ.name)}"></label>
       <div class="tpl-chips" id="c-tpls"></div>
-      <label class="field"><span>Message</span><textarea id="c-text" style="min-height:180px">Hi ${esc((job.customer || "").split(" ")[0] || "there")},\n\n\n\nThank you!\nThe Whimsical Pig</textarea></label>
+      <label class="field"><span>Message</span><textarea id="c-text" style="min-height:180px">Hi ${esc((job.customer || "").split(" ")[0] || "there")},\n\n\n\nThank you!\n${esc(BIZ.signoff || BIZ.name)}</textarea></label>
       <div class="row"><button class="btn" type="submit">Send</button><span class="muted" id="c-msg"></span></div></form>`;
     mailDlg.showModal();
     tplChips($("c-tpls"), $("c-text"), { name: job.contact || job.customer, job });
@@ -4210,7 +4344,7 @@
   async function dsMove(ids) {
     const B = dsPopOpen(`Move ${ids.length === 1 ? "this design" : ids.length + " designs"}`, `
       <p class="muted">All of the design's files move together. Nothing is ever overwritten, and you can undo it from History.</p>
-      <label class="field"><span>Move to folder</span><input id="ds-mv-to" list="ds-folders" placeholder="e.g. 642 HSC\\Embroidery_Files" autocomplete="off">${dsFolders()}</label>
+      <label class="field"><span>Move to folder</span><input id="ds-mv-to" list="ds-folders" placeholder="e.g. Customer name\\Files" autocomplete="off">${dsFolders()}</label>
       <div class="row"><button class="btn" type="button" id="ds-mv-go">Move</button><span class="err" id="ds-mv-err"></span></div>`);
     $("ds-mv-to").focus();
     $("ds-mv-go").onclick = async () => {
@@ -4335,8 +4469,8 @@
   function dsUploadDlg(files) {
     const B = dsPopOpen("Upload a design", `<p class="muted">All the files of one design (EMB, DST, PNG, PDF…) go up together under one name. Leave the folder empty to put it in _Inbox.</p>
       <label class="field"><span>Files</span><input type="file" id="ds-up-f" multiple></label>
-      <label class="field"><span>Name</span><input id="ds-up-n" placeholder="e.g. 1-10 Aviation 9x9 guidon"></label>
-      <label class="field"><span>Folder</span><input id="ds-up-d" list="ds-folders" placeholder="e.g. 1-10 Aviation\\Embroidery_Files" autocomplete="off">${dsFolders()}</label>
+      <label class="field"><span>Name</span><input id="ds-up-n" placeholder="e.g. Company logo 4 inch"></label>
+      <label class="field"><span>Folder</span><input id="ds-up-d" list="ds-folders" placeholder="e.g. Customer name\\Files" autocomplete="off">${dsFolders()}</label>
       <label class="field"><span>Notes (optional)</span><textarea id="ds-up-i" placeholder="Customer, unit, colors…"></textarea></label>
       <div class="row"><button class="btn" type="button" id="ds-up-go">Upload</button><span class="saved" id="ds-up-msg"></span></div>`);
     if (files && files.length) { const dt = new DataTransfer(); [...files].forEach(f => dt.items.add(f)); $("ds-up-f").files = dt.files; }
@@ -4357,7 +4491,7 @@
     };
   }
   function dsMkdir() {
-    dsPopOpen("New folder", `<label class="field"><span>Folder name</span><input id="ds-mk-n" list="ds-folders" placeholder="e.g. 2-10 Aviation   or   1-10 Aviation\\Guidons" autocomplete="off">${dsFolders()}</label>
+    dsPopOpen("New folder", `<label class="field"><span>Folder name</span><input id="ds-mk-n" list="ds-folders" placeholder="e.g. Customer name   or   Customer name\\Logos" autocomplete="off">${dsFolders()}</label>
       <label class="row"><input type="checkbox" id="ds-mk-s" checked> Also make the usual Embroidery_Files, Print_and_Mockups and Vector_and_Art folders inside it</label>
       <div class="row"><button class="btn" type="button" id="ds-mk-go">Create</button><span class="saved" id="ds-mk-msg"></span></div>`);
     $("ds-mk-n").focus();
@@ -5448,6 +5582,7 @@
         : { ic: "👋", title: `${who} said no thanks to the quote`, sub: e.note || "", go: () => { location.hash = "#quotes"; } };
       out.push({ key: "e:" + e.id, at: e.at, ...n });
     }
+    for (const h of health) out.push({ key: `h:${h.key}:${today}`, ic: h.state === "down" ? "⛔" : "⚠️", at: today, title: `${h.name} needs you`, sub: h.say, go: () => { location.hash = "#settings"; showSetTab("connect"); } });
     for (const w of web || []) out.push({ key: "w:" + w.id, ic: "🛒", at: String(w.created_at || ""), title: `New website order from ${w.name || w.unit || "a customer"}`, sub: `${w.type || "Website order"} · ${w.ref || ""}`, go: () => { location.hash = "#today"; setTimeout(() => $("web") && $("web").scrollIntoView({ behavior: "smooth", block: "start" }), 250); } });
     return out.filter(n => !noteGone[n.key]).sort((a, b) => String(b.at).localeCompare(String(a.at)));
   }
@@ -5594,7 +5729,7 @@
     const items = (q.draft.items || []).filter(it => String(it.name || "").trim());
     const lines = items.map(it => `- ${it.qty || 1} × ${it.name}${it.price !== "" && it.price != null ? "  " + usd((+it.qty || 0) * (+it.price || 0)) : ""}${it.description ? "\n    " + String(it.description).replace(/\n/g, "\n    ") : ""}`);
     const link = q.draft.link ? `${location.origin}/q/${q.draft.link}` : "";
-    return [`Here's your quote from The Whimsical Pig:`, "", ...lines, "", `Total: ${usd(qTotal(q))} plus tax`, "",
+    return [`Here's your quote from ${BIZ.name}:`, "", ...lines, "", `Total: ${usd(qTotal(q))} plus tax`, "",
       ...(link ? ["To approve it, ask for changes, or say no thanks, open this link:", link, ""] : []),
       link ? "This quote is good for 30 days. Questions? Just reply to this email." : "This quote is good for 30 days. Just reply to this email to go ahead, or with any questions."].join("\n");
   }
@@ -5632,15 +5767,15 @@
     const svJob = kind === "proof" && svJobs && svJobs[0];
     const first = String(c.contact || c.customer || "").trim().split(/\s+/)[0] || "there";
     const Hi = `Hi ${first.charAt(0).toUpperCase() + first.slice(1)},`;
-    const text = kind === "quote" ? `${Hi}\n\nThanks for asking!\n\n${quoteText(c)}\n\nThank you!\nThe Whimsical Pig`
+    const text = kind === "quote" ? `${Hi}\n\nThanks for asking!\n\n${quoteText(c)}\n\nThank you!\n${BIZ.signoff || BIZ.name}`
       : kind === "proof"
-      ? `${Hi}\n\nYour proof${c.so ? " for order #" + c.so : ""} is attached. Please take a look and reply "Approved" if it's good to go, or tell us what you'd like changed.\n\nThank you!\nThe Whimsical Pig`
-      : `${Hi}\n\n${o ? orderText(c, o) : ""}\n\nIf anything looks off, just reply to this email.\n\nThank you!\nThe Whimsical Pig`;
+      ? `${Hi}\n\nYour proof${c.so ? " for order #" + c.so : ""} is attached. Please take a look and reply "Approved" if it's good to go, or tell us what you'd like changed.\n\nThank you!\n${BIZ.signoff || BIZ.name}`
+      : `${Hi}\n\n${o ? orderText(c, o) : ""}\n\nIf anything looks off, just reply to this email.\n\nThank you!\n${BIZ.signoff || BIZ.name}`;
     let files = [];
     $("mail-title").textContent = kind === "proof" ? "Send a proof" : kind === "quote" ? "Email the quote" : "Email the order";
     $("mail-body").innerHTML = `<form class="group" id="pf-form">
       <label class="field"><span>To</span><input id="pf-to" type="email" multiple value="${esc((c.email || (o && o.contactEmail) || "").split(/[,;\s]+/)[0] || "")}"></label>
-      <label class="field"><span>Subject</span><input id="pf-subj" value="${esc(kind === "quote" ? `Your quote from The Whimsical Pig${c.what && c.what !== "Quote" ? " · " + c.what : ""}` : kind === "proof" ? `Proof for your order${c.so ? " #" + c.so : ""} · The Whimsical Pig` : `Your order${c.so ? " #" + c.so : ""} · The Whimsical Pig`)}"></label>
+      <label class="field"><span>Subject</span><input id="pf-subj" value="${esc(kind === "quote" ? `Your quote from ${BIZ.name}${c.what && c.what !== "Quote" ? " · " + c.what : ""}` : kind === "proof" ? `Proof for your order${c.so ? " #" + c.so : ""} · ${BIZ.name}` : `Your order${c.so ? " #" + c.so : ""} · ${BIZ.name}`)}"></label>
       <div class="tpl-chips" id="pf-tpls"></div>
       <label class="field"><span>Message</span><textarea id="pf-text" style="min-height:200px">${esc(text)}</textarea></label>
       <div class="group"><span class="label">${kind === "proof" ? "The proof" : kind === "quote" ? "Photos or files to send with the quote (optional)" : "Files to send (optional)"}</span>
